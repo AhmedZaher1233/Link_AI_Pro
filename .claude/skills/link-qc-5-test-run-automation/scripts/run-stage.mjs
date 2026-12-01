@@ -88,6 +88,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs, print, posix, read, isFile, sha256 } from './scan-lib.mjs';
 import { run as watchdogRun } from './watchdog.mjs';
 import * as recordLib from './redact.mjs';
+import { evaluate as cliHealEvaluate, storySummaries as healSummaries, tcDefinitions } from './cli-heal.mjs';
 
 export const SCHEMA_VERSION = 'skill5-run-stage/1';
 export const SMOKE_GATE_LIMIT = 30;
@@ -205,7 +206,7 @@ export function screenshotPolicyOf(a, runJson, warnings = []) {
   if (flag && SCREENSHOT_POLICIES.includes(flag)) return flag;
   if (flag) warnings.push('--screenshot-policy ' + flag + ' is not one of ' + SCREENSHOT_POLICIES.join(' / ') + ' — the run file\'s choice is used');
   const d = runJson && runJson.delivery && runJson.delivery.screenshots;
-  return SCREENSHOT_POLICIES.includes(d) ? d : 'all';
+  return SCREENSHOT_POLICIES.includes(d) ? d : 'failed';
 }
 const BACKEND_LAYERS = new Set(['api', 'db', 'api+db']);
 const RECORD_LAYERS = new Set(['api', 'db', 'api+db', 'hybrid']);
@@ -981,7 +982,7 @@ async function runCommand(ctx, g, laterGroups) {
   if (ctx.envId) env.PW_ENV_ID = ctx.envId; else delete env.PW_ENV_ID;
   if (ctx.headless) env.PW_HEADLESS = '1'; else delete env.PW_HEADLESS;
   // 3.1 — which attempts the evidence helper writes an image for (all · failed · none); never inherited
-  env.PW_SCREENSHOTS = ctx.screenshotPolicy || 'all';
+  env.PW_SCREENSHOTS = ctx.screenshotPolicy || 'failed';
   // 3.0 — the API / DB helpers: never inherited, always from THIS run's file; one ownership ledger per command
   for (const k of BACKEND_ENV_KEYS) delete env[k];
   Object.assign(env, ctx.backendEnv || {});
@@ -1517,7 +1518,7 @@ export async function runStage(rawArgs) {
   // B16a: a smoke stage of this phase that produced no PASS / FAIL keeps the FIRST run's positive and negative from
   // starting (a targeted re-run — skill 5's impacted TCs, skill 9's retests — is not the staged first run)
   if ((stage === 'positive' || stage === 'negative') && run === 'first') {
-    const smoke = cumulativeOf(progressDir).stages.smoke;
+    const smoke = cumulativeOf(progressDir, phase).stages.smoke;
     if (smoke && smokeGateOf(smoke).decision === 'no_verdict') return { ...base, outcome: 'BLOCKED', reason: 'smoke gate NO VERDICT — no smoke TC of this phase produced a PASS or FAIL; fix and run a smoke retry (or stop) before the ' + stage + ' stage', errors: ['smoke gate NO VERDICT'], warnings };
   }
   // the project's OWN Playwright CLI, resolved the way Node resolves it from the automation root (hoisted / workspace /
@@ -1571,7 +1572,7 @@ export async function runStage(rawArgs) {
     const insufficient = allBackend
       ? cap.autoCeiling({ totalMemMb: hostTotalMemMb(), cpus: hostCpus(), ci: !!process.env.CI, kind: 'backend' })
       : (ceil.auto && ceil.auto.insufficient ? { insufficient: true, insufficientReason: ceil.auto.insufficientReason } : null);
-    if (insufficient && insufficient.insufficient) return { ...base, outcome: 'BLOCKED', reason: 'insufficient capacity — ' + insufficient.insufficientReason + '; nothing was started (no worker can be admitted on this host; free memory or run on a larger machine — coordination is never switched off to force it)', errors: ['insufficient capacity'], warnings, notRun: stageTcs.map((tc) => ({ tc, reason: 'not started: insufficient capacity' })) };
+    if (insufficient && insufficient.insufficient) warnings.push('this host is small for the run (' + insufficient.insufficientReason + ') — it starts anyway: a capacity reading never stops a run (start floor, ' + (cap.START_WORKERS || 4) + ' workers); expect slower browsers');
   }
   // the hard cap holds in every mode: no command runs above the machine ceiling (never raised)
   const loweredByCeiling = [];
@@ -1867,10 +1868,14 @@ export async function runStage(rawArgs) {
       hs.minAvailableMb = hs.minAvailableMb === null ? ledger.availMb : Math.min(hs.minAvailableMb, ledger.availMb);
       if (typeof ledger.lastCpu === 'number') hs.peakCpuPct = hs.peakCpuPct === null ? ledger.lastCpu : Math.max(hs.peakCpuPct, ledger.lastCpu);
       hs.maxLagMs = Math.max(hs.maxLagMs, lag);
-      const s = ledger.pm.sample({ now, availableMb: ledger.availMb, cpuPct: ledger.lastCpu, lagMs: lag });
+      // within the start floor (≤ START_WORKERS running) the host is not judged at all: no reading pauses or refuses those workers
+      const floorRunning = [...ctx.running.keys()].reduce((n, rg) => n + (Number(rg && rg.workers) || 1), 0) <= (cap.START_WORKERS || 4);
+      const s = floorRunning ? ledger.pm.sample({ now, availableMb: null, cpuPct: null, lagMs: null }) : ledger.pm.sample({ now, availableMb: ledger.availMb, cpuPct: ledger.lastCpu, lagMs: lag });
       if (s && s.changed) {
-        publishAdmission(s.state === 'pressure' ? { state: 'paused', reason: 'host pressure: ' + (s.reason || 'resources below the reserve') } : { state: leaseBlock ? 'paused' : 'open', reason: leaseBlock ? 'environment lease: ' + leaseBlock : null });
-        log(activity + ' · host ' + (s.state === 'pressure' ? 'PRESSURE — new commands and new tests held back: ' + (s.reason || '') : 'recovered — admissions resume'));
+        // pressure never pauses the tests of a running command (a capacity reading never leaves a TC unstarted): it only
+        // keeps the next command / batch from going ABOVE the start floor (admissionCheck) and the ramp from adding a worker
+        publishAdmission({ state: leaseBlock ? 'paused' : 'open', reason: leaseBlock ? 'environment lease: ' + leaseBlock : null });
+        log(activity + ' · host ' + (s.state === 'pressure' ? 'PRESSURE — no worker is added above the start floor until it clears: ' + (s.reason || '') : 'recovered — workers may be added again'));
       }
     }, 2000);
     ledger.timer.unref();
@@ -1914,7 +1919,7 @@ export async function runStage(rawArgs) {
     const committed = cap.committedOutstanding((led && led.entries) || [], ledger.observed, now);
     const idleCores = ledger.cpus * (1 - (ledger.lastCpu || 0) / 100);
     const per = perOf(g);
-    return cap.admissionCheck({ availableMb: ledger.availMb, idleCores, committed, demand: { memMb: per.memMb * k, cpu: per.cpu * k }, reserves: ledger.reserves,
+    return cap.admissionCheck({ availableMb: ledger.availMb, idleCores, committed, demand: { memMb: per.memMb * k, cpu: per.cpu * k }, reserves: ledger.reserves, floorMb: per.memMb * (cap.START_WORKERS || 4),
       pressure: capacityOnly ? false : underPressure(), leaseValid: capacityOnly ? true : !leaseBlock });
   };
   // reserve a command's full --workers before it is spawned; the host may LOWER a group's workers (never raise),
@@ -1977,7 +1982,7 @@ export async function runStage(rawArgs) {
     const kind = display.headed ? 'headed' : 'headless';
     const per = (cap.BOOTSTRAP_DEMAND && cap.BOOTSTRAP_DEMAND[kind]) || { memMb: 1536, cpu: 1.5 };
     const reserves = cap.reservesFor({ ci: !!process.env.CI, totalMemMb: hostTotalMemMb(), cpus: hostCpus() });
-    return () => cap.admissionCheck({ availableMb: availableMemMb(), idleCores: undefined, committed: { memMb: 0, cpu: 0 }, demand: { memMb: per.memMb * g.workers, cpu: 0 }, reserves, pressure: false, leaseValid: true });
+    return () => cap.admissionCheck({ availableMb: availableMemMb(), idleCores: undefined, committed: { memMb: 0, cpu: 0 }, demand: { memMb: per.memMb * g.workers, cpu: 0 }, reserves, pressure: false, leaseValid: true, floorMb: per.memMb * (cap.START_WORKERS || 4) });
   };
   excl && (excl.reserveFor = async (g, waitMs) => {
     const t0 = Date.now();
@@ -2141,7 +2146,7 @@ export async function runStage(rawArgs) {
     const target = replay.length ? (priorTarget ?? null) : readRampMemory(coordDir, envId, ledger.kind);
     dispatchRecord.rampTarget = target;
     // windows of 60 s of summed batch wall time, one window between changes — the batches let it converge in a stage
-    const ramp = dsp.createRamp({ w0: Math.min(2, ledger.ceiling), ceiling: ledger.ceiling, minWindowMs: 60000, spacingWindows: 1, target });
+    const ramp = dsp.createRamp({ w0: Math.min(cap.START_WORKERS || 4, ledger.ceiling), ceiling: ledger.ceiling, minWindowMs: 60000, spacingWindows: 1, target });
     for (const r of replay) ramp.record(r);
     const poolIds = new Set((unitsPlan.pool || []).filter((id) => dispatchUnits.some((u) => u.id === id)));
     const poolUnits = dispatchUnits.filter((u) => poolIds.has(u.id));
@@ -2486,14 +2491,14 @@ export async function runStage(rawArgs) {
       if (again.length && g.kind === 'normal') requeue.push({ group: g.name, tcs: again, after: 'the heal — in the re-run' });
       if (g.stop.kind === 'watchdog') {
         for (const f of g.stop.frozen || []) {
-          watchdogEvents.push({ stage, group: g.name, worker: f.worker, tc: f.tc, step: f.step, elapsed_ms: f.elapsed_ms, deadline_ms: f.deadline_ms, action: 'stopped', ...(f.rule === 'silence' ? { rule: 'silence', silence_ms: f.silence_ms } : {}) });
-          timeoutEvents.push({ tc: f.tc, step: f.step, elapsed_ms: f.elapsed_ms, deadline_ms: f.deadline_ms, expected: f.expected, kind: 'watchdog', evidence: relr(g.progressFile) });
+          watchdogEvents.push({ stage, group: g.name, attempt: g.attempt || null, command: g.kind, worker: f.worker, tc: f.tc, step: f.step, elapsed_ms: f.elapsed_ms, deadline_ms: f.deadline_ms, action: 'stopped', ...(f.rule === 'silence' ? { rule: 'silence', silence_ms: f.silence_ms } : {}) });
+          timeoutEvents.push({ stage, group: g.name, attempt: g.attempt || null, tc: f.tc, step: f.step, elapsed_ms: f.elapsed_ms, deadline_ms: f.deadline_ms, expected: f.expected, kind: 'watchdog', evidence: relr(g.progressFile) });
         }
         const f = (g.stop.frozen || [])[0];
         blockers.push('watchdog stop in ' + g.name + (f ? ': ' + f.tc + ' froze in step "' + f.step + '"' + (f.rule === 'silence' ? ' (silence rule)' : '') : '') + ' — timeout_failure; re-queued in the re-run after the heal');
       } else {
-        watchdogEvents.push({ stage, group: g.name, worker: null, tc: null, step: null, elapsed_ms: g.stop.elapsed_ms, deadline_ms: g.ceilingMs, action: 'ceiling-stop' });
-        timeoutEvents.push({ tc: null, step: null, elapsed_ms: g.stop.elapsed_ms, deadline_ms: g.ceilingMs, expected: null, kind: 'ceiling', evidence: relr(g.progressFile) });
+        watchdogEvents.push({ stage, group: g.name, attempt: g.attempt || null, command: g.kind, worker: null, tc: null, step: null, elapsed_ms: g.stop.elapsed_ms, deadline_ms: g.ceilingMs, action: 'ceiling-stop' });
+        timeoutEvents.push({ stage, group: g.name, attempt: g.attempt || null, tc: null, step: null, elapsed_ms: g.stop.elapsed_ms, deadline_ms: g.ceilingMs, expected: null, kind: 'ceiling', evidence: relr(g.progressFile) });
         blockers.push('outer ceiling stop in ' + g.name + ' — Playwright did not stop at its own ceiling (timeout_failure)');
       }
     }
@@ -2571,7 +2576,9 @@ export async function runStage(rawArgs) {
     const files = readdirSafe(progressDir).filter((f) => f.endsWith('.data-ledger.jsonl'));
     if (!files.length) return null;
     const rid = (ctx.backendEnv || {}).PW_RUN_ID;
-    const lines = files.flatMap((f) => jsonl(path.join(progressDir, f))).filter((l) => l && (!rid || l.run_id === rid));
+    // replayed in the order the lines were WRITTEN (their `at`, file order on a tie), never in file-name order
+    const lines = files.flatMap((f) => jsonl(path.join(progressDir, f))).filter((l) => l && typeof l === 'object' && (!rid || l.run_id === rid))
+      .map((l, i) => [l, i]).sort((x, y) => (Date.parse(x[0].at) || 0) - (Date.parse(y[0].at) || 0) || x[1] - y[1]).map(([l]) => l);
     const byWrite = new Map();
     for (const l of lines) if (l.write_id) byWrite.set(l.write_id, [...(byWrite.get(l.write_id) || []), l.state]);
     const inDoubt = [...byWrite.values()].filter((s) => s.includes('intent') && s.every((x) => x === 'intent')).length;
@@ -2604,7 +2611,7 @@ export async function runStage(rawArgs) {
     ...(dataLedger ? { data_ledger: dataLedger } : {}),
   };
   fs.writeFileSync(summaryFile, JSON.stringify(summary, null, 2) + '\n');
-  const cumulative = cumulativeOf(progressDir);
+  const cumulative = cumulativeOf(progressDir, phase);
   if (stage === 'smoke' && cumulative.stages.smoke) summary.smokeGate = smokeGateOf(cumulative.stages.smoke);
   // the evidence folder of the stage message: the run file's screenshots_root (canonical form), never a guess from reports/
   const shotsRel = runJson && runJson.screenshots_root ? canonicalRel(runJson.screenshots_root, cwd) : null;
@@ -2614,12 +2621,23 @@ export async function runStage(rawArgs) {
   summary.update = buildUpdate({ run, stage, label, outcome, reason, call: { counts, journeys }, cumulative, failures, notRun, blockers, evidenceDir, durationMs: finishedAt - startedAt, isolation, rateLimit,
     deferred: summary.deferred, interferenceCauses, pressure: summary.pressure, workers: workersLine() });
   summary.blockers = blockers;
+  // automatic playwright-cli healing (cli-heal.mjs): a TC that FAILED in two consecutive commands of the story run is due —
+  // the key tells the model to act before the next stage; no tool → no key and the skip is in the book. Never fails a stage.
+  if (stage !== 'setup') {
+    try {
+      const defs = await tcDefinitions({ runFile, cwd, ids: Object.keys(summary.tcs || {}).filter((tc) => summary.tcs[tc] === 'FAIL') });
+      if (Object.keys(defs).length) summary.tc_def = defs;
+      const due = cliHealEvaluate({ progressDir, resultsRoot, cwd, current: { ...summary, _file: path.basename(summaryFile) }, summaries: healSummaries(progressDir, summaryFile), defs });
+      if (due) summary.cli_heal = due;
+    } catch { /* healing is optional: it never fails a stage */ }
+  }
   fs.writeFileSync(summaryFile, JSON.stringify(summary, null, 2) + '\n');
   log(activity + ' · stage end · ' + outcome + ' · ' + summary.update.split('\n')[0]);
 
   // stdout stays small: what the stage message and the next decision need; the rest is in the summary
   return {
     ...base, activity, phase, outcome, reason, durationMs: summary.durationMs, counts,
+    ...(summary.cli_heal ? { cli_heal: summary.cli_heal } : {}),
     failures: failures.slice(0, 20).map((f) => ({ tcs: f.tcs, title: f.title ? f.title.slice(0, 120) : null, group: f.group, error: f.error, screenshot: f.screenshot, unverifiedAssumption: f.unverifiedAssumption || undefined })),
     notRun: notRun.slice(0, 40), smokeGate: summary.smokeGate,
     isolation, interference, rateLimit: { refused: rateLimit.refused, services: rateLimit.services, policies: rateLimit.policies, cooldowns_ms: cooldowns, adjustments: rateAdjustments, scopes: rateScopes, unavailable: unavailableCount },
@@ -2643,10 +2661,13 @@ function unitFilterOf(stage, tcs) {
 }
 
 // every stage summary of this PHASE (first run and re-run), ordered by start time; per TC the latest
-// result wins (a later NOT_RUN never erases an earlier verdict — impact.mjs decides staleness)
-export function cumulativeOf(progressDir) {
+// result wins (a later NOT_RUN never erases an earlier verdict — impact.mjs decides staleness). The progress folder is
+// shared by every phase of the story: with `phase`, a summary that names ANOTHER phase is left out (one without a
+// `phase` is kept), so an earlier phase never feeds this phase's counts or its smoke gate.
+export function cumulativeOf(progressDir, phase = null) {
   const files = readdirSafe(progressDir).filter((f) => /^(first|rerun)-[a-z]+-\d+\.summary\.json$/.test(f));
   const parsed = files.map((f) => { try { return JSON.parse(fs.readFileSync(path.join(progressDir, f), 'utf8')); } catch { return null; } }).filter(Boolean)
+    .filter((x) => phase === null || phase === undefined || x.phase === undefined || x.phase === null || Number(x.phase) === Number(phase))
     .sort((x, y) => (Date.parse(x.startedAt) || 0) - (Date.parse(y.startedAt) || 0) || (x.seq || 0) - (y.seq || 0));
   const maps = {};
   const setupByGroup = {};
@@ -2721,7 +2742,7 @@ export async function preflight(a) {
     const kind = display.headed ? 'headed' : 'headless';
     const ceil = cap.resolveCeiling({ dir, env: process.env, manifest: readManifest(cwd), workersFlag: Number(a.workers) > 0 ? Number(a.workers) : null,
       host: hostFixture() ? { totalMemMb: hostTotalMemMb(), cpus: hostCpus() } : null, kind });
-    if (ceil.auto && ceil.auto.insufficient) blocked.push('insufficient capacity — ' + ceil.auto.insufficientReason);
+    if (ceil.auto && ceil.auto.insufficient) restricted.push('small host — ' + ceil.auto.insufficientReason + '; the run starts anyway (a capacity reading never stops it)');
     const status = led && !led.error ? cap.capacityStatus({ dir, rows: null }) : null;
     const used = status ? status.used.playwright || 0 : null;
     const free = used === null ? null : Math.max(0, ceil.ceiling - used);
@@ -2733,8 +2754,8 @@ export async function preflight(a) {
     capacity = { ceiling: ceil.ceiling, source: ceil.source, free, used, availableMb, cpus: hostCpus(), reserveMb: reserves.memMb, perWorkerMb: per.memMb, admissibleNow: admissible };
     if (free !== null && free < 1) restricted.push('no free slot now: ' + used + ' of ' + ceil.ceiling + ' in use by other runs — commands wait (bounded by --max-wait)');
     else if (admissible < 1) restricted.push('free memory admits no ' + kind + ' worker right now (' + availableMb + ' MB available, reserve ' + reserves.memMb + ' MB + ' + per.memMb + ' MB per worker) — commands wait (bounded by --max-wait), never forced');
-    // the scheduler's start: W0 = min(2, ceiling) under dispatch, ONE worker without proof of independence — the ramp adapts
-    workers = { start: Math.max(0, Math.min(2, ceil.ceiling, admissible)), max: ceil.ceiling, why: ceil.source + (ceil.lowered && ceil.lowered.length ? ', lowered by ' + ceil.lowered.map((l) => l.by + '=' + l.value).join(', ') : '') + '; the ramp and the admission decide per command' };
+    // the scheduler's start: W0 = min(START_WORKERS, ceiling) under dispatch, ONE worker without proof of independence — the ramp adapts
+    workers = { start: Math.max(0, Math.min(cap.START_WORKERS || 4, ceil.ceiling, admissible)), max: ceil.ceiling, why: ceil.source + (ceil.lowered && ceil.lowered.length ? ', lowered by ' + ceil.lowered.map((l) => l.by + '=' + l.value).join(', ') : '') + '; the ramp and the admission decide per command' };
     const envId = typeof a['env-id'] === 'string' ? a['env-id'] : null;
     if (envId) {
       const runId = (typeof runJson.run_id === 'string' && runJson.run_id.trim()) || sha256(posix(runFile)).slice(0, 16);

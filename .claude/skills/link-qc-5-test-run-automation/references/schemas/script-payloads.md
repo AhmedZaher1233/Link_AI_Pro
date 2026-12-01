@@ -73,6 +73,21 @@ optional for readers:
 | `proposals[]` | ready `run_plan_adjustments[]` entries: `{ kind: move, tc, from, to, reason, evidence }` · `{ kind: rate-limit, service, to {…}, reason, evidence }` · `{ kind: workers, group, from, to, reason, evidence }` · `{ kind: ceilings, computed {group: ms}, formula, source }` |
 | `groups[]` | `+ unit`, `lane`, `notAdmitted`, `stop.rule` (`deadline` \| `silence` \| `wait-budget`) |
 
+**3.3 additions (all optional keys — an older reader ignores them).** Stage summary: `watchdog_events[]` entries carry
+`attempt` (the command's attempt) and `command`; watchdog / ceiling `timeout_events[]` carry `stage`, `group`, `attempt`;
+`cli_heal { required, tcs[], failures{}, tool, reference, rule }` only when a TC is due for the automatic playwright-cli healing
+(3.4; also on the stage payload) and `tc_def { TC: tc-hash }` for the call's failing TCs. The book of a story run is
+`artifacts/progress/cli-heal.json` (`skill5-cli-heal/2`): per TC `state` (`triggered` · `fixed` · `healed` · `failed` · `skipped`),
+`failures[2] { phase, run, stage, seq, summary, at }`, `cli`, `tool`, `reason`, `note`, `root_cause`, `files[]`, `fixed_at`,
+`validation { …, status }`. `cli-heal.mjs start` → `{ outcome: GO | SKIP, tc, tool, failures[], reason }`; `record` →
+`{ outcome: RECORDED | REFUSED, tc, state, reason }`; `status` → `{ outcome: OK, tcs{} }` (exit 0 always).
+Run file (merge): `results[].status` may be `XFAIL` and `totals.expected_failures` / `variant_totals.expected_failures`
+exist only when not zero; `results[].variants[].attempts[]` gain `worker` (the worker slot) and `attempt_id` (the
+command's progress-file stem, e.g. `positive-parallel-attempt2`); a `heal_log[]` row may carry `investigation:
+"playwright-cli"`. `judge` `events[]` entries may name `attempt` or `elapsed_ms` to pick one of several stops.
+`run-data.mjs archive` → `{ outcome: PLAN | ARCHIVED | REFUSED | BLOCKED, archive, moves[{from,to}], kept[], phases[], next }`
+(a dry run unless `--write`; `ARCHIVE.json`, `skill5-archive/1`, is written into the archive folder).
+
 ## The admission file (`artifacts/progress/admission.json`, `skill5-admission/1`) — written only by `run-stage.mjs`
 
 `{ schema, runId, seq, updatedAt, state: open | paused, reason | null, cooldowns: [{ scope, until }], maxWaitMs }`;

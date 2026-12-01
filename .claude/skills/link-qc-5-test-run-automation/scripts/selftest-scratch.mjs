@@ -254,6 +254,9 @@ const treeHash = (dir) => {
   const noCli = scratch(sb, ['run', '--root', sb.root, '--spec', spec, '--config', 'pw.ts', '--cli', 'node_modules/none/cli.js']).payload;
   const cli = path.join(sb.tmp, 'node_modules', '@playwright', 'test', 'cli.js');
   fs.mkdirSync(path.dirname(cli), { recursive: true }); fs.writeFileSync(cli, '// stub\n');
+  // a real install always has its package.json: without one, Node resolution skips this folder and a machine whose HOME
+  // (above the temp folder) holds its own @playwright/test answers with that one — the case would depend on the machine
+  fs.writeFileSync(path.join(path.dirname(cli), 'package.json'), JSON.stringify({ name: '@playwright/test', version: '0.0.0-selftest', bin: { playwright: 'cli.js' } }) + '\n');
   const found = findCli(sb.root);
   const p = [];
   if (!noCfg?.refused?.some((x) => x.reason === 'no-config')) p.push('no config not refused');
@@ -274,6 +277,9 @@ const treeHash = (dir) => {
   if (ok?.outcome !== 'observed' || !ok.capacity || ok.capacity.released !== true || ok.capacity.exclusive !== false) p.push('a probe must hold one slot and release it: ' + JSON.stringify(ok?.capacity) + ' ' + ok?.outcome);
   if (cap.readLedger(d1).entries.length) p.push('entries left after the probe: ' + JSON.stringify(cap.readLedger(d1).entries));
   const d2 = capDir();
+  // the ceiling is bounded at 2 in this directory's config: the probe resolves the machine's Auto ceiling itself (never
+  // below the start floor of 4), so without the bound two held slots fill the ceiling only on a machine whose Auto is 2
+  fs.writeFileSync(cap.configFile(d2), JSON.stringify({ machineMaxWorkers: 2 }) + '\n');
   const held = await cap.reserve({ dir: d2, cls: 'playwright', units: 2, limit: 2, liveness: 'pid', owner: { runId: 'another-run' } });
   const sb2 = sandbox();
   const full = scratch(sb2, runArgs(sb2, probe(sb2, 'probe.spec.ts', PROBE()), ['--max-wait', '500']), { QA_CAPACITY_DIR: d2 }).payload;

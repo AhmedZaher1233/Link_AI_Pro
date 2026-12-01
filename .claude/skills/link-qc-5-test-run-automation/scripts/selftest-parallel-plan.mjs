@@ -99,7 +99,7 @@ check('1 baseline: classes, units in order, pool, conflicts, readiness counts', 
   if (!same(r.pool.map((id) => r.units.find((u) => u.id === id).tcs[0]), ['TC-03', 'TC-05'])) p.push('pool ' + JSON.stringify(r.pool));
   if (rd.pool !== 2 || rd.conflicts !== 16 || rd.globalUnits !== 2 || rd.orderDependencies !== 2) p.push('pool / conflicts / global / order ' + [rd.pool, rd.conflicts, rd.globalUnits, rd.orderDependencies].join(' / '));
   if (r.conflicts.length !== 18) p.push('conflicts[] length ' + r.conflicts.length + ' (16 pairs + 2 global)');
-  if (rd.candidateConcurrency !== 7 || rd.recommendedInitialWorkers !== 2) p.push('concurrency ' + rd.candidateConcurrency + ' / workers ' + rd.recommendedInitialWorkers);
+  if (rd.candidateConcurrency !== 7 || rd.recommendedInitialWorkers !== 4) p.push('concurrency ' + rd.candidateConcurrency + ' / workers ' + rd.recommendedInitialWorkers);
   if (rd.expectedDuration.serialOnlyMs !== 195000 || rd.expectedDuration.knownUnits !== 5 || rd.expectedDuration.unknownUnits !== 10) p.push('expected duration ' + JSON.stringify(rd.expectedDuration));
   if (!(typeof rd.expectedDuration.plannedMs === 'number' && rd.expectedDuration.plannedMs > 0)) p.push('plannedMs ' + rd.expectedDuration.plannedMs);
   if (rd.unknownEffects !== 1) p.push('unknownEffects ' + rd.unknownEffects);
@@ -432,7 +432,7 @@ check('15 shared server state is a barrier: a reset endpoint reached through a p
   if (!t31 || !['barrier', 'run-alone'].includes(t31.class)) p.push('TC-31 (reaches POST /dev/reset) is ' + (t31 && t31.class) + ', not a barrier');
   const u31 = unitOf(r, 'TC-31');
   if (!u31 || !u31.claims.some((c) => c.key === '*' && c.mode === 'exclusive' && /\/dev\/reset/.test(c.evidence))) p.push('the unit of TC-31 has no exclusive claim naming the reset: ' + JSON.stringify(u31 && u31.claims));
-  if (!t31 || !t31.reasons.some((x) => /\/dev\/reset/.test(x))) p.push('TC-31''s reasons do not name the reset: ' + JSON.stringify(t31 && t31.reasons));
+  if (!t31 || !t31.reasons.some((x) => /\/dev\/reset/.test(x))) p.push("TC-31's reasons do not name the reset: " + JSON.stringify(t31 && t31.reasons));
   const u35 = unitOf(r, 'TC-35');
   if (u35 && u35.claims.some((c) => /setSystemTime/.test(c.evidence))) p.push('the browser clock (page.clock) was treated as shared state');
   const u33 = unitOf(r, 'TC-33');

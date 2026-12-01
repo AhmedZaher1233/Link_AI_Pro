@@ -110,7 +110,7 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
   if (!/artifacts[\\/]progress[\\/]smoke-parallel\.jsonl$/.test(e.PW_PROGRESS_FILE || '')) p.push('PW_PROGRESS_FILE ' + e.PW_PROGRESS_FILE);
   if (e.PW_GLOBAL_TIMEOUT !== '20000' || e.PW_PHASE !== '3' || e.PW_STAGE_ATTEMPT !== '1' || e.PW_WORKERS !== '2') p.push('PW_GLOBAL_TIMEOUT / PW_PHASE / PW_STAGE_ATTEMPT / PW_WORKERS wrong: ' + JSON.stringify(e));
   if ('PW_HEADLESS' in e) p.push('PW_HEADLESS set on a headed run');
-  if (e.PW_SCREENSHOTS !== 'all') p.push('PW_SCREENSHOTS without a delivery choice must be `all`: ' + e.PW_SCREENSHOTS);
+  if (e.PW_SCREENSHOTS !== 'failed') p.push('PW_SCREENSHOTS without a delivery choice must be `failed` (failed TCs only is the default): ' + e.PW_SCREENSHOTS);
   if (pl && JSON.stringify(pl.skippedGroups) !== JSON.stringify([{ name: 'serial:orders-archive', reason: 'no TCs of this stage in this group' }])) p.push('the group without smoke TCs was not skipped and named: ' + JSON.stringify(pl && pl.skippedGroups));
   if (pl && (pl.groups.filter((g) => g.command === 'normal').map((g) => g.name).join(',') !== 'parallel,serial:orders')) p.push('group order ' + pl.groups.map((g) => g.name));
   if (pl && !pl.groups.some((g) => g.command === 'isolation' && g.name === 'parallel' && g.workers === 1)) p.push('TC-003 failed beside another test but was not re-run alone');
@@ -901,7 +901,8 @@ const capDir = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-capac
     const scarce = stage(sbS, ['--stage', 'smoke', '--run', 'first', '--stage-tcs', SMOKE], {}, { QA_LEDGER: 'on', QA_CAPACITY_DIR: capDir(), ...REAL, QA_CAPACITY_HOST_FIXTURE: JSON.stringify({ availableMb: 6000, totalMemMb: 16384, cpus: 16, cpuPct: 5 }) }).payload;
     const sS = summaryFull(sbS, scarce);
     const parS = argvOf(sbS, 'parallel');
-    if (!parS || parS.flags.workers !== '1' || !sS || !sS.ledger.lowered.some((l) => l.group === 'parallel' && l.from === 2 && l.to === 1 && /host capacity/.test(l.by))) p.push('scarce memory: workers ' + (parS && parS.flags.workers) + ' lowered ' + JSON.stringify(sS && sS.ledger.lowered));
+    // the start floor (user decision 2026-11-16): scarce memory never lowers a command inside the first START_WORKERS workers
+    if (!parS || parS.flags.workers !== '2' || !sS || sS.ledger.lowered.some((l) => /host capacity/.test(l.by))) p.push('scarce memory must not lower a command inside the start floor: workers ' + (parS && parS.flags.workers) + ' lowered ' + JSON.stringify(sS && sS.ledger.lowered));
     // another run holds both slots (its owner — this harness — is alive): nothing may start
     const dir2 = capDir();
     const held = await capacityMod.reserve({ dir: dir2, cls: 'playwright', units: 2, limit: 2, owner: { runId: 'another-run', runFile: 'other/.runs/phase-1.json' }, waitMs: 0 });
@@ -915,7 +916,7 @@ const capDir = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-capac
     if (Date.now() - t0 > 60000) p.push('the bounded wait took ' + (Date.now() - t0) + ' ms');
     if (held && held.ok) { try { await capacityMod.release({ dir: dir2, token: held.token, rows: (await capacityMod.processSnapshot({})).rows || [] }); } catch { /* the temp dir is removed anyway */ } }
   }
-  check('33 capacity ledger: reserve → run → confirmed release (nothing left); scarce memory lowers 2 → 1 with a record; a full ledger → NOT_RUN admission timeout, nothing spawned', p, {});
+  check('33 capacity ledger: reserve → run → confirmed release (nothing left); scarce memory never lowers a command inside the start floor; a full ledger → NOT_RUN admission timeout, nothing spawned', p, {});
 }
 
 /* 34 — ENVIRONMENT LEASE: --env-id with no lease held by this run → nothing starts; every TC NOT_RUN "environment lease". */
@@ -1272,7 +1273,7 @@ function buildFilterFor(stage, tcs) {
   // 3.1 — the screenshot choice: the flag over the run file over `all`; an unknown flag value warns and is ignored
   const sw = [];
   const sp = [screenshotPolicyOf({}, {}), screenshotPolicyOf({}, { delivery: { screenshots: 'failed' } }), screenshotPolicyOf({ 'screenshot-policy': 'all' }, { delivery: { screenshots: 'none' } }), screenshotPolicyOf({ 'screenshot-policy': 'some' }, { delivery: { screenshots: 'none' } }, sw)];
-  if (JSON.stringify(sp) !== JSON.stringify(['all', 'failed', 'all', 'none']) || sw.length !== 1) p.push('screenshotPolicyOf: ' + JSON.stringify(sp) + ' warnings ' + sw.length);
+  if (JSON.stringify(sp) !== JSON.stringify(['failed', 'failed', 'all', 'none']) || sw.length !== 1) p.push('screenshotPolicyOf: ' + JSON.stringify(sp) + ' warnings ' + sw.length);
   // validateRecords: a PASS of a backend TC needs its valid record; a ui TC never does
   const sb = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-rs-rec-')); sandboxes.push(sb);
   const recFile = path.join(sb, 'screenshots', 'phase-1', 'TC-01', 'backend--none--r0', 'attempt-1.record.json');
@@ -1295,7 +1296,63 @@ function buildFilterFor(stage, tcs) {
   check('41 API / DB outcomes: refusals and no-verdicts mapped, blocked / missing records and failed clean-ups never PASS, the helpers env from the run file (consent only for test / staging), records validated', p, {});
 }
 
+/* 42 — AUTOMATIC playwright-cli healing, end to end through run-stage: the TC that fails in the first run and again in the
+   re-run is named in the second payload (cli_heal, required) when the tool is usable; without the tool there is no key,
+   the skip is in the book, and outcome, counts and statuses are identical. Trigger details: selftest-cli-heal.mjs. */
+{
+  const p = [];
+  const twice = (probe) => {
+    const sb = sandbox();
+    const env = { QA_PLAYWRIGHT_CLI_PROBE: probe };
+    const a = stage(sb, ['--stage', 'smoke', '--run', 'first', '--stage-tcs', SMOKE], {}, env).payload;
+    const b = stage(sb, ['--stage', 'smoke', '--run', 'rerun', '--stage-tcs', SMOKE], {}, env).payload;
+    let book = null;
+    try { book = JSON.parse(fs.readFileSync(path.join(sb.results, 'artifacts', 'progress', 'cli-heal.json'), 'utf8')); } catch { book = null; }
+    return { sb, a, b, book, sa: a ? summaryOf(sb, a) : null, sbm: b ? summaryOf(sb, b) : null };
+  };
+  const on = twice('ok');
+  const failing = on.sa ? Object.keys(on.sa.tcs).filter((tc) => on.sa.tcs[tc] === 'FAIL').sort() : [];
+  if (!failing.length) p.push('the fixture has no failing smoke TC: ' + JSON.stringify(on.sa && on.sa.tcs));
+  if (on.a && on.a.cli_heal) p.push('one failing command must not trigger: ' + JSON.stringify(on.a.cli_heal));
+  if (!on.b || !on.b.cli_heal || on.b.cli_heal.required !== true || JSON.stringify(on.b.cli_heal.tcs) !== JSON.stringify(failing) || on.b.cli_heal.reference !== 'references/cli-investigation.md') p.push('second failing command → cli_heal for ' + failing + ': ' + JSON.stringify(on.b && on.b.cli_heal));
+  if (!on.sbm || JSON.stringify(on.sbm.cli_heal) !== JSON.stringify(on.b && on.b.cli_heal)) p.push('the summary must carry the same cli_heal');
+  if (!on.book || on.book.schema !== 'skill5-cli-heal/2' || failing.some((tc) => !on.book.tcs[tc] || on.book.tcs[tc].state !== 'triggered' || on.book.tcs[tc].failures.length !== 2)) p.push('book: ' + JSON.stringify(on.book));
+  const off = twice('missing');
+  if (!off.b || off.b.cli_heal || (off.sbm && off.sbm.cli_heal)) p.push('no tool → no key: ' + JSON.stringify(off.b && off.b.cli_heal));
+  if (!off.book || failing.some((tc) => !off.book.tcs[tc] || off.book.tcs[tc].state !== 'skipped' || off.book.tcs[tc].reason !== 'cli-unavailable')) p.push('no tool → the skip is on record: ' + JSON.stringify(off.book));
+  if (on.b && off.b && (on.b.outcome !== off.b.outcome || JSON.stringify(on.b.counts) !== JSON.stringify(off.b.counts) || JSON.stringify(on.sbm.tcs) !== JSON.stringify(off.sbm.tcs))) p.push('the tool must not change an outcome, a count or a status');
+  check('42 automatic playwright-cli healing through run-stage: due after the second failing command (tool present), silent skip on record without the tool, statuses untouched', p, {});
+}
+
+/* 43 — THE START FLOOR END TO END (user decision 2026-11-16): a 4-worker command starts with 4 workers on a host whose free
+   memory would admit one — and on a host too small for the reserve — with nothing lowered for host capacity. */
+{
+  const p = [];
+  if (!capacityMod) p.push('capacity.mjs could not be imported');
+  else {
+    for (const [name, host] of [['scarce free memory', { availableMb: 6000, totalMemMb: 16384, cpus: 16, cpuPct: 5 }], ['a small, busy host', { availableMb: 700, totalMemMb: 4096, cpus: 2, cpuPct: 85 }]]) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-capacity-')); sandboxes.push(dir);
+      const sb = customSandbox((run) => { for (const g of (run.run_plan && run.run_plan.groups) || []) if (g.name === 'parallel') g.workers = 4; if (run.run_plan) run.run_plan.workers_parallel = 4; });
+      const env = { QA_LEDGER: 'on', QA_CAPACITY_DIR: dir, ...REAL, QA_CAPACITY_HOST_FIXTURE: JSON.stringify(host) };
+      // smoke first (its parallel group holds three tests — Playwright never gets more workers than tests), then the
+      // positive stage, whose parallel group holds four independent tests
+      stage(sb, ['--stage', 'smoke', '--run', 'first', '--stage-tcs', SMOKE, '--max-wait', '5000'], {}, env);
+      const pl = stage(sb, ['--stage', 'positive', '--run', 'first', '--stage-tcs', POSITIVE, '--max-wait', '5000'], {}, env).payload;
+      const s = summaryFull(sb, pl);
+      const par = s ? s.groups.find((g) => g.name === 'parallel' && g.command === 'normal') : null;
+      if (!pl || pl.outcome !== 'COMPLETED') p.push(name + ': outcome ' + (pl && pl.outcome) + ' ' + (pl && pl.reason));
+      const argvDir = path.join(sb.results, 'artifacts', 'fake-argv');
+      const spawned = (fs.existsSync(argvDir) ? fs.readdirSync(argvDir) : []).map((f) => { try { return JSON.parse(fs.readFileSync(path.join(argvDir, f), 'utf8')).flags.workers; } catch { return null; } });
+      if (!par || par.workers !== 4 || !spawned.includes('4')) p.push(name + ': the parallel command ran with ' + (par && par.workers) + ' workers (spawned --workers: ' + spawned.join(',') + '), want 4');
+      if (!s || s.ledger.ceiling < 4 || s.ledger.lowered.some((l) => /host capacity|memory|cpu|pressure/i.test(l.by))) p.push(name + ': ceiling ' + (s && s.ledger.ceiling) + ' lowered ' + JSON.stringify(s && s.ledger.lowered));
+      if (s && Object.values(s.tcs).some((st) => st === 'NOT_RUN')) p.push(name + ': a TC was not started: ' + JSON.stringify(s.reasons));
+    }
+  }
+  check('43 the start floor end to end: 4 workers start on scarce free memory and on a small busy host — nothing lowered, nothing NOT_RUN', p, {});
+}
+
 for (const s of sandboxes) { try { fs.rmSync(s, { recursive: true, force: true }); } catch { /* a killed process may still hold a file on Windows */ } }
+
 const out = {
   tool: 'selftest-run-stage',
   ran: cases.length,

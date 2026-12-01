@@ -15,8 +15,9 @@ import { fileURLToPath } from 'node:url';
 import {
   locate, loadSummaries, phaseCommands, buildExecutions, mergePhase, applyMerge, reportFragments, ledgerSections, readinessTable, handoff, verifyRuntime,
   recordChecks, computeAcceptance, gateRecords, initDrafts, publishPhase, runData, hhmmss, variationSlug, planAt, stageText,
-  pairSpan, canonicalPath, resolveReqId, applyJudgements, deliveryOf, imageOwed,
+  pairSpan, canonicalPath, resolveReqId, applyJudgements, deliveryOf, imageOwed, dataLedger, overallOf, workersUsed, archiveStory,
 } from './run-data.mjs';
+import { cumulativeOf } from './run-stage.mjs';
 import { render, pageState } from './render-run-report.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -61,6 +62,8 @@ function load(runFile) {
   const m = mergePhase(ctx);
   return { loc, ctx, m, mctx: { ...ctx, run: applyMerge(loc.run, m) } };
 }
+// the fixture's evidence was written under "screenshots for every TC": a case about it says so (the default is failed only)
+const everyTc = (t) => t.edit(t.runFile, (o) => ({ ...o, delivery: { report: 'html', screenshots: 'all', source: 'flag' } }));
 const mergeWrite = (t) => runData({ _: ['merge'], 'run-file': t.runFile, write: true });
 const draftPage = (t) => { const r = render({ reportPath: path.join(t.drafts, 'TEST-RUN-REPORT-sample.md'), base: t.story, root: t.story }); fs.writeFileSync(path.join(t.drafts, 'TEST-RUN-REPORT-sample.html'), r.html || ''); return r; };
 const gate = (checkpoint, verdict, extra = {}) => ({ schema: 'skill5-gate/1', checkpoint, phase: 1, verdict, snapshotId: 'snap-' + checkpoint.toLowerCase(), snapshotFile: 'artifacts/checks/snap-' + checkpoint.toLowerCase() + '/snapshot.json', decidedAt: '2026-10-01T09:30:00Z', rehash: { matched: true, differences: [] }, results: [], rejected: [], na: [], ...extra });
@@ -188,7 +191,7 @@ const frozenOf = (t) => ({ drafts: { 'TEST-RUN-REPORT-sample.md': sha(path.join(
   const t = tmp();
   try {
     const p = [];
-    mergeWrite(t); draftPage(t);
+    everyTc(t); mergeWrite(t); draftPage(t);
     const { mctx, m } = load(t.runFile);
     const v = verifyRuntime(mctx, m, { learning: path.join(FX, 'learning.md') });
     eq(p, 'gate', v.gate, 'PASS');
@@ -214,7 +217,7 @@ const frozenOf = (t) => ({ drafts: { 'TEST-RUN-REPORT-sample.md': sha(path.join(
 /* 6 — verify: each runtime check fails (or stays unresolved) on the evidence that breaks it. */
 {
   const p = [];
-  const run = (mutate) => { const t = tmp(); try { mergeWrite(t); draftPage(t); mutate(t); const { mctx, m } = load(t.runFile); return verifyRuntime(mctx, m, {}); } finally { t.cleanup(); } };
+  const run = (mutate) => { const t = tmp(); try { everyTc(t); mergeWrite(t); draftPage(t); mutate(t); const { mctx, m } = load(t.runFile); return verifyRuntime(mctx, m, {}); } finally { t.cleanup(); } };
   const swapLines = (file, fn) => { const lines = fs.readFileSync(file, 'utf8').split('\n'); fs.writeFileSync(file, fn(lines).join('\n')); };
   // 16b — TC-001's evidence after its teardown
   const v1 = run((t) => swapLines(t.hb('smoke-parallel.jsonl'), (l) => l.map((x) => x.replace('"at":"2026-10-01T09:00:19.000Z","worker":0,"tc":"TC-001","event":"evidence"', '"at":"2026-10-01T09:00:20.700Z","worker":0,"tc":"TC-001","event":"evidence"'))));
@@ -587,8 +590,9 @@ const frozenOf = (t) => ({ drafts: { 'TEST-RUN-REPORT-sample.md': sha(path.join(
    `md` → check 18 needs no page and publish writes none; absent → html + all (case 5 / 9 unchanged). */
 {
   const p = [];
-  eq(p, 'defaults', deliveryOf({}), { report: 'html', screenshots: 'all', source: 'default' });
-  eq(p, 'unknown values fall back', deliveryOf({ delivery: { report: 'pdf', screenshots: 'some' } }), { report: 'html', screenshots: 'all', source: 'default' });
+  eq(p, 'defaults (failed TCs only)', deliveryOf({}), { report: 'html', screenshots: 'failed', source: 'default' });
+  eq(p, 'unknown values fall back', deliveryOf({ delivery: { report: 'pdf', screenshots: 'some' } }), { report: 'html', screenshots: 'failed', source: 'default' });
+  eq(p, 'an explicit choice wins', deliveryOf({ delivery: { screenshots: 'all' } }).screenshots, 'all');
   eq(p, 'imageOwed', [imageOwed('all', 'PASS'), imageOwed('all', 'SKIP'), imageOwed('failed', 'PASS'), imageOwed('failed', 'FAIL'), imageOwed('none', 'FAIL')], [true, false, false, true, false]);
   const KEEP_FAILED = new Set([1, 2, 4, 5]); // TC-002 / TC-003 attempt-1 + their -failed images
   const verifyWith = (delivery, keep) => {
@@ -620,7 +624,227 @@ const frozenOf = (t) => ({ drafts: { 'TEST-RUN-REPORT-sample.md': sha(path.join(
     eq(p, 'md publish', [r.outcome, r.page, r.reportFormat, r.promoted], ['PUBLISHED', null, 'md', ['TEST-RUN-REPORT-sample.md', 'BUG-REPORT-sample.md', '.runs/phase-1.json']]);
     if (fs.existsSync(path.join(t.story, 'TEST-RUN-REPORT-sample.html'))) p.push('md publish wrote a page');
   } finally { t.cleanup(); }
-  check('15 delivery: screenshots all / failed / none owed per attempt, markdown only publishes no page, defaults unchanged', p, {});
+  check('15 delivery: screenshots all / failed / none owed per attempt, markdown only publishes no page, default failed only', p, {});
+}
+
+/* 16 — a watchdog stop is one event per ATTEMPT: two stops of one test at one step (attempts 1 and 2) stay two events,
+   are classified one by one, and an entry that does not tell them apart is rejected; events recorded before the attempt
+   was written are told apart by elapsed_ms. */
+{
+  const p = [];
+  const t = tmp();
+  try {
+    const stop = (attempt, elapsed) => ({ stage: 'positive', group: 'parallel', ...(attempt ? { attempt, command: 'normal' } : {}), worker: 0, tc: 'TC-002', step: 'Save the order', elapsed_ms: elapsed, deadline_ms: 30000, action: 'stopped' });
+    t.edit(t.summary('first-positive-1.summary.json'), (s) => ({ ...s, watchdog_events: [stop(1, 121000)] }));
+    t.edit(t.summary('rerun-positive-1.summary.json'), (s) => ({ ...s, watchdog_events: [stop(2, 122000)] }));
+    mergeWrite(t);
+    const run = t.json(t.runFile);
+    eq(p, 'two stops, two events', (run.watchdog_events || []).map((e) => e.attempt), [1, 2]);
+    const bad = applyJudgements(run, { events: [{ kind: 'watchdog', tc: 'TC-002', step: 'Save the order', classification: 'timeout_failure' }] });
+    if (!bad.errors.some((e) => /2 watchdog events match/.test(e))) p.push('an entry matching both stops must be rejected: ' + JSON.stringify(bad.errors));
+    const ok = applyJudgements(run, { events: [{ kind: 'watchdog', tc: 'TC-002', attempt: 1, classification: 'timeout_failure' }, { kind: 'watchdog', tc: 'TC-002', attempt: 2, classification: 'superseded' }] });
+    eq(p, 'classified one by one', [ok.errors.filter((e) => /^events/.test(e)), ok.changed.events], [[], 2]);
+    // a second merge keeps each classification on ITS event
+    if (ok.run) { t.put(t.runFile, ok.run); mergeWrite(t); eq(p, 'classifications survive the merge', t.json(t.runFile).watchdog_events.map((e) => e.classification), ['timeout_failure', 'superseded']); }
+    else p.push('judge rejected: ' + JSON.stringify(ok.errors.slice(0, 3)));
+    // legacy events (no attempt): elapsed_ms tells them apart
+    const legacy = { ...run, watchdog_events: [stop(null, 121000), stop(null, 122000)] };
+    const lg = applyJudgements(legacy, { events: [{ kind: 'watchdog', tc: 'TC-002', elapsed_ms: 121000, classification: 'timeout_failure' }, { kind: 'watchdog', tc: 'TC-002', elapsed_ms: 122000, classification: 'superseded' }] });
+    eq(p, 'legacy events by elapsed_ms', [lg.errors.filter((e) => /^events/.test(e)), lg.changed.events], [[], 2]);
+  } finally { t.cleanup(); }
+  check('16 watchdog stops: one event per attempt, classified separately, an ambiguous entry rejected, legacy by elapsed_ms', p, {});
+}
+
+/* 17 — the ownership ledger is replayed in the order its lines were WRITTEN: a teardown file that sorts before the file
+   of the command that created the record must not bring the record back. */
+{
+  const p = [];
+  const t = tmp();
+  try {
+    const line = (o) => JSON.stringify({ run_id: 'run-x', tc: 'TC-001', channel: 'api', resource: 'orders', key: 'ORD-1', ...o });
+    fs.writeFileSync(t.hb('setup-teardown.data-ledger.jsonl'), line({ write_id: 'w2', op: 'delete', purpose: 'teardown', state: 'teardown-done', at: '2026-10-01T09:05:00.000Z' }) + '\n');
+    fs.writeFileSync(t.hb('smoke-parallel.data-ledger.jsonl'), [line({ write_id: 'w1', op: 'create', state: 'intent', at: '2026-10-01T09:00:10.000Z' }), line({ write_id: 'w1', op: 'create', state: 'committed', at: '2026-10-01T09:00:11.000Z' })].join('\n') + '\n');
+    const { mctx } = load(t.runFile);
+    const L = dataLedger(mctx);
+    eq(p, 'removed, not retained', [L.kept.length, L.removed], [0, 1]);
+    // the guard: a record really left behind is still listed
+    fs.rmSync(t.hb('setup-teardown.data-ledger.jsonl'));
+    eq(p, 'a record never torn down stays listed', dataLedger(load(t.runFile).mctx).kept.map((k) => k.key), ['orders ORD-1']);
+  } finally { t.cleanup(); }
+  check('17 data ledger replayed by time, never by file name: a torn-down record is not listed as retained', p, {});
+}
+
+/* 18 — one phase at a time: a summary of ANOTHER phase in the shared progress folder is never read for this phase
+   (run-data loadSummaries, run-stage cumulativeOf); a summary without a phase is kept. */
+{
+  const p = [];
+  const t = tmp();
+  try {
+    const before = loadSummaries(t.story, 1).length;
+    const other = { ...t.json(t.summary('first-smoke-1.summary.json')), phase: 2, startedAt: '2026-10-02T09:00:00.000Z', tcs: { 'TC-001': 'FAIL' } };
+    t.put(t.summary('first-smoke-2.summary.json'), other);
+    eq(p, 'phase 1 sees only its own', [loadSummaries(t.story, 1).length, loadSummaries(t.story, 2).length, loadSummaries(t.story).length], [before, 1, before + 1]);
+    const progress = path.join(t.story, 'artifacts', 'progress');
+    eq(p, 'smoke counts per phase', [cumulativeOf(progress, 1).stages.smoke.failed, cumulativeOf(progress, 2).stages.smoke.failed], [0, 1]);
+    const legacy = { ...other }; delete legacy.phase; t.put(t.summary('first-smoke-2.summary.json'), legacy);
+    eq(p, 'a summary without a phase is kept', loadSummaries(t.story, 1).length, before + 1);
+    t.put(t.summary('first-smoke-2.summary.json'), other);
+    const r = runData({ _: ['merge'], 'run-file': t.runFile });
+    eq(p, 'the merge of phase 1 ignores phase 2', r.tcs['TC-001'], 'PASS');
+  } finally { t.cleanup(); }
+  check('18 phase scope: another phase\'s summaries never feed this phase\'s results, checks or smoke gate', p, {});
+}
+
+/* 19 — an expected failure (test.fail()) is its own bucket: XFAIL in the row, expected_failures in the totals, its own
+   column and text in the report, accepted by the renderer — and never counted as passed. Without one, nothing changes. */
+{
+  const p = [];
+  const t = tmp();
+  try {
+    const base = runData({ _: ['merge'], 'run-file': t.runFile });
+    if ('expected_failures' in base.counts) p.push('no expected failure → no bucket in the totals: ' + JSON.stringify(base.counts));
+    const sj = path.join(t.story, 'artifacts', 'stages', 'smoke-parallel.json');
+    t.edit(sj, (j) => { const test = j.suites[0].suites[0].specs[0].tests[0]; test.expectedStatus = 'failed'; test.results[0].status = 'failed'; return j; });
+    mergeWrite(t);
+    const run = t.json(t.runFile);
+    const row = run.results.find((r) => r.tc_id === 'TC-001');
+    eq(p, 'row', [row.status, row.expected_failure], ['XFAIL', true]);
+    eq(p, 'totals', [run.totals.expected_failures, run.totals.passed], [1, base.counts.passed - 1]);
+    const r = runData({ _: ['report'], 'run-file': t.runFile, write: true });
+    eq(p, 'report --write', r.outcome, 'OK');
+    const md = fs.readFileSync(path.join(t.drafts, 'TEST-RUN-REPORT-sample.md'), 'utf8');
+    if (!/\*\*Latest results:\*\*.*· 1 expected failure of /.test(md)) p.push('the header line does not name the expected failure');
+    if (!/^\| Stage \|.*\| Expected failure \|$/m.test(md) || !/^\| Phase \|.*\| Expected failure \| Total \|/m.test(md)) p.push('the Stages / Run history tables have no Expected failure column');
+    if (!/^\| TC-001 \|.*\| XFAIL \|/m.test(md)) p.push('the Results row does not read XFAIL');
+    const page = render({ reportPath: path.join(t.drafts, 'TEST-RUN-REPORT-sample.md'), base: t.story, root: t.story });
+    eq(p, 'renderer gate', page.payload.gate, 'PASS');
+    if (!/Expected failure<\/th>/.test(page.html || '') || !/Expected failure · known defect/.test(page.html || '')) p.push('the page shows no Expected failure column / tile');
+  } finally { t.cleanup(); }
+  check('19 expected failure: XFAIL row, its own bucket and column, never counted as passed, accepted by the renderer', p, {});
+}
+
+/* 20 — the aggregated report: \## Overall\ (the latest status of every TC across all phases), the workers that actually
+   ran and the per-worker table — written by report --write, accepted by the renderer; a wrong Overall row is a MISMATCH. */
+{
+  const p = [];
+  const t = tmp();
+  try {
+    mergeWrite(t);
+    const { mctx, m } = load(t.runFile);
+    const used = workersUsed(mctx, mctx.run);
+    if (!/^yes \/ smoke ×\d+ · positive ×\d+ · negative ×\d+/.test(used)) p.push('workers actually used: ' + used);
+    eq(p, 'attempts carry the worker and the command attempt', [typeof m.results[0].variants[0].attempts[0].worker, m.results[0].variants[0].attempts[0].attempt_id], ['number', 'smoke-parallel']);
+    const md = path.join(t.drafts, 'TEST-RUN-REPORT-sample.md');
+    eq(p, 'report --write', runData({ _: ['report'], 'run-file': t.runFile, write: true }).outcome, 'OK');
+    const text = fs.readFileSync(md, 'utf8');
+    if (!/^## Overall$/m.test(text) || text.indexOf('## Overall') > text.indexOf('## Run history')) p.push('## Overall missing or not before the run history');
+    if (!/^\*\*Overall results:\*\* \d+ passed · /m.test(text)) p.push('no **Overall results:** line');
+    if (!/^### Workers$/m.test(text) || !/^\| Stage \| Command \| Worker \| TCs \| Passed \| Failed \| Other \| Duration \|$/m.test(text)) p.push('no ### Workers table');
+    if (!/^- \*\*Headed \/ workers:\*\* yes \/ smoke ×/m.test(text)) p.push('the Run bullet does not show the workers used');
+    const o = overallOf(text.split('\n'), mctx, m);
+    eq(p, 'one overall row per TC', o.rows.length, m.results.length);
+    const page = render({ reportPath: md, base: t.story, root: t.story });
+    eq(p, 'renderer gate', page.payload.gate, 'PASS');
+    if (!/id="sec-overall"/.test(page.html || '') || !/Workers · what each worker ran/.test(page.html || '')) p.push('the page has no Overall section / Workers table');
+    if ((page.payload.warnings || []).some((w) => w.kind === 'unknown-section' || w.kind === 'unknown-subsection')) p.push('the new sections are reported as unknown');
+    // a second write is byte-identical, and a hand-changed Overall row is caught
+    runData({ _: ['report'], 'run-file': t.runFile, write: true });
+    if (fs.readFileSync(md, 'utf8') !== text) p.push('a second report --write changed the Overall section (not idempotent)');
+    const tc = o.rows[0];
+    fs.writeFileSync(md, text.replace(new RegExp('^\\| ' + tc.tc + ' \\| ' + tc.cell + ' \\| ' + tc.phase + ' \\|', 'm'), '| ' + tc.tc + ' | ' + (tc.status === 'PASS' ? 'FAIL' : 'PASS') + ' | ' + tc.phase + ' |'));
+    const wrong = render({ reportPath: md, base: t.story, root: t.story });
+    if (wrong.payload.gate !== 'MISMATCH' || !(wrong.payload.mismatches || []).some((x) => x.kind === 'overall')) p.push('a wrong Overall row must be a MISMATCH: ' + wrong.payload.gate);
+  } finally { t.cleanup(); }
+  check('20 aggregated report: ## Overall across phases, workers actually used, per-worker table — rendered, idempotent, checked', p, {});
+}
+
+/* 21 — archive: dry run by default; --write moves the run state, the report set, the screenshots and the logs into ONE
+   dated folder outside the story folder and nothing else; refused while a stage looks live. */
+{
+  const p = [];
+  const t = tmp();
+  try {
+    const old = new Date(Date.now() - 600000);
+    const age = (dir) => { for (const f of fs.readdirSync(dir)) fs.utimesSync(path.join(dir, f), old, old); };
+    const progress = path.join(t.story, 'artifacts', 'progress');
+    fs.utimesSync(path.join(progress, 'smoke-parallel.jsonl'), new Date(), new Date());
+    const live = archiveStory({ resultsRoot: t.story });
+    eq(p, 'refused while a progress file is fresh', live.outcome, 'REFUSED');
+    age(progress);
+    fs.writeFileSync(path.join(t.story, 'automation-inventory.md'), '# inventory\n');
+    fs.writeFileSync(path.join(t.story, 'TEST-RUN-REPORT-sample.md'), '# Test Run Report — sample\n');
+    const plan = archiveStory({ resultsRoot: t.story, label: 'before fix' });
+    eq(p, 'dry run', [plan.outcome, fs.existsSync(path.join(t.story, '.runs')), fs.existsSync(path.join(t.dir, 'reports-archive'))], ['PLAN', true, false]);
+    const done = runData({ _: ['archive'], 'results-root': t.story, label: 'before fix', write: true });
+    eq(p, 'archived', done.outcome, 'ARCHIVED');
+    if (!/^reports-archive\/US-9001-sample\/\d{8}-\d{6}-before-fix$/.test(done.archive || '')) p.push('archive folder: ' + done.archive);
+    const dest = path.join(t.dir, done.archive || 'x');
+    for (const f of ['reports/.runs/phase-1.json', 'reports/artifacts/progress/first-smoke-1.summary.json', 'reports/TEST-RUN-REPORT-sample.md', 'screenshots/phase-1/TC-001/chromium--none--r0/attempt-1.png', 'ARCHIVE.json']) if (!fs.existsSync(path.join(dest, f))) p.push('not in the archive: ' + f);
+    eq(p, 'the story folder keeps only what is not run state', fs.readdirSync(t.story), ['automation-inventory.md']);
+    if (fs.existsSync(path.join(t.dir, 'screenshots', 'US-9001-sample'))) p.push('the screenshots folder was not moved');
+    eq(p, 'nothing left to archive', archiveStory({ resultsRoot: t.story, write: true }).outcome, 'REFUSED');
+  } finally { t.cleanup(); }
+  check('21 archive: dry run, one dated folder outside the story, run state + report + screenshots moved, live stage refused', p, {});
+}
+
+/* 22 — screenshots, failed TCs only (the default): a passing attempt owes no image, a FAILED attempt keeps and owes its
+   image even when a later attempt passed; a heal found by the optional playwright-cli investigation is recorded as one. */
+{
+  const p = [];
+  const t = tmp();
+  try {
+    mergeWrite(t); draftPage(t);
+    const v = verifyRuntime(load(t.runFile).mctx, load(t.runFile).m, {});
+    eq(p, '18 under the default', [v.checks['18'].status, /failed only/.test(v.checks['18'].evidence)], ['PASS', true]);
+    eq(p, '16b: a pass owes no image', /none owes evidence/.test(v.checks['16b'].evidence), true);
+    // TC-002 failed in its first attempt and passed in the re-run: the failed attempt's image is still owed
+    fs.rmSync(path.join(t.dir, 'screenshots/US-9001-sample/phase-1/TC-002/chromium--none--r0/attempt-1-failed.png'));
+    const lost = verifyRuntime(load(t.runFile).mctx, load(t.runFile).m, {});
+    if (lost.checks['18'].status !== 'FAIL' || !/TC-002/.test(lost.checks['18'].details.join(' '))) p.push('a failed attempt that lost its image must fail 18: ' + JSON.stringify(lost.checks['18']));
+    // the heal-log marker
+    const run = t.json(t.runFile);
+    const heal = { tc_id: 'TC-002', files: ['pages/OrderPage.ts'], category: 'wait', previous: 'click', updated: 'click after the dialog closed', reason: 'the dialog covered the button', requirement_ref: 'REQ-01', verification: 're-run PASS', rerun_result: 'PASS' };
+    eq(p, 'investigation accepted', applyJudgements(run, { heal_log: [{ ...heal, investigation: 'playwright-cli' }] }).errors.filter((e) => /^heal_log/.test(e)), []);
+    if (!applyJudgements(run, { heal_log: [{ ...heal, investigation: 'mcp' }] }).errors.some((e) => /investigation/.test(e))) p.push('any other investigation value must be rejected');
+  } finally { t.cleanup(); }
+  check('22 failed-only screenshots keep every failed attempt\'s image; the playwright-cli heal marker is validated', p, {});
+}
+
+/* 23 — the automatic playwright-cli healing in the report: the phase's `Automation healing` Run bullet comes from the
+   script's book (cli-heal.json) — healed · failed · skipped per TC of THIS phase — and is diagnostics only: every other
+   line of the report (Results, Overall, counts) is byte-identical with and without it; no book → no bullet. */
+{
+  const p = [];
+  const t = tmp();
+  try {
+    mergeWrite(t);
+    const { mctx, m } = load(t.runFile);
+    const md = path.join(t.drafts, 'TEST-RUN-REPORT-sample.md');
+    runData({ _: ['report'], 'run-file': t.runFile, write: true });
+    const plain = fs.readFileSync(md, 'utf8');
+    if (/Automation healing/.test(plain)) p.push('no book → the report must not carry the bullet');
+    const o = overallOf(plain.split('\n'), mctx, m);
+    const [a, b, c] = [o.rows[0].tc, o.rows[1].tc, o.rows[2].tc];
+    const N = Number(mctx.phase);
+    const prog = path.join(mctx.resultsRoot, 'artifacts', 'progress');
+    fs.mkdirSync(prog, { recursive: true });
+    fs.writeFileSync(path.join(prog, 'cli-heal.json'), JSON.stringify({ schema: 'skill5-cli-heal/2', tcs: {
+      [a]: { state: 'healed', phase: N, root_cause: 'the Save locator matched two buttons', validation: { phase: N, status: 'PASS' } },
+      [b]: { state: 'skipped', phase: N, reason: 'application-defect' },
+      [c]: { state: 'fixed', phase: N, root_cause: 'wait for the grid' },
+      'TC-900': { state: 'failed', phase: N + 7, root_cause: 'another phase' } } }));
+    eq(p, 'report --write', runData({ _: ['report'], 'run-file': t.runFile, write: true }).outcome, 'OK');
+    const text = fs.readFileSync(md, 'utf8');
+    const line = (text.match(/^- \*\*Automation healing:\*\* (.*)$/m) || [])[1] || '';
+    eq(p, 'the bullet: this phase\'s TCs, the three labels', line.split(' · ').sort(), [a + ' Automation healed — the Save locator matched two buttons', b + ' Healing skipped — application defect — the failure stands', c + ' Healing failed — the fix was not validated by a re-run'].sort());
+    if (/TC-900/.test(text)) p.push('a TC healed in another phase is listed in this phase');
+    eq(p, 'diagnostics only: nothing else in the report changed', text.replace(/^- \*\*Automation healing:\*\* .*\n/m, ''), plain);
+    const page = render({ reportPath: md, base: t.story, root: t.story });
+    eq(p, 'renderer gate', [page.payload.gate, /Automation healing/.test(page.html || '')], ['PASS', true]);
+    runData({ _: ['report'], 'run-file': t.runFile, write: true });
+    if (fs.readFileSync(md, 'utf8') !== text) p.push('a second report --write changed the report (not idempotent)');
+  } finally { t.cleanup(); }
+  check('23 automatic healing in the report: the Automation healing bullet from the book (healed · failed · skipped), diagnostics only, absent without a book', p, {});
 }
 
 const out = {

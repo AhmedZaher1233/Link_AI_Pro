@@ -1,7 +1,7 @@
 ---
 name: link-qc-5-test-run-automation
 metadata:
-  version: "3.1.0"
+  version: "3.4.0"
 description: >
   Use for "automate the approved test cases", "run the automation", "generate playwright tests from
   the TC document", "write Playwright automation for the user story", "run the test cases for the
@@ -50,7 +50,7 @@ Missing required input → BLOCKED. Unhealthy environment → ENVIRONMENT_BLOCKE
   approval / stop; `--approve` / `--unapproved` answer it in advance (`<input_gate>`). Azure DevOps is never a gate:
   `ado_mode` is detected, never asked (`<input_gate>`).
 - **One delivery question, at the start of every run** (`<input_gate>` item 4): the report — HTML page + markdown, or
-  markdown only — and the screenshots — every TC, failed TCs only, or none; `--report` / `--screenshots` answer it in
+  markdown only — and the screenshots — failed TCs only (the default), every TC, or none; `--report` / `--screenshots` answer it in
   advance. Recorded in `{run_file}.delivery`; the scripts honour it (`PW_SCREENSHOTS`, verify, finalize). It never
   weakens a check: records of API / DB tests are always written, the renderer still checks a markdown-only report.
 - **Source of truth.** Only an approved requirement or clarification defines an expected result; code and observed
@@ -67,8 +67,11 @@ Missing required input → BLOCKED. Unhealthy environment → ENVIRONMENT_BLOCKE
 - **Every Playwright command goes through `scripts/run-stage.mjs`** — one call and one message per stage, inside the
   machine's capacity ledger and the environment lease, never polled (`<live_progress>`, `<capacity_and_lease>`). It
   decides the scheduler (dispatch on proven independence, else serial), the Auto worker ceiling and the ramp — you never
-  choose a worker count (`<parallel_readiness>`). A `scripts/scratch.mjs` probe is never a result, evidence, re-run or
-  freshness proof (`<scratch_investigation>`).
+  choose a worker count (`<parallel_readiness>`); independent tests start at 4 workers, the host is read only to go above
+  them, and a capacity reading never stops a stage. A `scripts/scratch.mjs` probe is never a result, evidence, re-run or
+  freshness proof (`<scratch_investigation>`). A `cli_heal` key in a stage payload is a DIRECTIVE, never a question (a TC failed in two
+  consecutive commands, playwright-cli is installed): load `references/cli-investigation.md` (`<cli_investigation>`) and heal
+  before the next stage; no key — nothing to do.
 - **Environment and capacity facts come from scripts only:** `run-stage.mjs preflight` (`<environment_gate>`), a stage
   payload or `capacity.mjs status` — never a process listing, memory probe or ad hoc URL check of your own.
 - **Bounded, never silent.** Finite fixed step deadlines, the active silence rule on meaningful progress, bounded
@@ -105,8 +108,8 @@ Missing required input → BLOCKED. Unhealthy environment → ENVIRONMENT_BLOCKE
 | 2b | Writing Automation Code — open questions | PHASE 2.4 | only when a TC was parked: evidence-backed options, ONE ask, answers written back, parked TCs generated | `open-questions.md` |
 | 3 | **Validating Automation Code** | Checkpoint A, PHASE 2.5 | `check.mjs checkpoint --checkpoint A` (snapshot → type check + validator + configs + run protections → `AWAITING_REVIEW` with the empty review template) → your semantic review → the same command with `--review` (validated batch → gate); static coverage (`coverage.mjs`) and its gate | `compliance-checkpoints.md`, `coverage.md`; `validator.md` only to close open `review[]` / `notRun[]` / `exceptions[]` |
 | 4 | **Preparing Test Data** | PHASE 2.6 | requirements, probe, classify, prepare what is missing, verdict — under the lease | `test-data-readiness.md`; `test-data-preparation.md` only for a `MISSING` / `UNKNOWN` / `IMPOSSIBLE` item; `api-db.md` (row 1) for the data-changes gate |
-| 5 | **Running Smoke / Positive / Negative Tests** (first run) | PHASE 3 steps 0-1 | environment gate (`run-stage.mjs preflight`); run-start message; one `run-stage.mjs --run first` call + one message per stage; the smoke gate | `execution.md` (+ `final-run.md` and row 8's at a smoke-gate stop) |
-| 6 | **Reviewing Test Results** | PHASE 3 steps 2-6 | classify every failure and interference cause; heal test-code defects (≤ 2 iterations, smoke retries included); calibrate timeouts; Heal Log | — (`execution.md`); `scratch-investigation.md` only when source + trace cannot explain a failure |
+| 5 | **Running Smoke / Positive / Negative Tests** (first run) | PHASE 3 steps 0-1 | environment gate (`run-stage.mjs preflight`); run-start message; one `run-stage.mjs --run first` call + one message per stage; the smoke gate | `execution.md` (+ `final-run.md` and row 8's at a smoke-gate stop); `cli-investigation.md` only on a `cli_heal` key |
+| 6 | **Reviewing Test Results** | PHASE 3 steps 2-6 | classify every failure and interference cause; heal test-code defects (≤ 2 iterations, smoke retries included); calibrate timeouts; Heal Log | — (`execution.md`); `scratch-investigation.md` only when source + trace cannot explain a failure; `cli-investigation.md` only on a `cli_heal` key |
 | 7 | **Re-running Fixed & Impacted Tests** | PHASE 4 step 1, Checkpoint B | `impact.mjs select` → the re-run set; Checkpoint A refreshed on the changed files (`check.mjs checkpoint --checkpoint A`); one `--run rerun` call per stage (healed TCs as `--burn-in`) — or "Re-run not needed" | `final-run.md` |
 | 8 | **Preparing Final Report** | PHASE 4 steps 2-4, PHASE 5 | `run-data.mjs finalize` (drafts, merge, your `--judgements`, freshness, the report markdown and the draft page, freeze, Checkpoint B mechanical + runtime → `AWAITING_REVIEW`) → your Checkpoint B review → `finalize --review` (gate → publish → acceptance); reviewer comments; Azure close-out under `linked`; learning write-back; lease release; the return | `final-run.md`, `structured-returns.md`; `run-report.md` only at a renderer MISMATCH / BLOCKED, for reviewer comments or at a smoke-gate stop |
 
@@ -143,6 +146,7 @@ readiness verdict before the first run.
 | `<second_run>` `<publication>` `<bug_report_format>` | `final-run.md` |
 | `<run_acceptance>` `<structured_returns>` `<quality_checklist>` | `structured-returns.md` |
 | `<scratch_investigation>` | `scratch-investigation.md` |
+| `<cli_investigation>` | `cli-investigation.md` (loaded only on a `cli_heal` key) |
 | `<backend_layers>` `<data_changes_gate>` `<backend_results>` | `api-db.md` |
 
 Also: `automation-rules.md` (expectations, assertions, modifiers, waits, repairs) · `code-craft.md` · `validator.md`
@@ -160,11 +164,12 @@ Also: `automation-rules.md` (expectations, assertions, modifiers, waits, repairs
 | `check.mjs` | the checkpoints: `checkpoint` (the whole checkpoint, one command, review handoff) · `snapshot` · `run` · `record` (`--batch`) · `gate` · `carry` (shadow only) · `harness` |
 | `validate-automation.mjs` | the static validator (inside `check.mjs run`); `--page-scan` for the inventory |
 | `impact.mjs` | the re-run set and the per-TC freshness proof (`<second_run>`, `<checkpoint_b>`) |
-| `run-data.mjs` | `finalize` (drafts → freeze → review → gate → publish, one command), `judge` (your judgements, validated), `report --write`, `merge`, `verify`, `acceptance`, `handoff`, `draft-init`, `publish` (`<publication>`) |
+| `run-data.mjs` | `finalize` (drafts → freeze → review → gate → publish, one command), `judge` (your judgements, validated), `report --write`, `merge`, `verify`, `acceptance`, `handoff`, `draft-init`, `publish` (`<publication>`), `archive` (a story's run state moved aside for a fresh start — only when the user asks; a dry run without `--write`) |
 | `coverage.mjs` | the static coverage arithmetic (`<coverage_measurement>`) |
 | `render-run-report.mjs` | the only way the HTML page is made (`run-report.md`) |
 | `tc-hash.mjs` | the canonical TC hash for `automated_tc_sha256` (`<ado_closeout>`) |
 | `scratch.mjs` | one investigation probe, outside every run (`<scratch_investigation>`) |
+| `cli-heal.mjs` | the automatic playwright-cli healing: `start` · `record` · `status` — the trigger and the book are the script's (`<cli_investigation>`) |
 
 `watchdog.mjs` and `dispatch.mjs` are imported by `run-stage.mjs`, `redact.mjs` (the record contract and redaction
 core, mirrored into `assets/redact.template.ts`) by `run-stage.mjs` and `run-data.mjs`; `profile-run.mjs` measures a finished run for a
@@ -177,8 +182,9 @@ run only through `check.mjs harness`.
   neither is BLOCKED and names both flags.
 - `--report html|md` and `--screenshots all|failed|none` answer the delivery question in advance (`<input_gate>`
   item 4); per run, never persisted.
-- **Workers are never asked.** The Auto ceiling (host memory / CPU, headed demand, bounded by the capacity config's
-  `machineMaxWorkers`) and the ramp decide; `--workers N` / `QA_MAX_WORKERS` / `execution.maxWorkers` may only lower
+- **Workers are never asked.** The Auto ceiling (host memory / CPU, headed demand, never below the 4-worker start floor,
+  bounded by the capacity config's `machineMaxWorkers`) and the ramp decide — 4 to start for independent tests, more only
+  when a measured window and the host allow; `--workers N` / `QA_MAX_WORKERS` / `execution.maxWorkers` may only lower
   the ceiling. Local runs are headed; `--headless` hides the browsers (CI and a machine without a desktop switch by
   themselves, reported).
 - `--allow-data-changes all|TC-01,TC-03|none` answers the data-changes gate in advance (`<data_changes_gate>`); never

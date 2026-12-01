@@ -132,6 +132,10 @@
 
   <section id="sec-test-cases">
     <div class="sec-head"><h2>{{s_tcs}}</h2><span class="note">{{s_tcs_note}}</span></div>
+    <div class="toolbar" id="azure-upload">
+      <span id="azure-upload-hint" role="status" hidden>{{b_upload_hint}}</span>
+      <button type="button" class="primary" id="azure-upload-open" data-tc="TEST-CASES-{{feature}}.md" onclick="location.href='linkqc-upload://open?page='+encodeURIComponent(location.href.split('#')[0])+'&amp;tc='+encodeURIComponent(this.getAttribute('data-tc'));document.getElementById('azure-upload-hint').hidden=false;">{{b_upload}}</button>
+    </div>
 <!-- {{#each tcs}} -->
     <details class="card tc" id="{{id}}">
       <summary>

@@ -53,7 +53,7 @@ project**, not to this repo. Do not create them here.
     link-qc-4-publish-test-cases-azure/            beautify approved TCs → Azure DevOps + ADO-MAP.md with verified tags / automation status; --suite-only places published TCs in a Test Plan suite later
       SKILL.md INPUT.txt scripts/ (ado-sync-plan, tc-hash — canonical copy, selftest-ado-sync + fixtures/ado-sync/)
     link-qc-5-test-run-automation/                 Playwright POM generation (automation inventory first) + staged run (one run-stage.mjs call and one message per stage, isolation check inside, inside the machine's capacity ledger and an environment lease) + targeted re-run of the TCs a fix touched (impact.mjs) + 2 script-decided compliance gates (check.mjs) + drafts → freeze → Checkpoint B → publish (run-data.mjs) + run acceptance
-      SKILL.md (≈200 lines: orchestrator — workflow with activity names, every-activity rules, block index; `metadata.version` = the skill's semver) INPUT.txt references/ (20, one per activity: intake, results-and-evidence, azure-devops, code-generation, run-plan-and-config, open-questions, coverage, test-data-readiness, test-data-preparation, execution, final-run, structured-returns, compliance-checkpoints, automation-rules, code-craft, validator, run-report, scratch-investigation, azure-mcp-troubleshooting, api-db (3.0 — loaded only for a document with `[API]` / `[DB]` lines) — plus rule-registry.md, the maintainers' one-home-per-rule map, expected-differences.md, the 1.2.0 → 2.0 gate parity register, and schemas/script-payloads.md, loaded by no activity) scripts/ (36 + fixtures/: the 34 below plus tc-hash — mirror of skill 4's — and selftest-tc-hash) assets/ (18: run-report body partial + report-shell mirror, 16 *.template.ts copied into consumer projects)
+      SKILL.md (≈200 lines: orchestrator — workflow with activity names, every-activity rules, block index; `metadata.version` = the skill's semver) INPUT.txt references/ (20, one per activity: intake, results-and-evidence, azure-devops, code-generation, run-plan-and-config, open-questions, coverage, test-data-readiness, test-data-preparation, execution, final-run, structured-returns, compliance-checkpoints, automation-rules, code-craft, validator, run-report, scratch-investigation, azure-mcp-troubleshooting, api-db (3.0 — loaded only for a document with `[API]` / `[DB]` lines) — plus rule-registry.md, the maintainers' one-home-per-rule map, expected-differences.md, the 1.2.0 → 2.0 gate parity register, and schemas/script-payloads.md, loaded by no activity) scripts/ (38 + fixtures/: the 36 below plus tc-hash — mirror of skill 4's — and selftest-tc-hash) assets/ (18: run-report body partial + report-shell mirror, 16 *.template.ts copied into consumer projects)
     link-qc-13-test-run-manual-cli/                (was link-qc-5b-…) manual twin of 5: every TC of an APPROVED document run in full through playwright-cli (no MCP), smoke gate without heal, `AI Oracle` TCs judged by rubric; writes skill 5's report set into skill 5's story folder — report only, gates nothing
       SKILL.md INPUT.txt references/ (10: intake, browser-cli, run-plan, execution-rules, test-data-preparation, ai-response-rules, run-report-manual, open-questions, learning-file, self-review) scripts/ (render-run-report, selftest-run-report, scan-lib + fixtures/run-report/ — mirrors of skill 5's; selftest-manual-run + fixtures/manual-run/ — 5b-only) assets/ (2: run-report body partial + report-shell — mirrors)
     link-qc-5c-test-run-automation-lite/           lightweight, standalone twin of 5: approved TCs → POM automation → smoke / positive / negative behind the 30 % gate → report in four stages through one script (`lite.mjs`), 4-check Checkpoint A + 3-check Checkpoint B recorded by script, no subagents
@@ -142,7 +142,7 @@ node .claude/skills/link-qc-1-generate-update-testing-structure/scripts/selftest
   Change a name there first, then everywhere it is echoed in prose.
 - **Skill versions** (`skillVersion` / `compareSemver` / `versionStatus` in `lib.mjs`): the ONE source of a
   skill's version is its SKILL.md front-matter `metadata:` → `version: "x.y.z"` (Agent Skills form; only skill 5
-  declares one so far). `sync-qa-skills.mjs` reports `versions[]` (installed vs source, `versionStatus` current ·
+  declares one so far — 3.4.0; 5c lite carries its own, 1.7.0). `sync-qa-skills.mjs` reports `versions[]` (installed vs source, `versionStatus` current ·
   update-available · ahead-of-source · not-installed · pre-versioning · unversioned; `--apply` adds
   `installedAfter` / `statusAfter`, a self re-run `installedBefore`); `scanSuite().versions` feeds the
   `QA Skills` row and a version behind the source makes `Skills current` WARN. Bump rule: **MAJOR** — a
@@ -276,6 +276,8 @@ node .claude/skills/link-qc-5-test-run-automation/scripts/scratch.mjs run --root
 node .claude/skills/link-qc-5-test-run-automation/scripts/scratch.mjs clean --root <automation root> [--pretty]
 node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-scratch.mjs --pretty
 node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-references.mjs --pretty
+node .claude/skills/link-qc-5-test-run-automation/scripts/cli-heal.mjs start|record|status --results-root <story folder> [--cwd <automation root> --tc <TC-ID>] [--result fixed --root-cause "<text>" --files <a,b> | --result skipped --reason <code> [--note <text>]] [--pretty]
+node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-cli-heal.mjs --pretty
 node .claude/skills/link-qc-5-test-run-automation/scripts/profile-run.mjs [--transcript <session.jsonl>] [--windows <fromISO>..<toISO>[=label],…] [--progress <results_root>/artifacts/progress] [--hang-ms <ms>] [--login-pattern <regex>] [--pretty]
 node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-profile-run.mjs --pretty
 ```
@@ -542,7 +544,7 @@ node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-profile-run.m
   (`mechanical.json`) → B runtime verify → `AWAITING_REVIEW` (exit 4) with an EMPTY `semantic-{A|B}.template.json`, or with
   `--review` the validated batch naming the frozen snapshot → gate; exit codes always mapped: PASS 0 · FAIL 1 · BLOCKED 2
   · NOT_RUN 3 · AWAITING_REVIEW 4). Coordination: ONE `--max-wait` budget (default 120 s, cap 240 s) for every lock and
-  compliance reservation, a sweep on a fresh table first, holders re-judged per retry, partial reservations released;
+  compliance reservation, a sweep on a fresh table first (its listing may use at most half the budget), holders re-judged per retry and named from the ledger even when the budget ran out before an attempt, partial reservations released;
   timeout → BLOCKED with `coordination.holders[]`, nothing recorded, never an uncoordinated fallback; `--no-ledger` /
   `QA_LEDGER=off` = an exclusive reservation. Subcommands: `snapshot` (the §6.2 hashes — scope files, per-TC tc-hash,
   requirements, TEST-DATA, run plan, readiness, exceptions, configs, timeouts, lint config, tool versions; at B
@@ -594,7 +596,7 @@ node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-profile-run.m
   and per stage, the gate verdict, manual priorities, the delta, the three CSVs, `coverage_snapshot`, the
   `### Coverage` fragment); judgements stay semantic; a document TC without one BLOCKs. `selftest-coverage.mjs`
   (6 cases) exits non-zero on mismatch.
-- `parallel-plan.mjs` 3.1: shared server state is a barrier — destructive resets and server-clock changes by URL path
+- `parallel-plan.mjs` 3.1: shared server state is a barrier (a site is placed by line against each function's span — a one-line method is never "module level" — and the barrier claim is kept beside an earlier run-alone claim) — destructive resets and server-clock changes by URL path
   (`/dev/reset`, `/clock`), data-receiver / named reset calls and SQL `TRUNCATE`, in the test, hooks, fixtures, global
   setup and helper / page-object functions reached through the closure (`sharedStateFns`); browser clocks and run-owned
   data excluded; `readiness.conflicts_brief[]`; the fingerprint's new `helpers` part hashes helper CONTENTS. It is the
@@ -712,7 +714,7 @@ node .claude/skills/link-qc-13-test-run-manual-cli/scripts/selftest-manual-run.m
 ### `skills/link-qc-5c-test-run-automation-lite/scripts/`
 
 ```bash
-node .claude/skills/link-qc-5c-test-run-automation-lite/scripts/lite.mjs <init-run|consent|auth|journey|preflight|cache|checkpoint-a|stage|teardown|rerun-select|finalize> … [--json] [--pretty]
+node .claude/skills/link-qc-5c-test-run-automation-lite/scripts/lite.mjs <init-run|consent|auth|journey|preflight|cache|checkpoint-a|stage|heal|teardown|rerun-select|finalize|archive> … [--json] [--pretty]
 node .claude/skills/link-qc-5c-test-run-automation-lite/scripts/lite.mjs --help
 node .claude/skills/link-qc-5c-test-run-automation-lite/scripts/selftest-lite.mjs --pretty [--write-engine-manifest]
 ```
@@ -722,10 +724,10 @@ node .claude/skills/link-qc-5c-test-run-automation-lite/scripts/selftest-lite.mj
   PASS / PUBLISHED / COMPLETED / READY 0 · FAIL / STOPPED 1 · BLOCKED 2 · NOT_RUN 3. Commands and output keys: the skill's
   `references/schemas.md` — the model never reads the script. Gate records keep skill 5's `skill5-gate/1` shape with
   `profile: "lite"`, so skill 5's renderer and run-data read them.
-- `engine/` is a fork, not a mirror: it does not follow this repo's skill 5 (which may be older or newer). Its provenance and
+- `engine/` is a fork, not a mirror: it does not follow this repo's skill 5 (which may be older or newer); a fix that belongs to both is applied to each copy in place (the 1.6.0 / 3.3.0 and 1.7.0 / 3.4.0 changes were). Its provenance and
   local changes live in `references/maintainers/ENGINE.md`; `references/maintainers/engine-manifest.json` hashes every engine
   file and selftest case 30 fails on an unrecorded change (`--write-engine-manifest` after a deliberate refresh).
-- `selftest-lite.mjs` (39 cases over temporary copies of the engine's fixtures, fixed host readings, a throw-away
+- `selftest-lite.mjs` (41 cases — 40: `archive`, the phase-scoped smoke gate, the start floor; 41: the automatic healing — trigger, supersession, `lite heal`; over temporary copies of the engine's fixtures, fixed host readings, a throw-away
   `QA_CAPACITY_DIR`; it never runs a real Playwright) exits non-zero on mismatch by design; case 21 also checks that the folder
   equals the front-matter `name`, every documented call path resolves and SKILL.md / INPUT.txt / `LITE_VERSION` agree.
 
@@ -815,6 +817,27 @@ explicit instruction.
 The redaction core between the `BEGIN` / `END` markers of `assets/redact.template.ts` is byte-identical with
 `scripts/redact.mjs` (the template adds only a `// @ts-nocheck` header and the TypeScript-side imports);
 `selftest-redact.mjs` fails when they drift. Change `redact.mjs`, then regenerate the template block.
+
+## The companion app — Link QC Workbench (a separate project, not a skill)
+
+`LinkQC-Upload.exe` — the app that shows a project's test cases, run reports and bugs as pages and uploads them to Azure
+DevOps by REST — was "skill 15" (`link-qc-15-upload-test-cases-azure-direct`) here until 2026-11-30 (user decision: it is an
+app, not a skill). It now lives in its own project, **LinkQC-Workbench** (beside this repository, its own git repository);
+it was never released from here, so there is no consumer migration and no `SKILL_RENAMES` entry. Nothing in this
+repository imports it, builds it or tests it. What this repository still owes it:
+
+- **The review page's button** (skills 3 / 3b / 3c: `html-page.md` §7d, chrome strings `b_upload` / `b_upload_hint`,
+  self-test case 33): it opens the app through `linkqc-upload://open?page=…&tc=…`, carries the file NAME only and renders
+  no path. The link shape is a contract with the app's `parseProtocolUrl` — change both together.
+- **The app holds COPIES of files owned here**, recorded by hash and refreshed only by its `scripts/sync-engines.mjs --from
+  <this repository> --apply`: skill 3's `render-tc-review.mjs` + `tc-review.template.html` + `report-shell.template.html`,
+  skill 5's `render-run-report.mjs` + `scan-lib.mjs` + `run-report.template.html` + the `fixtures/run-report/automation`
+  story, and skill 4's `ado-sync-plan.mjs` + `tc-hash.mjs`. It calls `render({ …, template, shell })` with the templates
+  as text and reads `pageState` and the provenance comment — a change to those signatures, to the lite 5c report's
+  `## 9. Report` block (the app normalises it to skill 5's shape) or to skill 8's `ADO-BUG-MAP.md` contract (the app
+  writes the same ledger) needs a refresh and a rebuild of the app.
+- **Its PAT rule is its own** (the app saves the PAT in the two user-level variables of skill 1's `set-azure-devops-pat`);
+  skills 7-9 keep their MCP-only rule and skill 4 its `APPROVED` gate — the app has neither.
 
 ## Mirrored files — skills 4 and 5
 
@@ -985,8 +1008,10 @@ content back into a SKILL.md.
   from `local` to `linked`; keep skills 4 and 5 saying the same thing about this. **5b is not a gate for
   anything.**
 - **Skill 5 asks the delivery question at the start of every run** (user decision, 2026-10-28; `intake.md` item 4):
-  report = HTML page + markdown or markdown only; screenshots = every TC, failed TCs only or none. `--report` /
-  `--screenshots` answer it in advance, a pipeline run uses html + all, never persisted. It changes what is produced,
+  report = HTML page + markdown or markdown only; screenshots = failed TCs only (THE DEFAULT — user decision, 2026-11-16;
+  `deliveryOf` / `PW_SCREENSHOTS` fall back to `failed`), every TC or none. `--report` /
+  `--screenshots` answer it in advance, a pipeline run uses html + failed, never persisted. A failed attempt keeps and owes
+  its image even when a later attempt passes. It changes what is produced,
   never a gate: records of API / DB tests are always written, the renderer's gate still checks a markdown-only report,
   and an image the choice owes is still checked (16b / 18 / 19). Specs are identical under every choice — the evidence
   helper reads `PW_SCREENSHOTS`.
@@ -1175,6 +1200,38 @@ content back into a SKILL.md.
   (deny-by-default, a known secret → no record, never PASS); browser-evidence checks are N/A only by the script-decided
   `no-browser-tests` predicate. Manual runners (3b, 3c, 5b) report backend lines out of tool, never PASS; skill 9 retests
   a backend bug through the automation only. No DB client → ONE question to add the devDependency.
+- **Workers start at 4 and a capacity reading never stops a run** (user decision, 2026-11-16 — replaces "start at 2", the
+  one-worker floor of 2026-10-28 and `insufficient capacity → BLOCKED`): `capacity.mjs START_WORKERS = 4` (`AUTO_FALLBACK`
+  = 4; skill 1 mirrors both — its selftest case 15 reads the literals); the Auto ceiling is never below it unless a
+  configured limit is; the first 4 workers on the machine are never refused, lowered or paused by a memory / CPU /
+  pressure reading (`admissionCheck` `floorMb`, `admissibleWorkers` `floorWorkers`; the pressure sampler judges the host
+  only above 4 running workers and never pauses tests); the ramp starts at min(4, ceiling) and reads the host only to go
+  above. Still true: serial without the readiness proof, −1 on interference / throttling / crash, a slot held by ANOTHER
+  live run and the lease make a command wait. 5c: `lite stage` has no memory pre-check or serial retry any more.
+- **The run report is aggregated by script** (user decision, 2026-11-16): `run-data.mjs report --write` writes `## Overall`
+  (latest status of every TC across all phases · phase · stage · worker — the renderer recomputes it and a disagreement is
+  a MISMATCH), the `Headed / workers` bullet from what RAN, and `### Workers`; an expected failure is `XFAIL`
+  (`expected_failures`, optional column — never passed). Summaries are read ONE PHASE at a time (`loadSummaries(root,
+  phase)`, `cumulativeOf(dir, phase)`); a watchdog stop carries its command `attempt`; the data ledger is replayed by `at`.
+  Skills 9 and 13 update the Overall row of a TC they change. `run-data.mjs archive` / `lite archive` / `init-run --fresh`
+  is the ONE supported way to restart a story at phase 1 (one dated `reports-archive/` folder, only on the user's request).
+- **The playwright-cli healing is automatic and script-triggered** (user decisions, 2026-11-16 / 2026-11-17 — replaces the
+  optional offer): `cli-heal.mjs` (skill 5 `scripts/`, 5c `engine/scripts/` — byte-identical) names a TC in a stage payload's
+  `cli_heal` when it FAILED in two CONSECUTIVE commands of the active story run — every phase in the story's progress folder,
+  one failure per stage call (the alone re-check and burn-in repeats belong to their call, so the normal fix has failed
+  once); a PASS ends the count; a failure under another TC definition (`tc_def`, tc-hash), a superseded attempt, an archived
+  run and a non-verdict never count; only when playwright-cli is already installed; ONE cycle per TC per story run
+  (`artifacts/progress/cli-heal.json`, `skill5-cli-heal/2`). The model then heals AT ONCE — after that stage call, before the
+  next stage, no question: `start` (refused while a stage runs or another heal holds `test-results/qa-cli-heal.lock`) →
+  classify from the evidence (only an automation defect; anything else is recorded skipped and the failure stands) → one
+  Chrome look under a capacity session hold, sign-in by secret name only → the smallest test-code fix (files outside the
+  automation root refused) → `record` → Checkpoint A refresh + `impact.mjs select` + the impacted re-run of EVERY stale TC,
+  inside the existing ≤ 2 heal iterations. The book — never the model — decides `Automation healed` / `Healing failed` from
+  the TC's next verdict; `run-data.mjs report` writes the phase's `Automation healing` bullet (healed · failed · skipped —
+  diagnostics, never a status). No tool / no sign-in / no slot → skipped on record, retried on a later failing command;
+  never an install, a question, a wait or a block. On-demand procedure: skill 5 `references/cli-investigation.md`, 5c
+  `references/cli-heal.md` + `lite heal`. 5c pre-approves `Bash(playwright-cli *)` / `Bash(npx --no-install playwright-cli *)`
+  (skill 5 already has `Bash`). `selftest-cli-heal.mjs` (12 cases) exits non-zero on mismatch.
 - **Skill 5 runs from ONE shared `playwright.config.ts`** (Chrome, headed locally, runner-decided workers,
   `fullyParallel`), never a per-story file; a second config is merged only when its behaviour is
   reproducible and every reference is rewritten, deleted only when `config-inventory.mjs` lists it
@@ -1233,10 +1290,10 @@ Branch `main`; commit and push only when asked. Projects pick changes up on thei
 `/sync-skills`, so a push here is effectively a release — add an entry under `## [Unreleased]` in
 `CHANGELOG.md` (one sub-list per skill touched; it doubles as the PR description), make sure
 `SKILL.md`, `INPUT.txt`, `lib.mjs` and `README.md` are consistent, a changed versioned skill bumped its
-`metadata.version`, and that all twenty-eight self-test harnesses pass (skill 1's
+`metadata.version`, and that all twenty-nine self-test harnesses pass (skill 1's
 `selftest.mjs`; skill 4's `selftest-ado-sync.mjs`; skill 5's validator, run-report, watchdog,
 config-inventory, tc-hash, run-stage, impact, scratch, references, profile-run, check, run-data, coverage,
-capacity, parallel-plan, dispatch, admission, redact and api-db harnesses — the api-db one, like admission, on a local
+capacity, parallel-plan, dispatch, admission, redact, cli-heal and api-db harnesses — the api-db one, like admission, on a local
 Playwright test runner (its NOT_RUN is not a pass) — run-stage in both variants, default and `QA_LEDGER_SELFTEST=on`,
 the admission one on a local Playwright test runner (its NOT_RUN is not a pass), one harness after another, each with
 its own temp folder and `QA_CAPACITY_DIR`; the mirrored one in skills 3, 3b and 3c including its

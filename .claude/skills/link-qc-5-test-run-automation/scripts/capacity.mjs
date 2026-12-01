@@ -88,7 +88,11 @@ export const CAPACITY_SCHEMA = 'skill5-capacity/1';
 // Auto ceiling (resolveCeiling): AUTO_MAX is the safety upper bound when config.json sets none — raise or lower it
 // there with machineMaxWorkers; AUTO_FALLBACK is used only when the host readings are unusable
 export const AUTO_MAX = 8;
-export const AUTO_FALLBACK = 2;
+// The start floor (user decision 2026-11-16): a run starts with START_WORKERS workers for the tests proven independent;
+// the Auto ceiling is never below it and no memory / CPU reading refuses or lowers those first workers — the host is
+// read only to go ABOVE them. config.json machineMaxWorkers, QA_MAX_WORKERS, the manifest and --workers still lower it.
+export const START_WORKERS = 4;
+export const AUTO_FALLBACK = 4;   // = START_WORKERS (a literal: skill 1's selftest reads this line)
 export const DEFAULT_CEILING = AUTO_FALLBACK;
 export const DEFAULT_CLASS_LIMITS = Object.freeze({ compliance: 2, reviewer: 2 });
 export const LIVE_STATES = Object.freeze(['spawning', 'active', 'releasing', 'orphaned']);
@@ -186,10 +190,10 @@ export function autoCeiling({ totalMemMb, cpus, ci = false, kind = 'headed', upp
   const byCpu = Math.floor((cpus - reserves.cores) / per.cpu);
   basis.byMem = byMem;
   basis.byCpu = byCpu;
-  const value = Math.max(1, Math.min(upper, byMem, byCpu));
-  // 1 stays the ceiling's floor (an upper bound, never a launch decision); a host whose TOTAL memory / cores cannot hold
-  // one worker of this kind beside the reserve is flagged — the runner blocks before any side effect instead of waiting
-  // for an admission that can never come (and never launches anyway: admission still decides every launch)
+  // never below the start floor (or the configured upper bound, when that is lower)
+  const value = Math.max(Math.min(START_WORKERS, upper), Math.min(upper, byMem, byCpu));
+  // a host whose TOTAL memory / cores cannot hold one worker of this kind beside the reserve is flagged — the runner says
+  // so in a warning and starts anyway (the start floor): a capacity reading never stops a run
   const insufficient = byMem < 1 || byCpu < 1;
   return { value, basis, reason: null, ...(insufficient ? { insufficient: true, insufficientReason: 'this host cannot hold one ' + kind + ' worker beside its reserve: '
     + (byMem < 1 ? totalMemMb + ' MB total − ' + reserves.memMb + ' MB reserve < ' + per.memMb + ' MB per worker' : '') + (byMem < 1 && byCpu < 1 ? '; ' : '')
@@ -1194,28 +1198,36 @@ export function committedOutstanding(entries, observedMbByToken = {}, now = Date
 
 // §4.3 — a child (its whole demand d) is admitted only when available − committed − d ≥ the memory reserve, idle −
 // committed − d ≥ the reserve cores, the pressure flag is clear and the lease is valid. Not ok is a valid answer.
-export function admissionCheck({ availableMb, idleCores, committed = { memMb: 0, cpu: 0 }, demand = { memMb: 0, cpu: 0 }, reserves, pressure = false, leaseValid = true } = {}) {
+// The start floor (user decision 2026-11-16): the first START_WORKERS workers on this machine are never refused by a
+// memory, CPU or pressure reading — while committed + demand stays within `floorMb` (START_WORKERS × one worker's
+// memory) only the lease can refuse. The host is read to go ABOVE the floor; the ceiling's slots still bound everything.
+export function admissionCheck({ availableMb, idleCores, committed = { memMb: 0, cpu: 0 }, demand = { memMb: 0, cpu: 0 }, reserves, pressure = false, leaseValid = true, floorMb = null } = {}) {
   const reasons = [];
-  if (pressure) reasons.push('host pressure');
+  const underFloor = typeof floorMb === 'number' && floorMb > 0 && (committed.memMb || 0) + (demand.memMb || 0) <= floorMb;
+  if (pressure && !underFloor) reasons.push('host pressure');
   if (leaseValid === false) reasons.push('the environment lease is not valid');
   const memLeftMb = typeof availableMb === 'number' ? availableMb - (committed.memMb || 0) - (demand.memMb || 0) : null;
   const cpuLeft = typeof idleCores === 'number' ? Math.round((idleCores - (committed.cpu || 0) - (demand.cpu || 0)) * 100) / 100 : null;
-  if (memLeftMb !== null && reserves && memLeftMb < reserves.memMb) reasons.push('memory: ' + availableMb + ' MB available − ' + (committed.memMb || 0) + ' MB committed − ' + (demand.memMb || 0) + ' MB needed leaves ' + memLeftMb + ' MB, below the ' + reserves.memMb + ' MB reserve');
-  if (cpuLeft !== null && reserves && cpuLeft < reserves.cores) reasons.push('CPU: ' + idleCores + ' idle cores − ' + (committed.cpu || 0) + ' committed − ' + (demand.cpu || 0) + ' needed leaves ' + cpuLeft + ', below the ' + reserves.cores + '-core reserve');
+  if (memLeftMb !== null && reserves && !underFloor && memLeftMb < reserves.memMb) reasons.push('memory: ' + availableMb + ' MB available − ' + (committed.memMb || 0) + ' MB committed − ' + (demand.memMb || 0) + ' MB needed leaves ' + memLeftMb + ' MB, below the ' + reserves.memMb + ' MB reserve');
+  if (cpuLeft !== null && reserves && !underFloor && cpuLeft < reserves.cores) reasons.push('CPU: ' + idleCores + ' idle cores − ' + (committed.cpu || 0) + ' committed − ' + (demand.cpu || 0) + ' needed leaves ' + cpuLeft + ', below the ' + reserves.cores + '-core reserve');
   return { ok: reasons.length === 0, reasons, memLeftMb, cpuLeft };
 }
 
-// how many workers fit now: min(free ceiling slots, memory, CPU) — 0 is a valid answer
-export function admissibleWorkers({ availableMb, idleCores, committed = { memMb: 0, cpu: 0 }, perWorker, reserves, ceilingFree }) {
+// how many workers fit now: min(free ceiling slots, memory, CPU) — and never fewer than what is left of the start floor
+// (`floorWorkers`, less the workers already committed), so a host reading alone never answers 0 for a run's first workers
+export function admissibleWorkers({ availableMb, idleCores, committed = { memMb: 0, cpu: 0 }, perWorker, reserves, ceilingFree, floorWorkers = START_WORKERS }) {
   const byMem = typeof availableMb === 'number' && perWorker && perWorker.memMb > 0 ? Math.floor((availableMb - (committed.memMb || 0) - reserves.memMb) / perWorker.memMb) : Infinity;
   const byCpu = typeof idleCores === 'number' && perWorker && perWorker.cpu > 0 ? Math.floor((idleCores - (committed.cpu || 0) - reserves.cores) / perWorker.cpu) : Infinity;
-  const n = Math.min(Number.isFinite(ceilingFree) ? ceilingFree : Infinity, byMem, byCpu);
+  const free = Number.isFinite(ceilingFree) ? ceilingFree : Infinity;
+  const committedWorkers = perWorker && perWorker.memMb > 0 ? Math.ceil((committed.memMb || 0) / perWorker.memMb) : 0;
+  const floorLeft = Math.max(0, (Number(floorWorkers) || 0) - committedWorkers);
+  const n = Math.max(Math.min(free, byMem, byCpu), Math.min(free, floorLeft));
   return Number.isFinite(n) ? Math.max(0, n) : 0;
 }
 
 // the admission(ledger) callback reserve() takes, from one sample of the host
-export function admissionFor({ availableMb, idleCores, demand, reserves, pressure = false, leaseValid = true, observedMbByToken = {}, now = Date.now(), warmupMs = WARMUP_MS }) {
-  return (led) => admissionCheck({ availableMb, idleCores, committed: committedOutstanding(led.entries, observedMbByToken, now, warmupMs), demand, reserves, pressure, leaseValid });
+export function admissionFor({ availableMb, idleCores, demand, reserves, pressure = false, leaseValid = true, observedMbByToken = {}, now = Date.now(), warmupMs = WARMUP_MS, floorMb = null }) {
+  return (led) => admissionCheck({ availableMb, idleCores, committed: committedOutstanding(led.entries, observedMbByToken, now, warmupMs), demand, reserves, pressure, leaseValid, floorMb });
 }
 
 // §4.5 — fed every 2 s by the runner's lightweight sampler. Enters `pressure` on: memory below the reserve for 2

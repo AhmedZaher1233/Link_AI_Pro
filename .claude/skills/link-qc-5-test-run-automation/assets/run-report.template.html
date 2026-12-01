@@ -12,13 +12,17 @@
      contents panel links to them); a th may name its sort type with data-sort (natural / number / duration / date / rank +
      data-sort-order / text / none) — without one the shell infers it from the column. The tracker cells and sections arrive
      as HTML the renderer built from TC-STATUS-TRACKER-{feature}.md (read-only data). -->
+<!-- {{#if has_overall}} -->
+  {{{overall_section}}}
+
+<!-- {{/if}} -->
   <section id="sec-run-history">
     <div class="sec-head"><h2>Run history</h2><span class="note">one row per phase · earlier phases never rewritten</span></div>
     <div class="tablewrap"><table>
-      <thead><tr><th data-sort="natural">Phase</th><th data-sort="date">Date</th><th data-sort="rank" data-sort-order="smoke gate failed|failures|incomplete|environment_blocked|blocked|green">Outcome</th><th data-sort="number">Passed</th><th data-sort="number">Failed</th><th data-sort="number">Incomplete</th><th data-sort="number">Skipped</th><th data-sort="number">Not run</th><th data-sort="number">Partial</th><th data-sort="number">Total</th><th data-sort="duration">Duration</th><th data-sort="natural">Bugs</th></tr></thead>
+      <thead><tr><th data-sort="natural">Phase</th><th data-sort="date">Date</th><th data-sort="rank" data-sort-order="smoke gate failed|failures|incomplete|environment_blocked|blocked|green">Outcome</th><th data-sort="number">Passed</th><th data-sort="number">Failed</th><th data-sort="number">Incomplete</th><th data-sort="number">Skipped</th><th data-sort="number">Not run</th><th data-sort="number">Partial</th>{{{history_xfail_th}}}<th data-sort="number">Total</th><th data-sort="duration">Duration</th><th data-sort="natural">Bugs</th></tr></thead>
       <tbody>
 <!-- {{#each history}} -->
-        <tr><td><a href="#phase-{{phase}}">Phase {{phase}}</a></td><td>{{date}}</td><td><span class="badge {{outcome_class}}">{{outcome}}</span></td><td>{{passed}}</td><td>{{failed}}</td><td>{{incomplete}}</td><td>{{skipped}}</td><td>{{notrun}}</td><td>{{partial}}</td><td>{{total}}</td><td>{{duration}}</td><td>{{bugs}}</td></tr>
+        <tr><td><a href="#phase-{{phase}}">Phase {{phase}}</a></td><td>{{date}}</td><td><span class="badge {{outcome_class}}">{{outcome}}</span></td><td>{{passed}}</td><td>{{failed}}</td><td>{{incomplete}}</td><td>{{skipped}}</td><td>{{notrun}}</td><td>{{partial}}</td>{{{xfail_td}}}<td>{{total}}</td><td>{{duration}}</td><td>{{bugs}}</td></tr>
 <!-- {{/each}} -->
       </tbody>
     </table></div>
@@ -72,10 +76,10 @@
 <!-- {{#if has_stages}} -->
         <h3 class="sub-head">Stages</h3>
         <div class="tablewrap"><table>
-          <thead><tr><th data-sort="text">Stage</th><th data-sort="number">Total</th><th data-sort="number">Passed</th><th data-sort="number">Failed</th><th data-sort="number">Incomplete</th><th data-sort="number">Skipped</th><th data-sort="number">Not run</th><th data-sort="number">Partial</th></tr></thead>
+          <thead><tr><th data-sort="text">Stage</th><th data-sort="number">Total</th><th data-sort="number">Passed</th><th data-sort="number">Failed</th><th data-sort="number">Incomplete</th><th data-sort="number">Skipped</th><th data-sort="number">Not run</th><th data-sort="number">Partial</th>{{{stages_xfail_th}}}</tr></thead>
           <tbody>
 <!-- {{#each stages}} -->
-            <tr class="{{row_class}}"><td>{{name}}</td><td>{{total}}</td><td>{{passed}}</td><td>{{failed}}</td><td>{{incomplete}}</td><td>{{skipped}}</td><td>{{notrun}}</td><td>{{partial}}</td></tr>
+            <tr class="{{row_class}}"><td>{{name}}</td><td>{{total}}</td><td>{{passed}}</td><td>{{failed}}</td><td>{{incomplete}}</td><td>{{skipped}}</td><td>{{notrun}}</td><td>{{partial}}</td>{{{xfail_td}}}</tr>
 <!-- {{/each}} -->
           </tbody>
         </table></div>
@@ -84,6 +88,25 @@
 <!-- {{/if}} -->
 <!-- {{/if}} -->
 
+<!-- {{#if has_workers}} -->
+        <h3 class="sub-head">Workers · what each worker ran</h3>
+        <div class="tablewrap"><table>
+          <thead><tr>
+<!-- {{#each workers.header}} -->
+            <th>{{text}}</th>
+<!-- {{/each}} -->
+          </tr></thead>
+          <tbody>
+<!-- {{#each workers.rows}} -->
+            <tr>
+<!-- {{#each cells}} -->
+              <td>{{text}}</td>
+<!-- {{/each}} -->
+            </tr>
+<!-- {{/each}} -->
+          </tbody>
+        </table></div>
+<!-- {{/if}} -->
 <!-- {{#if has_plan}} -->
         <h3 class="sub-head">Run plan</h3>
         <div class="tablewrap"><table>

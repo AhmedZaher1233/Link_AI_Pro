@@ -30,7 +30,7 @@ const rel = (root, p) => posix(path.relative(root, p)) || '.';
 
 // dependency and generated output
 export const GENERATED_DIRS = Object.freeze(['node_modules', '.git', 'dist', 'build', 'coverage', 'test-results', 'playwright-report', 'blob-report',
-  '.next', 'out', '.turbo', '.cache', '.playwright-cli', '.remember', 'screenshots', 'automation-logs', 'reports']);
+  '.next', 'out', '.turbo', '.cache', '.playwright-cli', '.remember', 'screenshots', 'automation-logs', 'reports', 'reports-archive']);
 // agent / skill installation roots — a synced skill ships its own fixtures and examples
 export const SKILL_ROOTS = Object.freeze(['.claude', '.agents', '.codex', '.cursor', '.windsurf', '.continue', '.aider']);
 const FIXTURE_DIRS = new Set(['fixtures', '__fixtures__', 'examples', 'example', '__snapshots__']);

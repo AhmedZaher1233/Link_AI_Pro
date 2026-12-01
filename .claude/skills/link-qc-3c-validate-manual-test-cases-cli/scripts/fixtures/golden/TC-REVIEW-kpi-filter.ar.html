@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- render-tc-review v1.2 · source=8f90061b5ed124b34201537cbdd34f35130508c9d58a00e9d6e670ece3c1cadc · data=68fcee15a22f4de8039436f5301c9c7e380e8d34d22a4a275ba19706b56ff018 · strings=b5cf52b08a19d7408f84212ad3092064b6b413933aac865c5e4a41b2d9c21dcf · comments=none · tracker=none · lang=ar · page=92944f7887bee9f7c260013a4ed8c7728171ee74dfc7678d40e8e45831c054a2 -->
+<!-- render-tc-review v1.2 · source=8f90061b5ed124b34201537cbdd34f35130508c9d58a00e9d6e670ece3c1cadc · data=68fcee15a22f4de8039436f5301c9c7e380e8d34d22a4a275ba19706b56ff018 · strings=b5cf52b08a19d7408f84212ad3092064b6b413933aac865c5e4a41b2d9c21dcf · comments=none · tracker=none · lang=ar · page=e5169a483b83c91d1858c0b3efea4af9a00e11dd40d46c9d749e081d939596e4 -->
 <!-- MIRROR — byte-identical copies live in five skill folders, each under assets/:
      link-qc-3-generate-manual-test-cases ↔ link-qc-3b-validate-manual-test-cases ↔
      link-qc-3c-validate-manual-test-cases-cli ↔ link-qc-5-test-run-automation ↔ link-qc-13-test-run-manual-cli.
@@ -487,6 +487,10 @@ section[id], details[id], article[id], tr[id], h3[id], .item-card[id] { scroll-m
 
   <section id="sec-test-cases">
     <div class="sec-head"><h2>حالات الاختبار</h2><span class="note">أرقام البلاطات أعلاه تطابق هذه البطاقات</span></div>
+    <div class="toolbar" id="azure-upload">
+      <span id="azure-upload-hint" role="status" hidden>لم يُفتح شيء؟ شغّل LinkQC-Upload.exe مرة واحدة على هذا الجهاز ثم اضغط الزر مرة أخرى.</span>
+      <button type="button" class="primary" id="azure-upload-open" data-tc="TEST-CASES-kpi-filter.md" onclick="location.href='linkqc-upload://open?page='+encodeURIComponent(location.href.split('#')[0])+'&amp;tc='+encodeURIComponent(this.getAttribute('data-tc'));document.getElementById('azure-upload-hint').hidden=false;">رفع إلى Azure DevOps</button>
+    </div>
     <details class="card tc" id="TC-KPI-01">
       <summary>
         <span class="card-id ltr">TC-KPI-01</span>

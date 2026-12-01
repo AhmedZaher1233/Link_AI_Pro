@@ -50,7 +50,9 @@ export const OUTCOMES = ['GREEN', 'FAILURES', 'INCOMPLETE', 'SMOKE GATE FAILED',
 export const EXECUTED_OUTCOMES = ['GREEN', 'FAILURES', 'INCOMPLETE', 'SMOKE GATE FAILED'];
 // PARTIAL = the automated part ran and passed up to a `[HUMAN]` step; the Status cell reads
 // `PARTIAL — human step pending`. It is never counted as passed and never lets a phase be GREEN.
-export const RESULT_STATES = ['PASS', 'FAIL', 'INCOMPLETE', 'SKIP', 'NOT_RUN', 'PARTIAL'];
+// XFAIL = an expected failure (test.fail()) that failed as expected: a known defect, its own bucket — never counted as
+// passed. The Status cell is the bare word.
+export const RESULT_STATES = ['PASS', 'FAIL', 'INCOMPLETE', 'SKIP', 'NOT_RUN', 'PARTIAL', 'XFAIL'];
 export const PARTIAL_REASON = 'human step pending';
 // 3.0 — a manual run that met an [API] / [DB] line it cannot execute: `PARTIAL — api/db step pending` (skill 5b)
 export const PARTIAL_REASONS = [PARTIAL_REASON, 'api/db step pending'];
@@ -61,9 +63,12 @@ export const SEVERITIES = ['Critical', 'High', 'Medium', 'Low'];
 export const BUG_STATUSES = ['open', 'resolved', 'not-checked'];
 // `partial` is an OPTIONAL column of the Stages / Run history tables and an optional ` · {n} partial`
 // of the Latest results line — required only when a phase holds a PARTIAL row.
-const COUNT_KEYS = ['passed', 'failed', 'incomplete', 'skipped', 'notrun', 'partial', 'total'];
-const COUNT_LABEL = { passed: 'Passed', failed: 'Failed', incomplete: 'Incomplete', skipped: 'Skipped', notrun: 'Not run', partial: 'Partial', total: 'Total' };
-const STATUS_BUCKET = { PASS: 'passed', FAIL: 'failed', INCOMPLETE: 'incomplete', SKIP: 'skipped', NOT_RUN: 'notrun', PARTIAL: 'partial' };
+// 'xfail' (`Expected failure` column, ` · {n} expected failure` in the results lines) is optional in the same way.
+const COUNT_KEYS = ['passed', 'failed', 'incomplete', 'skipped', 'notrun', 'partial', 'xfail', 'total'];
+const COUNT_LABEL = { passed: 'Passed', failed: 'Failed', incomplete: 'Incomplete', skipped: 'Skipped', notrun: 'Not run', partial: 'Partial', xfail: 'Expected failure', total: 'Total' };
+const STATUS_BUCKET = { PASS: 'passed', FAIL: 'failed', INCOMPLETE: 'incomplete', SKIP: 'skipped', NOT_RUN: 'notrun', PARTIAL: 'partial', XFAIL: 'xfail' };
+const OPTIONAL_COUNTS = ['partial', 'xfail'];
+const emptyTally = () => ({ passed: 0, failed: 0, incomplete: 0, skipped: 0, notrun: 0, partial: 0, xfail: 0, total: 0 });
 // `NO VERDICT` — no smoke TC produced a PASS or FAIL (skill 5's smoke gate): positive / negative did not start; the
 // phase is never GREEN for it (it derives INCOMPLETE unless a FAIL makes it FAILURES).
 const SMOKE_RE = /^(passed|healed-then-passed|FAILED-STOPPED|NO VERDICT)\b/;
@@ -229,8 +234,20 @@ export function parseReport(text) {
   if (!hist) errors.push({ kind: 'section-missing', line: end + 1, detail: 'no `## Run history` section' });
   else { const h = abs(hist); const t = parseTables(h.lines, h.start + 1)[0]; if (!t) errors.push({ kind: 'section-missing', line: h.start + 1, detail: '`## Run history` has no table' }); else { history = t; for (const b of t.broken) errors.push({ kind: 'broken-row', line: b.line, detail: 'run-history row has ' + b.cells + ' cells, header has ' + b.expected }); } }
   const phases = []; const seen = new Set(); let prev = 0; let firstPhaseIdx = -1;
+  // `## Overall` (optional, written by run-data.mjs): the latest status of every TC across all phases — data to CHECK, never trusted
+  let overall = null;
   secs.forEach((s, idx) => {
     const m = s.title.match(/^Phase\s+(\d+)\s*[—–-]\s*(\S.*)$/i);
+    if (!m && /^overall$/i.test(s.title)) {
+      const O = abs(s); const t = parseTables(O.lines, O.start + 1)[0];
+      overall = { line: O.start + 1, results: boldLine(O.lines, 'Overall results'), rows: [] };
+      if (t) {
+        for (const b of t.broken) errors.push({ kind: 'broken-row', line: b.line, detail: 'overall row has ' + b.cells + ' cells, header has ' + b.expected });
+        const ci = { tc: col(t, /^tc-?id$/i), status: col(t, /^status$/i), phase: col(t, /^phase$/i), stage: col(t, /^stage$/i), worker: col(t, /^worker$/i) };
+        for (const r of t.rows) { const tc = stripMd(cell(r, ci.tc)); if (tc) overall.rows.push({ tc, status: ((stripMd(cell(r, ci.status)).match(/^[A-Za-z_]+/) || [''])[0]).toUpperCase(), phase: toNum(cell(r, ci.phase)), stage: stripMd(cell(r, ci.stage)) || DASH, worker: stripMd(cell(r, ci.worker)) || DASH }); }
+      }
+      return;
+    }
     if (!m) { if (!/^run history$/i.test(s.title)) warnings.push({ kind: 'unknown-section', line: s.start + end + 1, detail: 'ignored `## ' + s.title + '`' }); return; }
     if (firstPhaseIdx < 0) firstPhaseIdx = idx;
     const n = Number(m[1]); const S = abs(s);
@@ -296,10 +313,12 @@ export function parseReport(text) {
     // 3.0 — the records a data-changing run kept (cleanup "keep") and the writes a crash left unresolved (never cleaned up)
     const retainedSec = sub(/^retained test records$/i);
     const inDoubtSec = sub(/^in-doubt test records$/i);
+    // the workers that ran this phase's commands (optional, written by run-data.mjs)
+    const workersSec = sub(/^workers$/i);
     const assumeSec = sub(/^unverified assumptions$/i);
     const skipsSec = sub(/^skips/i);
     const qSec = sub(/^open questions$/i);
-    for (const z of subs) if (!/^(run|stages|run plan|coverage|results|unverified assumptions|bugs|heal log|skips.*|open questions|test-data readiness|deviations|retained test records|in-doubt test records)$/i.test(z.title)) warnings.push({ kind: 'unknown-subsection', phase: n, detail: 'ignored `### ' + z.title + '`' });
+    for (const z of subs) if (!/^(run|stages|run plan|coverage|results|unverified assumptions|bugs|heal log|skips.*|open questions|test-data readiness|deviations|retained test records|in-doubt test records|workers)$/i.test(z.title)) warnings.push({ kind: 'unknown-subsection', phase: n, detail: 'ignored `### ' + z.title + '`' });
     if (pre.some((l) => l.trim() && !/^<!--/.test(l.trim()))) warnings.push({ kind: 'text-outside-subsection', phase: n, detail: 'text before the first `###` of phase ' + n + ' is not rendered' });
     phases.push({
       n, date: m[2].trim(), line: S.start + 1, declared, reason, runFields, stages, smokeGate, results, hasResultsTable: !!rt,
@@ -314,12 +333,13 @@ export function parseReport(text) {
       deviations: devSec ? bulletItems(devSec.lines).filter((x) => !/^(none|—|-)\.?$/i.test(x)) : [],
       retained: retainedSec && !isNone(retainedSec.lines) ? genericTable(tablesOf(retainedSec)[0]) : null,
       inDoubt: inDoubtSec && !isNone(inDoubtSec.lines) ? genericTable(tablesOf(inDoubtSec)[0]) : null,
+      workers: workersSec && !isNone(workersSec.lines) ? genericTable(tablesOf(workersSec)[0]) : null,
       subsectionTitles: subs.map((z) => z.title),
     });
   });
   if (hist && firstPhaseIdx >= 0 && secs.indexOf(hist) > firstPhaseIdx) errors.push({ kind: 'phase-order', line: abs(hist).start + 1, detail: '`## Run history` must precede the first `## Phase` section' });
   if (!phases.length) errors.push({ kind: 'section-missing', line: end + 1, detail: 'no `## Phase N — date` section' });
-  return { feature: title, header, history, phases, errors, warnings };
+  return { feature: title, header, history, phases, overall, errors, warnings };
 }
 
 /* ---- BUG-REPORT-{feature}.md ---- */
@@ -361,13 +381,13 @@ export function parseBugReport(text) {
  * Model — recompute, compare, enrich
  * ========================================================================================== */
 const outcomeClass = (o) => 's-' + String(o || 'notrun').toLowerCase().replace(/[^a-z]+/g, '-');
-const resultClass = (s) => ({ PASS: 's-pass', FAIL: 's-fail', INCOMPLETE: 's-incomplete', SKIP: 's-skip', NOT_RUN: 's-notrun', PARTIAL: 's-partial' }[s] || 's-notrun');
+const resultClass = (s) => ({ PASS: 's-pass', FAIL: 's-fail', INCOMPLETE: 's-incomplete', SKIP: 's-skip', NOT_RUN: 's-notrun', PARTIAL: 's-partial', XFAIL: 's-partial' }[s] || 's-notrun');
 const statusText = (status, reason) => (status === 'PARTIAL' ? 'PARTIAL — ' + (reason || PARTIAL_REASON) : status);
 /** `{p} passed · {f} failed · {i} incomplete · {s} skipped · {n} not run[ · {x} partial] of {t} TCs` — read by label, never by position. */
-const formatLatest = (c) => c.passed + ' passed · ' + c.failed + ' failed · ' + c.incomplete + ' incomplete · ' + c.skipped + ' skipped · ' + c.notrun + ' not run' + (c.partial ? ' · ' + c.partial + ' partial' : '') + ' of ' + c.total + ' TCs';
+const formatLatest = (c) => c.passed + ' passed · ' + c.failed + ' failed · ' + c.incomplete + ' incomplete · ' + c.skipped + ' skipped · ' + c.notrun + ' not run' + (c.partial ? ' · ' + c.partial + ' partial' : '') + (c.xfail ? ' · ' + c.xfail + ' expected failure' + (c.xfail === 1 ? '' : 's') : '') + ' of ' + c.total + ' TCs';
 function latestMatches(line, c) {
   const pick = (re) => { const m = String(line).match(re); return m ? Number(m[1]) : null; };
-  const got = { passed: pick(/(\d+)\s*passed/i), failed: pick(/(\d+)\s*failed/i), incomplete: pick(/(\d+)\s*incomplete/i), skipped: pick(/(\d+)\s*skipped/i), notrun: pick(/(\d+)\s*not run/i), partial: pick(/(\d+)\s*partial/i) ?? 0, total: pick(/of\s*(\d+)/i) };
+  const got = { passed: pick(/(\d+)\s*passed/i), failed: pick(/(\d+)\s*failed/i), incomplete: pick(/(\d+)\s*incomplete/i), skipped: pick(/(\d+)\s*skipped/i), notrun: pick(/(\d+)\s*not run/i), partial: pick(/(\d+)\s*partial/i) ?? 0, xfail: pick(/(\d+)\s*expected failures?/i) ?? 0, total: pick(/of\s*(\d+)/i) };
   return COUNT_KEYS.every((k) => got[k] === c[k]);
 }
 const num = (v) => (v === null || v === undefined || Number.isNaN(v) ? DASH : String(v));
@@ -408,7 +428,7 @@ export function buildModel(doc, bugDoc, opts) {
 
   // ---- phases: counts, outcome, evidence, stage totals
   const phases = doc.phases.map((p) => {
-    const counts = p.hasResultsTable ? { passed: 0, failed: 0, incomplete: 0, skipped: 0, notrun: 0, partial: 0, total: 0 } : null;
+    const counts = p.hasResultsTable ? emptyTally() : null;
     for (const r of p.results) { if (!counts) break; counts.total++; const k = STATUS_BUCKET[r.status]; if (k) counts[k]++; }
     let outcome = p.declared;
     if (counts) {
@@ -423,17 +443,34 @@ export function buildModel(doc, bugDoc, opts) {
       const ci = { stage: col(p.stages, /^stage$/i) };
       const tot = p.stages.rows.find((r) => /^total$/i.test(stripMd(cell(r, ci.stage))));
       if (!tot) model.warnings.push({ kind: 'stages-total-missing', phase: p.n, detail: '`### Stages` has no Total row — nothing to cross-check' });
-      else for (const k of COUNT_KEYS) { const idx = col(p.stages, new RegExp('^' + COUNT_LABEL[k] + '$', 'i')); if (idx < 0) { if (k === 'partial' && counts.partial) mm({ kind: 'stages', phase: p.n, field: COUNT_LABEL[k], written: DASH, computed: counts[k], source: 'stages' }); continue; } const w = toNum(cell(tot, idx)); if (w !== null && w !== counts[k]) mm({ kind: 'stages', phase: p.n, field: COUNT_LABEL[k], written: w, computed: counts[k], source: 'stages' }); }
+      else for (const k of COUNT_KEYS) { const idx = col(p.stages, new RegExp('^' + COUNT_LABEL[k] + '$', 'i')); if (idx < 0) { if (OPTIONAL_COUNTS.includes(k) && counts[k]) mm({ kind: 'stages', phase: p.n, field: COUNT_LABEL[k], written: DASH, computed: counts[k], source: 'stages' }); continue; } const w = toNum(cell(tot, idx)); if (w !== null && w !== counts[k]) mm({ kind: 'stages', phase: p.n, field: COUNT_LABEL[k], written: w, computed: counts[k], source: 'stages' }); }
     }
     // secret screen over every cell and bullet of the phase
     const scan = [];
-    for (const t of [p.stages, p.plan, p.covStages, p.covReqs, p.assumptions, p.heals, p.skips, p.questions, p.readiness, p.retained, p.inDoubt]) if (t) for (const r of t.rows) scan.push(...r);
+    for (const t of [p.stages, p.plan, p.covStages, p.covReqs, p.assumptions, p.heals, p.skips, p.questions, p.readiness, p.retained, p.inDoubt, p.workers]) if (t) for (const r of t.rows) scan.push(...r);
     for (const r of p.results) scan.push(r.name, r.classification);
     for (const f of Object.values(p.runFields.fields)) scan.push(f.value, ...f.items);
     scan.push(...p.deviations, p.healText || '');
     if (scan.some((s) => SECRET_RE.test(String(s)))) model.errors.push({ kind: 'secret-literal', line: p.line, detail: 'phase ' + p.n + ' contains a password-shaped literal' });
     return { ...p, counts, outcome };
   });
+
+  // ---- overall: the latest row of every TC across all phases, computed from the Results tables; `## Overall` is compared with it
+  const overall = (() => {
+    const last = new Map();
+    for (const p of phases) for (const r of p.results) last.set(r.tc, { tc: r.tc, status: r.status, statusReason: r.statusReason, phase: p.n });
+    const rows = [...last.values()].sort((a, b) => String(a.tc).localeCompare(String(b.tc), 'en', { numeric: true }));
+    const counts = emptyTally();
+    for (const r of rows) { counts.total++; const k = STATUS_BUCKET[r.status]; if (k) counts[k]++; }
+    return { rows, counts, written: doc.overall || null };
+  })();
+  if (doc.overall) {
+    const w = new Map(doc.overall.rows.map((r) => [r.tc, r]));
+    const say = (r) => r.status + ' (phase ' + num(r.phase) + ')';
+    for (const r of overall.rows) { const x = w.get(r.tc); if (!x) mm({ kind: 'overall', phase: r.phase, field: r.tc, written: DASH, computed: say(r), source: 'overall' }); else if (x.status !== r.status || (x.phase !== null && x.phase !== r.phase)) mm({ kind: 'overall', phase: r.phase, field: r.tc, written: say(x), computed: say(r), source: 'overall' }); }
+    for (const x of doc.overall.rows) if (!overall.rows.some((r) => r.tc === x.tc)) mm({ kind: 'overall', phase: null, field: x.tc, written: x.status, computed: 'in no phase Results table', source: 'overall' });
+    if (doc.overall.results && !latestMatches(doc.overall.results, overall.counts)) mm({ kind: 'overall', phase: null, field: 'Overall results', written: doc.overall.results, computed: formatLatest(overall.counts), source: 'overall' });
+  }
 
   // ---- run history
   if (doc.history) {
@@ -445,7 +482,7 @@ export function buildModel(doc, bugDoc, opts) {
       if (!row) { mm({ kind: 'run-history', phase: p.n, field: 'row', written: DASH, computed: 'phase ' + p.n, source: 'run-history' }); continue; }
       if (row.outcome !== p.outcome) mm({ kind: 'run-history', phase: p.n, field: 'Outcome', written: row.outcome, computed: p.outcome, source: 'run-history' });
       if (row.date && row.date !== p.date) mm({ kind: 'run-history', phase: p.n, field: 'Date', written: row.date, computed: p.date, source: 'run-history' });
-      for (const k of COUNT_KEYS) { const idx = col(t, new RegExp('^' + COUNT_LABEL[k] + '$', 'i')); if (idx < 0) { if (k === 'partial' && p.counts && p.counts.partial) mm({ kind: 'run-history', phase: p.n, field: COUNT_LABEL[k], written: DASH, computed: p.counts[k], source: 'run-history' }); continue; } const w = toNum(cell(row.cells, idx)); const c = p.counts ? p.counts[k] : null; if ((w === null) !== (c === null) || (w !== null && w !== c)) mm({ kind: 'run-history', phase: p.n, field: COUNT_LABEL[k], written: w === null ? stripMd(cell(row.cells, idx)) || DASH : w, computed: c === null ? DASH : c, source: 'run-history' }); }
+      for (const k of COUNT_KEYS) { const idx = col(t, new RegExp('^' + COUNT_LABEL[k] + '$', 'i')); if (idx < 0) { if (OPTIONAL_COUNTS.includes(k) && p.counts && p.counts[k]) mm({ kind: 'run-history', phase: p.n, field: COUNT_LABEL[k], written: DASH, computed: p.counts[k], source: 'run-history' }); continue; } const w = toNum(cell(row.cells, idx)); const c = p.counts ? p.counts[k] : null; if ((w === null) !== (c === null) || (w !== null && w !== c)) mm({ kind: 'run-history', phase: p.n, field: COUNT_LABEL[k], written: w === null ? stripMd(cell(row.cells, idx)) || DASH : w, computed: c === null ? DASH : c, source: 'run-history' }); }
     }
     for (const r of rows) if (r.phase !== null && !phases.some((p) => p.n === r.phase)) mm({ kind: 'run-history', phase: r.phase, field: 'row', written: 'phase ' + r.phase, computed: 'no `## Phase ' + r.phase + '` section', source: 'run-history' });
     model.history = rows;
@@ -463,7 +500,7 @@ export function buildModel(doc, bugDoc, opts) {
     if (SECRET_RE.test(raw)) model.errors.push({ kind: 'secret-literal', phase: p.n, detail: '.runs/phase-' + p.n + '.json contains a password-shaped literal' });
     if (Number(data.phase) !== p.n) model.warnings.push({ kind: 'run-file-phase', phase: p.n, detail: '.runs/phase-' + p.n + '.json says phase ' + data.phase });
     p.run = data;
-    if (p.counts && data.totals) for (const k of COUNT_KEYS) { const key = k === 'notrun' ? 'not_run' : k; if (data.totals[key] !== undefined && Number(data.totals[key]) !== p.counts[k]) mm({ kind: 'run-file', phase: p.n, field: COUNT_LABEL[k], written: data.totals[key], computed: p.counts[k], source: 'run-file' }); }
+    if (p.counts && data.totals) for (const k of COUNT_KEYS) { const key = k === 'notrun' ? 'not_run' : k === 'xfail' ? 'expected_failures' : k; if (data.totals[key] !== undefined && Number(data.totals[key]) !== p.counts[k]) mm({ kind: 'run-file', phase: p.n, field: COUNT_LABEL[k], written: data.totals[key], computed: p.counts[k], source: 'run-file' }); }
     const rel = (x) => { if (!x) return null; const s = String(x).replace(/\\/g, '/'); const root = String(data.results_root || '').replace(/\\/g, '/').replace(/\/+$/, ''); return root ? path.posix.relative(root, s) : s; };
     for (const r of p.results) {
       const x = (data.results || []).find((y) => y.tc_id === r.tc);
@@ -532,7 +569,7 @@ export function buildModel(doc, bugDoc, opts) {
   model.legacyFiles.sort();
   if (model.legacyFiles.length && !bare(h['Earlier phases'] || '')) model.warnings.push({ kind: 'legacy-phase-files-unlisted', detail: 'legacy artifacts found in the story folder (' + model.legacyFiles.join(', ') + ') but the header has no `**Earlier phases:**` line naming them' });
 
-  return { ...model, feature: doc.feature, header: h, phases, latest, bugs };
+  return { ...model, feature: doc.feature, header: h, phases, latest, bugs, overall };
 }
 
 /* ============================================================================================
@@ -964,10 +1001,13 @@ function viewModel(model, files, cm, tm = emptyTracker()) {
   const latest = model.latest; const c = latest ? latest.counts : null; const h = model.header;
   const trk = trackerColumnsOn(tm);
   const hv = (k) => bare(h[k] || '') || DASH;
-  const countsLine = (x) => (x ? x.passed + ' / ' + x.failed + ' / ' + x.incomplete + ' / ' + x.skipped + ' / ' + x.notrun + ' / ' + x.partial + ' of ' + x.total : DASH);
+  const countsLine = (x) => (x ? x.passed + ' / ' + x.failed + ' / ' + x.incomplete + ' / ' + x.skipped + ' / ' + x.notrun + ' / ' + x.partial + ' of ' + x.total + (x.xfail ? ' · ' + x.xfail + ' expected failure' + (x.xfail === 1 ? '' : 's') : '') : DASH);
+  // the optional Expected-failure column: shown only when a phase holds one (so a report without any renders as before)
+  const anyXfail = model.phases.some((p) => p.counts && p.counts.xfail);
+  const hasOverall = !!(model.overall && model.overall.written);
   const lastWithResults = [...model.phases].reverse().find((p) => p.counts) || null;
   const tilesFrom = lastWithResults && (!latest || !latest.counts) ? lastWithResults : latest;
-  const tc = tilesFrom ? tilesFrom.counts : null;
+  const tc = hasOverall ? model.overall.counts : tilesFrom ? tilesFrom.counts : null;
   const run = tilesFrom ? tilesFrom.run : null;
   const vt = run && run.variant_totals ? run.variant_totals : null;
   const durationOf = (p) => (p ? bare(fieldValue(p.runFields.fields, 'Duration')) : '');
@@ -982,7 +1022,7 @@ function viewModel(model, files, cm, tm = emptyTracker()) {
   const bugs = model.bugs;
   const phases = model.phases.map((p) => {
     const runFields = p.runFields.order.filter((k) => !/^(outcome|reviewer comment)$/i.test(k)).map((k) => ({ name: k, value: bare(p.runFields.fields[k].value) || DASH }));
-    const stages = p.stages ? (() => { const t = p.stages; const ci = { stage: col(t, /^stage$/i) }; const get = (r, k) => { const i = col(t, new RegExp('^' + COUNT_LABEL[k] + '$', 'i')); return i < 0 ? DASH : bare(cell(r, i)) || DASH; }; return t.rows.map((r) => { const name = stripMd(cell(r, ci.stage)); return { name, total: get(r, 'total'), passed: get(r, 'passed'), failed: get(r, 'failed'), incomplete: get(r, 'incomplete'), skipped: get(r, 'skipped'), notrun: get(r, 'notrun'), partial: get(r, 'partial'), row_class: /^total$/i.test(name) ? 'is-total' : '' }; }); })() : [];
+    const stages = p.stages ? (() => { const t = p.stages; const ci = { stage: col(t, /^stage$/i) }; const get = (r, k) => { const i = col(t, new RegExp('^' + COUNT_LABEL[k] + '$', 'i')); return i < 0 ? DASH : bare(cell(r, i)) || DASH; }; return t.rows.map((r) => { const name = stripMd(cell(r, ci.stage)); return { name, total: get(r, 'total'), passed: get(r, 'passed'), failed: get(r, 'failed'), incomplete: get(r, 'incomplete'), skipped: get(r, 'skipped'), notrun: get(r, 'notrun'), partial: get(r, 'partial'), xfail_td: col(t, /^Expected failure$/i) < 0 ? '' : '<td>' + escapeHtml(get(r, 'xfail')) + '</td>', row_class: /^total$/i.test(name) ? 'is-total' : '' }; }); })() : [];
     const sg = p.smokeGate ? stripMd(p.smokeGate) : '';
     const sgm = sg.match(/^(passed|healed-then-passed(?:\s*\([^)]*\))?|FAILED-STOPPED|NO VERDICT)\s*(.*)$/);
     const results = p.results.map((r) => ({
@@ -1010,6 +1050,8 @@ function viewModel(model, files, cm, tm = emptyTracker()) {
       has_readiness_counts: !!readinessLine(p.readinessCounts), readiness_counts: readinessLine(p.readinessCounts),
       has_deviations: p.deviations.length > 0, deviations: p.deviations.map((d) => ({ text: d })),
       has_retained: !!(p.retained && p.retained.rows.length), retained: table(p.retained),
+      has_workers: !!(p.workers && p.workers.rows.length), workers: table(p.workers),
+      stages_xfail_th: p.stages && col(p.stages, /^Expected failure$/i) >= 0 ? '<th data-sort="number">Expected failure</th>' : '',
       has_in_doubt: !!(p.inDoubt && p.inDoubt.rows.length), in_doubt: table(p.inDoubt),
       comment_box: commentBoxHtml('phase-' + p.n, 'phase', cm, 'en', bare(fieldValue(p.runFields.fields, 'Reviewer comment'))),
     };
@@ -1037,12 +1079,15 @@ function viewModel(model, files, cm, tm = emptyTracker()) {
     has_legacy: model.legacyFiles.length > 0, legacy_list: model.legacyFiles.join(', '),
     has_mismatch: model.mismatches.length > 0, mismatch_count: String(model.mismatches.length),
     gate_failed: !!latest && latest.outcome === 'SMOKE GATE FAILED', env_blocked: !!latest && (latest.outcome === 'ENVIRONMENT_BLOCKED' || latest.outcome === 'BLOCKED'), blocked_reason: latest && latest.reason ? ' — ' + latest.reason : '',
-    n_passed: tc ? String(tc.passed) : DASH, n_failed: tc ? String(tc.failed) : DASH, n_incomplete: tc ? String(tc.incomplete) : DASH, n_skipped: tc ? String(tc.skipped) : DASH, n_notrun: tc ? String(tc.notrun) : DASH, n_partial: tc ? String(tc.partial) : DASH, n_total: tc ? String(tc.total) : DASH,
+    n_passed: tc ? String(tc.passed) : DASH, n_failed: tc ? String(tc.failed) : DASH, n_incomplete: tc ? String(tc.incomplete) : DASH, n_skipped: tc ? String(tc.skipped) : DASH, n_notrun: tc ? String(tc.notrun) : DASH, n_partial: tc ? String(tc.partial) : DASH, n_xfail: tc && tc.xfail ? String(tc.xfail) : '', n_total: tc ? String(tc.total) : DASH,
+    tiles_scope: hasOverall ? 'all phases' : 'phase ' + (latest ? String(latest.n) : DASH),
+    history_xfail_th: anyXfail ? '<th data-sort="number">Expected failure</th>' : '',
+    has_overall: hasOverall, overall_section: hasOverall ? overallSectionHtml(model) : '',
     variants_tile: vt ? num(vt.passed) + ' / ' + num(vt.failed) + ' / ' + num(vt.skipped) + ' / ' + num(vt.not_run) : DASH,
     duration_tile: durMain, planned_tile: durRest, coverage_tile: covTile, coverage_verdict: covVerdict || DASH,
     bugs_tile: bugs ? bugs.counts.open + ' / ' + bugs.counts.resolved + ' / ' + bugs.counts.notChecked : DASH,
     n_assumptions: tilesFrom && tilesFrom.assumptions ? String(tilesFrom.assumptions.rows.length) : (tilesFrom ? '0' : DASH),
-    history: model.phases.map((p) => { const row = model.history.find((r) => r.phase === p.n); return { phase: String(p.n), date: p.date, outcome: p.outcome || DASH, outcome_class: outcomeClass(p.outcome), passed: p.counts ? String(p.counts.passed) : DASH, failed: p.counts ? String(p.counts.failed) : DASH, incomplete: p.counts ? String(p.counts.incomplete) : DASH, skipped: p.counts ? String(p.counts.skipped) : DASH, notrun: p.counts ? String(p.counts.notrun) : DASH, partial: p.counts ? String(p.counts.partial) : DASH, total: p.counts ? String(p.counts.total) : DASH, duration: durationOf(p).replace(/\s*\(.*$/, '') || (row ? row.duration : DASH), bugs: row ? row.bugs : DASH }; }),
+    history: model.phases.map((p) => { const row = model.history.find((r) => r.phase === p.n); return { phase: String(p.n), date: p.date, outcome: p.outcome || DASH, outcome_class: outcomeClass(p.outcome), passed: p.counts ? String(p.counts.passed) : DASH, failed: p.counts ? String(p.counts.failed) : DASH, incomplete: p.counts ? String(p.counts.incomplete) : DASH, skipped: p.counts ? String(p.counts.skipped) : DASH, notrun: p.counts ? String(p.counts.notrun) : DASH, partial: p.counts ? String(p.counts.partial) : DASH, xfail_td: anyXfail ? '<td>' + (p.counts ? String(p.counts.xfail) : DASH) + '</td>' : '', total: p.counts ? String(p.counts.total) : DASH, duration: durationOf(p).replace(/\s*\(.*$/, '') || (row ? row.duration : DASH), bugs: row ? row.bugs : DASH }; }),
     ...cov,
     phases,
     bugs_present: !!bugs, has_bug_entries: bugCards.length > 0, bugs: bugCards,
@@ -1052,6 +1097,15 @@ function viewModel(model, files, cm, tm = emptyTracker()) {
     not_run_section: trk ? notRunSectionHtml(tm, model) : '',
   };
   return vm;
+}
+
+/** `## Overall` — the latest status of every TC across all phases (rows computed from the Results tables; stage / worker as written). */
+function overallSectionHtml(model) {
+  const e = escapeHtml; const o = model.overall; const w = new Map(o.written.rows.map((r) => [r.tc, r]));
+  let h = '<section id="sec-overall">\n    <div class="sec-head"><h2>Overall result</h2><span class="note">the latest status of every test case across all phases · ' + e(formatLatest(o.counts)) + '</span></div>\n';
+  h += '    <div class="tablewrap"><table>\n      <thead><tr><th data-sort="natural">TC-ID</th><th data-sort="rank" data-sort-order="fail|xfail|incomplete|partial|skip|not_run,not run|pass">Status</th><th data-sort="natural">Phase</th><th data-sort="text">Stage</th><th data-sort="natural">Worker</th></tr></thead>\n      <tbody>\n';
+  for (const r of o.rows) { const x = w.get(r.tc) || {}; h += '        <tr><td class="nowrap"><a href="#tc-' + r.phase + '-' + e(r.tc) + '">' + e(r.tc) + '</a></td><td><span class="badge ' + resultClass(r.status) + '">' + e(statusText(r.status, r.statusReason)) + '</span></td><td><a href="#phase-' + r.phase + '">Phase ' + r.phase + '</a></td><td>' + e(x.stage || DASH) + '</td><td>' + e(x.worker || DASH) + '</td></tr>\n'; }
+  return h + '      </tbody>\n    </table></div>\n  </section>';
 }
 
 /** Tracker TCs with no Results row in any phase — so every TC of the story is visible on the page. */
@@ -1081,7 +1135,8 @@ function shellParts(vm, tm = emptyTracker()) {
   if (vm.env_blocked) banners.push({ cls: 'banner env-blocked', html: '<b>' + e(vm.status) + '</b><br>The latest invocation did not execute the test cases' + e(vm.blocked_reason) + '. The counts below belong to the last phase that has results, if any.' });
   const tiles = [
     [vm.n_passed, 'Passed', 't-pass'], [vm.n_failed, 'Failed', 't-fail'], [vm.n_incomplete, 'Incomplete', 't-incomplete'], [vm.n_partial, 'Partial · human step pending', 't-partial'],
-    [vm.n_skipped, 'Skipped', ''], [vm.n_notrun, 'Not run', ''], [vm.n_total, 'Test cases · phase ' + vm.latest_phase, ''], [vm.variants_tile, 'Variants · passed / failed / skipped / not run', ''],
+    ...(vm.n_xfail ? [[vm.n_xfail, 'Expected failure · known defect', 't-partial']] : []),
+    [vm.n_skipped, 'Skipped', ''], [vm.n_notrun, 'Not run', ''], [vm.n_total, 'Test cases · ' + vm.tiles_scope, ''], [vm.variants_tile, 'Variants · passed / failed / skipped / not run', ''],
     [vm.duration_tile, 'Duration · ' + vm.planned_tile, ''], [vm.coverage_tile, 'Static coverage · ' + vm.coverage_verdict, ''], [vm.bugs_tile, 'Bugs · open / resolved / not checked', ''], [vm.n_assumptions, 'Unverified assumptions', ''],
   ].map(([value, label, cls]) => ({ value, label_html: e(label), cls }));
   const footer = 'Sources of truth: ' + code(vm.report_file) + ' and ' + code(vm.bug_file) + ' — this page is rendered from them by ' + code('scripts/render-run-report.mjs') + ' and adds nothing. To change it, edit the markdown and re-render. Screenshots are linked by relative path into the screenshots folder; the page shows them only while both keep their relative positions.';

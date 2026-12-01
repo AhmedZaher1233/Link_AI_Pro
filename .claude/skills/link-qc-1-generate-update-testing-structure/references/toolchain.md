@@ -121,9 +121,9 @@ raises a limit**; it reports, and on request shows the user what to write.
   access for each of them.
 * **Machine ceiling — Auto** — computed by skill 5's `capacity.mjs` from the host's TOTAL memory / CPU for visible
   (headed) browsers: min((memory − reserve) ÷ 1536 MB, (cores − reserve) ÷ 1.5) within [1, upper] — the reserve is
-  max(2 GB, 25 %) + 2 cores locally, max(1 GB, 10 %) + 1 core on CI; unusable readings → 2 (WARN with the reason).
+  max(2 GB, 25 %) + 2 cores locally, max(1 GB, 10 %) + 1 core on CI; unusable readings → 4 (WARN with the reason); never below 4 (skill 5's start floor) unless a configured limit is.
   `upper` = `machineMaxWorkers` in `{coordination directory}/config.json` when the user set one (an absolute bound),
-  else 8 — a safety bound, not the worker count chosen; skill 5's ramp starts at 2 and adapts within it. An invalid
+  else 8 — a safety bound, not the worker count chosen; skill 5's ramp starts at 4 (no host check) and adapts within it. An invalid
   file → 1 (fail safe; WARN until fixed). The bound is a **hand edit** by the user (in CI: by whoever provisions the
   runner) — never by a skill, a flag or an environment variable. Template:
   `{ "machineMaxWorkers": "auto", "classes": { "compliance": 2, "reviewer": 2 } }`.

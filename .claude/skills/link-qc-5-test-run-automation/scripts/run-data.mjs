@@ -40,6 +40,7 @@ import { render, pageState } from './render-run-report.mjs';
 import { checkRecordFile, scanForSecrets } from './redact.mjs';
 import { parseTcDocument } from './tc-hash.mjs';
 import { coverageFragment } from './coverage.mjs';
+import { healLine } from './cli-heal.mjs';
 
 export const SCHEMA = 'skill5-run-data/1';
 export const RUN_SCHEMA = 'skill6-run/1';
@@ -77,11 +78,12 @@ const isRecordPath = (p) => /\.record\.json$/i.test(String(p || ''));
    page is written). screenshots: all (assertion-point image for every executed attempt — the default) · failed (images only
    for a failing attempt) · none (no image; API / DB records are not screenshots and are always written). Absent → the
    defaults, so a run file written before 3.1 reads exactly as before. */
+// 3.3 — an absent `screenshots` reads `failed`: failed TCs only is the default, `all` an explicit choice of the run.
 export const REPORT_FORMATS = ['html', 'md'];
 export const SCREENSHOT_POLICIES = ['all', 'failed', 'none'];
 export function deliveryOf(run) {
   const d = (run && run.delivery) || {};
-  return { report: REPORT_FORMATS.includes(d.report) ? d.report : 'html', screenshots: SCREENSHOT_POLICIES.includes(d.screenshots) ? d.screenshots : 'all', source: d.source || 'default' };
+  return { report: REPORT_FORMATS.includes(d.report) ? d.report : 'html', screenshots: SCREENSHOT_POLICIES.includes(d.screenshots) ? d.screenshots : 'failed', source: d.source || 'default' };
 }
 /** Is an assertion-point image owed for an attempt with this status under the run's screenshot choice? */
 export function imageOwed(policy, status) {
@@ -204,12 +206,17 @@ export function locate({ runFile, resultsRoot = null, automationRoot = null }) {
   return { errors, runFile: rf, run, resultsRoot: rr, automationRoot: ar, rrRel, phase, isDraft: /[\\/]artifacts[\\/]drafts[\\/]phase-\d+[\\/]\.runs[\\/]/.test(rf) };
 }
 
-export function loadSummaries(resultsRoot) {
+// The stage summaries of ONE phase. artifacts/progress/ is shared by every phase of the story and a summary names its
+// phase, so with `phase` only that phase's summaries are returned (one without a `phase` — older runners — is kept):
+// an earlier phase's attempts are never judged by this phase's checks (16b, 54) or counted in its totals.
+export function loadSummaries(resultsRoot, phase = null) {
   const dir = path.join(resultsRoot, 'artifacts', 'progress');
   const out = [];
   for (const f of readdirSafe(dir).filter((x) => /^(first|rerun)-[a-z]+-\d+\.summary\.json$/.test(x))) {
     const { data } = readJson(path.join(dir, f));
-    if (data) out.push({ ...data, _file: f });
+    if (!data) continue;
+    if (phase !== null && data.phase !== undefined && data.phase !== null && Number(data.phase) !== Number(phase)) continue;
+    out.push({ ...data, _file: f });
   }
   return out.sort((a, b) => (ms(a.startedAt) || 0) - (ms(b.startedAt) || 0) || (a.seq || 0) - (b.seq || 0));
 }
@@ -415,6 +422,8 @@ export function buildExecutions(ctx) {
         const status = r.status === 'XFAIL' ? 'PASS' : r.status; const reason = r.follower ? 'not started: depends on ' + r.follower + ' (failed)' : null;
         const ran = status !== 'SKIP' && status !== 'NOT_RUN';
         let evidence = null; let failure = null; let record = null; let failureRecord = null; let evidenceIssue = null;
+        // the worker slot that ran it: the heartbeat span's (below), else the Playwright result's parallelIndex
+        let worker = typeof r.parallelIndex === 'number' ? r.parallelIndex : null;
         if (ran) {
           const key = tc + '|' + actual;
           const k = (counter.get(key) || 0) + 1; counter.set(key, k);
@@ -423,6 +432,7 @@ export function buildExecutions(ctx) {
           const pick = pairSpan(c, r, tc, taken, { actual, automationRoot });
           if (pick.span) {
             taken.add(pick.span.id + '|' + tc);
+            if (typeof pick.span.worker === 'number') worker = pick.span.worker;
             const evs = pick.span.events.filter((e) => e.event === 'evidence' && e.path).map((e) => ({ ...e, p: normPath(e.path, automationRoot) }));
             const choose = (list, label) => {
               const mine = list.filter((e) => e.p.includes('/' + tc + '/'));
@@ -454,6 +464,7 @@ export function buildExecutions(ctx) {
         const fp = c.summary.code && c.summary.code.tcs && c.summary.code.tcs[tc] ? (c.summary.code.tcs[tc].fingerprint ?? null) : null;
         execs.push({
           tc, cmd: c, row: r, slug, actual, project, status, rawStatus: r.status, reason, ran, evidence, failure, record, failureRecord, evidenceIssue,
+          worker, attemptId: c.progressFile ? path.basename(String(c.progressFile)).replace(/\.jsonl$/i, '') : null,
           variant_key: (r.file || '') + ' › ' + (r.suite ? r.suite + ' › ' : '') + r.title + ' [' + project + '] r' + (r.repeat || 0),
           stage: stageText(c), run: c.run, command: c.command, group: c.group, attempt: c.attempt, code_fingerprint: fp, duration_ms: r.duration_ms, error: r.error,
           modifiers: uniq(r.annotations.map((a) => a.type).filter((t) => t === 'fail' || t === 'slow')), expectedFailure: r.status === 'XFAIL',
@@ -521,9 +532,11 @@ function stageOfTc(ctx, tc) {
   for (const s of ctx.summaries) if (s.stage !== 'setup' && ((s.plannedTcs || []).includes(tc) || (s.tcs && tc in s.tcs))) return s.stage;
   return null;
 }
-const emptyCounts = () => ({ total: 0, passed: 0, failed: 0, incomplete: 0, skipped: 0, not_run: 0, partial: 0 });
-const BUCKET = { PASS: 'passed', FAIL: 'failed', INCOMPLETE: 'incomplete', SKIP: 'skipped', NOT_RUN: 'not_run', PARTIAL: 'partial' };
-const dropZeroPartial = (c) => { const o = { ...c }; if (!o.partial) delete o.partial; return o; };
+// XFAIL — an expected failure (test.fail()) that failed as expected: a known defect, its own bucket (expected_failures),
+// never counted as passed. Like `partial`, the bucket is written only when it is not zero.
+const emptyCounts = () => ({ total: 0, passed: 0, failed: 0, incomplete: 0, skipped: 0, not_run: 0, partial: 0, expected_failures: 0 });
+const BUCKET = { PASS: 'passed', FAIL: 'failed', INCOMPLETE: 'incomplete', SKIP: 'skipped', NOT_RUN: 'not_run', PARTIAL: 'partial', XFAIL: 'expected_failures' };
+const dropZeroPartial = (c) => { const o = { ...c }; if (!o.partial) delete o.partial; if (!o.expected_failures) delete o.expected_failures; return o; };
 
 export function mergePhase(ctx) {
   const { run, phase } = ctx;
@@ -545,7 +558,7 @@ export function mergePhase(ctx) {
   for (const n of ctx.evidenceNotes || []) warnings.push(n);
   const selections = (run.impact && Array.isArray(run.impact.selections)) ? run.impact.selections : [];
   const results = []; const mergedTcs = []; const mergedVariants = [];
-  const variantTotals = { passed: 0, failed: 0, skipped: 0, not_run: 0, partial: 0, incomplete: 0 };
+  const variantTotals = { passed: 0, failed: 0, skipped: 0, not_run: 0, partial: 0, incomplete: 0, expected_failures: 0 };
   for (const tc of [...scope].sort(natural)) {
     const prev = prevRows.get(tc) || {};
     const mine = execs.filter((e) => e.tc === tc).sort((a, b) => a.startedAt - b.startedAt);
@@ -561,7 +574,7 @@ export function mergePhase(ctx) {
       let final = last.status;
       if (last.command === 'burn-in') { const same = ran.filter((e) => e.cmd === last.cmd); if (same.some((e) => e.status === 'FAIL')) final = 'FAIL'; }
       finals.set(slug, { status: final, reason: last.reason, last });
-      const attempts = ran.map((e) => ({ attempt: e.attemptNo, stage: e.stage, run: e.run, command: e.command, group: e.group, code_fingerprint: e.code_fingerprint, status: e.status, ...(e.reason ? { reason: e.reason } : {}), evidence_screenshot: e.evidence, failure_screenshot: e.failure, ...(e.record ? { evidence_record: e.record } : {}), ...(e.failureRecord ? { failure_record: e.failureRecord } : {}), ...(e.evidenceIssue ? { evidence_issue: e.evidenceIssue } : {}) }));
+      const attempts = ran.map((e) => ({ attempt: e.attemptNo, stage: e.stage, run: e.run, command: e.command, group: e.group, ...(e.attemptId ? { attempt_id: e.attemptId } : {}), ...(typeof e.worker === 'number' ? { worker: e.worker } : {}), code_fingerprint: e.code_fingerprint, status: e.status, ...(e.reason ? { reason: e.reason } : {}), evidence_screenshot: e.evidence, failure_screenshot: e.failure, ...(e.record ? { evidence_record: e.record } : {}), ...(e.failureRecord ? { failure_record: e.failureRecord } : {}), ...(e.evidenceIssue ? { evidence_issue: e.evidenceIssue } : {}) }));
       variants.push({ variant_slug: slug, project: last.project, final_status: final, duration_ms: last.duration_ms, attempts });
       mergedVariants.push({ variant_key: last.variant_key, variant_slug: slug, tc_ids: [tc], project: last.project, attempts, final_status: final });
     }
@@ -593,6 +606,8 @@ export function mergePhase(ctx) {
     const lasts = req.map((slug) => finals.get(slug)).filter((f) => f && f.last).map((f) => f.last).sort((a, b) => a.startedAt - b.startedAt);
     const fails = lasts.filter((e) => e.status === 'FAIL');
     const rec = status === 'FAIL' ? fails[fails.length - 1] || lasts[lasts.length - 1] : lasts[lasts.length - 1] || null;
+    // the attempt of record is a test.fail() that failed as expected → the TC is an expected failure, not a pass
+    if (status === 'PASS' && rec && rec.expectedFailure) status = 'XFAIL';
     const g = groupOf(plan, tc);
     let rerun = null;
     if (rec && rec.run === 'rerun') {
@@ -626,7 +641,8 @@ export function mergePhase(ctx) {
     for (const slug of req) {
       const f = finals.get(slug);
       const st = f ? f.status : 'MISSING';
-      if (status === 'PARTIAL' && st === 'PASS') variantTotals.partial++;
+      if (status === 'XFAIL' && st === 'PASS') variantTotals.expected_failures++;
+      else if (status === 'PARTIAL' && st === 'PASS') variantTotals.partial++;
       else if (st === 'PASS') variantTotals.passed++; else if (st === 'FAIL') variantTotals.failed++; else if (st === 'SKIP') variantTotals.skipped++; else if (st === 'INCOMPLETE') variantTotals.incomplete++; else variantTotals.not_run++;
     }
   }
@@ -644,7 +660,7 @@ export function mergePhase(ctx) {
     executions: execs.map((e) => ({ variant_key: e.variant_key, variant_slug: e.slug, tc_ids: [e.tc], title: e.row.title, file: e.row.file, project: e.project, stage: e.stage, group: e.group, attempt: e.attempt, run: e.run, command: e.command, code_fingerprint: e.code_fingerprint, status: e.status, ...(e.reason ? { reason: e.reason } : {}), duration_ms: e.duration_ms, error: e.error, attachments: [e.evidence, e.failure].filter(Boolean) })),
     variants: mergedVariants, tcs: mergedTcs,
   };
-  const vt = { ...variantTotals }; if (!vt.partial) delete vt.partial; if (!vt.incomplete) delete vt.incomplete;
+  const vt = { ...variantTotals }; if (!vt.partial) delete vt.partial; if (!vt.incomplete) delete vt.incomplete; if (!vt.expected_failures) delete vt.expected_failures;
   return {
     warnings, plan, results, merged, totals: dropZeroPartial(totals), stages: Object.fromEntries(STAGE_ORDER.filter((s) => stages[s]).map((s) => [s, dropZeroPartial(stages[s])])), variant_totals: vt,
     parallel_checks: parallelChecks(ctx, plan), rate_limit: rateLimitBlock(ctx), watchdog_events: watchdogEvents(ctx), timeouts: timeoutsBlock(ctx), concurrency: concurrencyBlock(ctx), smoke_gate: smokeGateBlock(ctx),
@@ -694,7 +710,9 @@ function rateLimitBlock(ctx) {
   return { planned: (ctx.run.run_plan && ctx.run.run_plan.rate_limits) || [], refused, services: [...services.values()], policies: [...policies.values()], cooldowns_ms: cooldowns, adjustments, ...(scopes.length ? { scopes } : {}), learned: prev.learned || [] };
 }
 
-const evKey = (e) => [e.stage || '', e.group || '', e.tc || '', e.step || '', e.action || e.kind || ''].join('|');
+// one event per stop: the command's attempt tells two stops of the same test at the same step apart; an event recorded
+// before run-stage wrote the attempt is told apart by when it happened (elapsed_ms)
+const evKey = (e) => [e.stage || '', e.group || '', e.tc || '', e.step || '', e.action || e.kind || '', e.attempt ?? 't' + (e.elapsed_ms ?? '')].join('|');
 function watchdogEvents(ctx) {
   const prev = new Map((ctx.run.watchdog_events || []).map((e) => [evKey(e), e]));
   const out = [];
@@ -709,7 +727,7 @@ function timeoutsBlock(ctx) {
   const have = new Set(events.map(key));
   const add = (e) => { if (!have.has(key(e))) { have.add(key(e)); events.push({ ...e, classification: e.classification ?? null }); } };
   for (const s of ctx.summaries) {
-    for (const e of s.timeout_events || []) add({ tc: e.tc ?? null, step: e.step ?? null, elapsed_ms: e.elapsed_ms ?? null, deadline_ms: e.deadline_ms ?? null, expected: e.expected ?? null, kind: e.kind || 'watchdog', evidence: e.evidence ? posix(ctx.rrRel + '/' + e.evidence) : null });
+    for (const e of s.timeout_events || []) add({ tc: e.tc ?? null, step: e.step ?? null, elapsed_ms: e.elapsed_ms ?? null, deadline_ms: e.deadline_ms ?? null, expected: e.expected ?? null, kind: e.kind || 'watchdog', evidence: e.evidence ? posix(ctx.rrRel + '/' + e.evidence) : null, ...(e.attempt !== undefined && e.attempt !== null ? { stage: e.stage ?? s.stage ?? null, group: e.group ?? null, attempt: e.attempt } : {}) });
     const ts = s.timeouts_shadow || {};
     for (const x of ts.stalls || []) add({ tc: x.tc ?? null, step: x.step ?? null, elapsed_ms: x.silence_ms ?? x.elapsed_ms ?? null, deadline_ms: x.deadline_ms ?? null, expected: x.expected ?? null, kind: 'stall', evidence: x.diagnostics || x.evidence || null, stall_classification: x.classification || null });
     const ad = s.admission || {};
@@ -783,14 +801,47 @@ export function phaseOutcome(totals, smokeVerdict, runStatus) {
   if (totals.incomplete || totals.partial || smokeVerdict === 'NO VERDICT') return 'INCOMPLETE';
   return 'GREEN';
 }
-const latestLine = (t) => t.passed + ' passed · ' + t.failed + ' failed · ' + t.incomplete + ' incomplete · ' + t.skipped + ' skipped · ' + t.not_run + ' not run' + (t.partial ? ' · ' + t.partial + ' partial' : '') + ' of ' + t.total + ' TCs';
-const countRow = (name, c, withPartial) => '| ' + name + ' | ' + c.total + ' | ' + c.passed + ' | ' + c.failed + ' | ' + c.incomplete + ' | ' + c.skipped + ' | ' + c.not_run + (withPartial ? ' | ' + (c.partial || 0) : '') + ' |';
+const latestLine = (t) => t.passed + ' passed · ' + t.failed + ' failed · ' + t.incomplete + ' incomplete · ' + t.skipped + ' skipped · ' + t.not_run + ' not run' + (t.partial ? ' · ' + t.partial + ' partial' : '') + (t.expected_failures ? ' · ' + t.expected_failures + ' expected failure' + (t.expected_failures === 1 ? '' : 's') : '') + ' of ' + t.total + ' TCs';
+const countRow = (name, c, withPartial, withXfail = false) => '| ' + name + ' | ' + c.total + ' | ' + c.passed + ' | ' + c.failed + ' | ' + c.incomplete + ' | ' + c.skipped + ' | ' + c.not_run + (withPartial ? ' | ' + (c.partial || 0) : '') + (withXfail ? ' | ' + (c.expected_failures || 0) : '') + ' |';
 const dateOf = (iso) => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : DASH);
 const dateTimeOf = (iso) => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(iso) ? iso.slice(0, 10) + ' ' + iso.slice(11, 16) : DASH);
+
+/**
+ * `yes / smoke ×1 · positive ×4 · negative ×3 (ceiling 5)` — what actually RAN: per stage the widest command of this
+ * phase (its summaries' groups[].workers) and the machine ceiling it ran under; headed from the summaries' `display`.
+ * Never the configured number. A phase without an executed command falls back to the plan's.
+ */
+export function workersUsed(ctx, run) {
+  const cmds = ctx.cmds || [];
+  const used = STAGE_ORDER.map((st) => [st, Math.max(0, ...cmds.filter((c) => c.stage === st && c.workers && c.freshness !== 'NOT_RUN').map((c) => Number(c.workers) || 0))]).filter(([, n]) => n > 0);
+  const ceilings = (ctx.summaries || []).map((s) => (s.ledger ? Number(s.ledger.ceiling) : 0)).filter((n) => n > 0);
+  const shown = (ctx.summaries || []).filter((s) => s.display && typeof s.display.headed === 'boolean');
+  const headed = shown.length ? !shown.some((s) => s.display.headed === false) : run.headed !== false;
+  if (!used.length) return (headed ? 'yes' : 'no') + ' / parallel ×' + (run.workers_parallel ?? (run.run_plan && run.run_plan.workers_parallel) ?? 2) + ', serial ×1';
+  return (headed ? 'yes' : 'no') + ' / ' + used.map(([st, n]) => st + ' ×' + n).join(' · ') + (ceilings.length ? ' (ceiling ' + Math.max(...ceilings) + ')' : '');
+}
+/** `### Workers` — one row per worker of every command: the tests it ran and how they ended. null when nothing ran. */
+export function workersTable(ctx) {
+  const rows = new Map(); const seen = new Set();
+  for (const e of ctx.execs || []) {
+    if (!e.ran) continue;
+    const c = e.cmd; const w = typeof e.worker === 'number' ? e.worker : null;
+    const key = [c.startedAt, c.stage, c.group, c.attempt, w ?? '?'].join('|');
+    const r = rows.get(key) || { t: c.startedAt, w: w ?? 999, stage: e.stage, command: c.group + (Number(c.attempt) > 1 ? ' (attempt ' + c.attempt + ')' : ''), worker: w === null ? DASH : 'w' + w + ' of ' + (c.workers || 1), tcs: [], passed: 0, failed: 0, other: 0, ms: 0 };
+    if (!r.tcs.includes(e.tc)) r.tcs.push(e.tc);
+    if (!seen.has(e.row)) { seen.add(e.row); if (e.expectedFailure) r.other++; else if (e.status === 'PASS') r.passed++; else if (e.status === 'FAIL') r.failed++; else r.other++; r.ms += e.duration_ms || 0; }
+    rows.set(key, r);
+  }
+  if (!rows.size) return null;
+  const list = [...rows.values()].sort((a, b) => a.t - b.t || a.w - b.w);
+  return ['| Stage | Command | Worker | TCs | Passed | Failed | Other | Duration |', '|---|---|---|---|---|---|---|---|',
+    ...list.map((r) => '| ' + [r.stage, r.command, r.worker, r.tcs.sort(natural).join(', '), r.passed, r.failed, r.other, hhmmss(r.ms)].map(cellOf).join(' | ') + ' |')].join('\n');
+}
 
 export function reportFragments(ctx, merged, { acceptance = null, gates = null, historyHasPartial = null } = {}) {
   const run = ctx.run; const N = ctx.phase;
   const t = merged.totals; const withPartial = historyHasPartial === null ? !!t.partial : historyHasPartial || !!t.partial;
+  const withXfail = !!t.expected_failures;   // the optional Expected-failure column, only when this phase holds one
   const sg = merged.smoke_gate || null;
   const outcome = phaseOutcome({ ...emptyCounts(), ...t }, sg ? sg.verdict : null, run.status);
   // the re-run subset per stage: the TCs whose result of record is a re-run attempt
@@ -801,10 +852,10 @@ export function reportFragments(ctx, merged, { acceptance = null, gates = null, 
     const st = stageOfTc(ctx, r.tc_id); if (!st) continue;
     const c = (rerunRows[st] = rerunRows[st] || emptyCounts()); c.total++; c[BUCKET[r.status]]++;
   }
-  const stagesLines = ['| Stage | Total | Passed | Failed | Incomplete | Skipped | Not run' + (withPartial ? ' | Partial' : '') + ' |', '|' + '---|'.repeat(withPartial ? 8 : 7)];
-  for (const s of STAGE_ORDER) if (merged.stages[s]) stagesLines.push(countRow(STAGE_TITLE[s], merged.stages[s], withPartial));
-  for (const s of STAGE_ORDER) if (rerunRows[s]) stagesLines.push(countRow(STAGE_TITLE[s] + ' (re-run)', rerunRows[s], withPartial));
-  stagesLines.push(countRow('**Total**', { ...emptyCounts(), ...t }, withPartial));
+  const stagesLines = ['| Stage | Total | Passed | Failed | Incomplete | Skipped | Not run' + (withPartial ? ' | Partial' : '') + (withXfail ? ' | Expected failure' : '') + ' |', '|' + '---|'.repeat(7 + (withPartial ? 1 : 0) + (withXfail ? 1 : 0))];
+  for (const s of STAGE_ORDER) if (merged.stages[s]) stagesLines.push(countRow(STAGE_TITLE[s], merged.stages[s], withPartial, withXfail));
+  for (const s of STAGE_ORDER) if (rerunRows[s]) stagesLines.push(countRow(STAGE_TITLE[s] + ' (re-run)', rerunRows[s], withPartial, withXfail));
+  stagesLines.push(countRow('**Total**', { ...emptyCounts(), ...t }, withPartial, withXfail));
   let smokeLine = null;
   if (sg) {
     const pct = sg.fail_pct === null || sg.fail_pct === undefined ? DASH : sg.fail_pct + '%';
@@ -852,10 +903,12 @@ export function reportFragments(ctx, merged, { acceptance = null, gates = null, 
   const dl = deliveryOf(run);
   const deliveryBullet = run.delivery ? (dl.report === 'html' ? 'HTML page + markdown' : 'markdown only') + ' · screenshots ' + ({ all: 'every TC', failed: 'failed TCs only', none: 'none' })[dl.screenshots] + ' (' + (({ asked: 'chosen at intake', flag: 'from the task flags', default: 'default' })[dl.source] || dl.source) + ')' : null;
   const shotsLine = run.screenshots_root && dl.screenshots !== 'none';
+  // the automatic playwright-cli healing of this phase, from the script's book (cli-heal.mjs): healed · failed · skipped
+  const healing = (() => { try { return healLine(ctx.resultsRoot, N); } catch { return null; } })();
   const runBullets = [
     '- **Outcome:** ' + outcome,
     '- **Environment:** ' + cellOf(envName(run.environment)), '- **Build:** ' + cellOf(run.build),
-    '- **Headed / workers:** ' + (run.headed === false ? 'no' : 'yes') + ' / parallel ×' + (run.workers_parallel ?? (run.run_plan && run.run_plan.workers_parallel) ?? 2) + ', serial ×1',
+    '- **Headed / workers:** ' + workersUsed(ctx, run),
     ...(timeoutsBullet ? ['- **Timeouts:** ' + timeoutsBullet] : []),
     '- **Started:** ' + dateTimeOf(run.started_at), '- **Duration:** ' + duration, '- **Run file:** .runs/phase-' + N + '.json',
     ...(run.progress_log ? ['- **Progress log:** ' + path.posix.relative(ctx.rrRel, posix(run.progress_log))] : []),
@@ -863,7 +916,9 @@ export function reportFragments(ctx, merged, { acceptance = null, gates = null, 
     ...(deliveryBullet ? ['- **Delivery:** ' + deliveryBullet] : []),
     '- **Compliance:** ' + compliance, '- **Azure DevOps:** ' + cellOf(run.ado_mode),
     '- **Previous phase:** ' + (run.previous_phase && run.previous_phase.file ? run.previous_phase.file : 'none'),
-    '- **Re-run:** ' + rr, '- **Isolation checks:** ' + iso, '- **Rate limits:** ' + rate, '- **Acceptance:** ' + accText,
+    '- **Re-run:** ' + rr, '- **Isolation checks:** ' + iso, '- **Rate limits:** ' + rate,
+    ...(healing ? ['- **Automation healing:** ' + healing] : []),
+    '- **Acceptance:** ' + accText,
   ];
   const header = [
     '**Latest phase:** ' + N, '**Latest run:** ' + dateTimeOf(run.started_at), '**Status:** ' + outcome, '**Latest results:** ' + latestLine({ ...emptyCounts(), ...t }),
@@ -872,11 +927,13 @@ export function reportFragments(ctx, merged, { acceptance = null, gates = null, 
     ...(run.progress_log ? ['**Progress log:** ' + path.posix.relative(ctx.rrRel, posix(run.progress_log))] : []),
   ];
   const bugs = (run.bugs || []).map((b) => b.id).filter(Boolean);
-  const historyHeader = '| Phase | Date | Outcome | Passed | Failed | Incomplete | Skipped | Not run' + (withPartial ? ' | Partial' : '') + ' | Total | Duration | Bugs |';
-  const historyRow = '| ' + [N, dateOf(run.started_at), outcome, t.passed, t.failed, t.incomplete, t.skipped, t.not_run, ...(withPartial ? [t.partial || 0] : []), t.total, hhmmss(durMs), bugs.length ? bugs.join(', ') : DASH].join(' | ') + ' |';
+  const historyHeader = '| Phase | Date | Outcome | Passed | Failed | Incomplete | Skipped | Not run' + (withPartial ? ' | Partial' : '') + (withXfail ? ' | Expected failure' : '') + ' | Total | Duration | Bugs |';
+  const historyRow = '| ' + [N, dateOf(run.started_at), outcome, t.passed, t.failed, t.incomplete, t.skipped, t.not_run, ...(withPartial ? [t.partial || 0] : []), ...(withXfail ? [t.expected_failures || 0] : []), t.total, hhmmss(durMs), bugs.length ? bugs.join(', ') : DASH].join(' | ') + ' |';
+  // the same row by column NAME — writeReport lays it out in the order the report's run-history header has
+  const historyValues = { Phase: N, Date: dateOf(run.started_at), Outcome: outcome, Passed: t.passed, Failed: t.failed, Incomplete: t.incomplete, Skipped: t.skipped, 'Not run': t.not_run, Partial: t.partial || 0, 'Expected failure': t.expected_failures || 0, Total: t.total, Duration: hhmmss(durMs), Bugs: bugs.length ? bugs.join(', ') : DASH };
   return {
     outcome, counts: { ...emptyCounts(), ...t }, phaseHeading: '## Phase ' + N + ' — ' + dateOf(run.started_at), header, historyHeader, historyRow,
-    runBullets, stagesTable: stagesLines.join('\n'), smokeGateLine: smokeLine, resultsTable: resultLines.join('\n'),
+    runBullets, stagesTable: stagesLines.join('\n'), smokeGateLine: smokeLine, resultsTable: resultLines.join('\n'), historyValues, workersTable: workersTable(ctx),
     ...ledgerSections(ctx),
   };
 }
@@ -960,7 +1017,10 @@ export function dataLedger(ctx) {
   const dir = path.join(ctx.resultsRoot, 'artifacts', 'progress');
   const files = readdirSafe(dir).filter((f) => f.endsWith('.data-ledger.jsonl'));
   const runId = ctx.run.run_id || null;
-  let lines = files.flatMap((f) => jsonl(path.join(dir, f)));
+  let lines = files.flatMap((f) => jsonl(path.join(dir, f))).filter((l) => l && typeof l === 'object');
+  // replayed in the order the lines were WRITTEN (their `at`, file order on a tie) — never in file-name order: a
+  // teardown command's file may sort before the file of the command that created the record
+  lines = lines.map((l, i) => [l, i]).sort((a, b) => (ms(a[0].at) || 0) - (ms(b[0].at) || 0) || a[1] - b[1]).map(([l]) => l);
   if (runId && lines.some((l) => l.run_id === runId)) lines = lines.filter((l) => l.run_id === runId);
   const keyOf = (l) => (l.table || l.resource || '?') + ' ' + (typeof l.key === 'string' ? l.key : JSON.stringify(l.key));
   const groups = new Map();
@@ -1115,7 +1175,7 @@ export function verifyRuntime(ctx, merged, { learning = null, published = false 
       : res('PASS', reqs.length + ' requirement id(s) in the coverage snapshot; every result carries a req_id');
     const bad32 = [];
     for (const r of reqs || []) for (const tc of r.assertedBy || []) if (!merged.results.some((x) => x.tc_id === tc)) bad32.push(r.id + ' → ' + tc + ': no results[] row');
-    for (const r of merged.results) if (['PASS', 'FAIL', 'INCOMPLETE', 'PARTIAL'].includes(r.status) && !(r.variants || []).length) bad32.push(r.tc_id + ': a result without an executed variant');
+    for (const r of merged.results) if (['PASS', 'FAIL', 'INCOMPLETE', 'PARTIAL', 'XFAIL'].includes(r.status) && !(r.variants || []).length) bad32.push(r.tc_id + ': a result without an executed variant');
     checks['32'] = !reqs ? res('unresolved', 'run file has no coverage_snapshot') : bad32.length ? res('FAIL', bad32.length + ' break(s) in requirement → TC → test → result', bad32) : res('PASS', 'requirement → TC → test → result mappable for ' + merged.results.length + ' TC(s)');
     const three = cov && typeof cov.weightedPct === 'number' && reqs && merged.totals && typeof merged.totals.total === 'number';
     checks['33'] = three ? res('PASS', 'requirement outcome coverage (' + reqs.length + ' requirements), TC automation coverage (' + cov.weightedPct + '%) and the execution totals are recorded separately') : res(cov ? 'FAIL' : 'unresolved', 'a coverage figure is missing (requirements / weightedPct / totals)');
@@ -1221,7 +1281,7 @@ export function verifyRuntime(ctx, merged, { learning = null, published = false 
       if (first.channel === 'db' && (first.op === 'insert' || first.op === 'update') && states.includes('committed') && !states.includes('verified') && !states.includes('recovered')) bad.push(first.tc + ': ' + first.op + ' ' + k + ' committed without its read-back');
       if (states.includes('teardown-failed') && !states.includes('teardown-done')) bad.push(first.tc + ': clean-up of ' + k + ' failed');
     }
-    const dataTcs = merged.results.filter((r) => consented.has(r.tc_id) && ['PASS', 'FAIL'].includes(r.status)).map((r) => r.tc_id);
+    const dataTcs = merged.results.filter((r) => consented.has(r.tc_id) && ['PASS', 'FAIL', 'XFAIL'].includes(r.status)).map((r) => r.tc_id);
     // a FAIL outranks a doubt (both are listed); a doubt alone keeps the check unresolved — never PASS
     if (bad.length) checks['53'] = res('FAIL', bad.length + ' data change(s) outside the rules' + (doubt.length ? ', ' + doubt.length + ' in doubt' : ''), [...bad, ...doubt]);
     else if (doubt.length) checks['53'] = res('unresolved', doubt.length + ' write(s) in doubt', doubt);
@@ -1463,12 +1523,13 @@ export function applyJudgements(run, j) {
   for (const [i, e] of (j.events || []).entries()) {
     const tag = 'events[' + i + ']';
     if (!e || !['watchdog', 'timeout'].includes(e.kind) || !str(e.classification)) { errors.push(tag + ': needs kind (watchdog | timeout) and a classification'); continue; }
-    const key = e.kind + '|' + (e.tc || '') + '|' + (e.step || '') + '|' + (e.stage || '') + '|' + (e.group || '');
+    const key = [e.kind, e.tc, e.step, e.stage, e.group, e.attempt, e.elapsed_ms].map((v) => v ?? '').join('|');
     if (seenEv.has(key)) { errors.push(tag + ': a second entry for the same event'); continue; }
     seenEv.add(key);
     const list = e.kind === 'watchdog' ? (out.watchdog_events || []) : ((out.timeouts && out.timeouts.events) || []);
-    const hits = list.filter((x) => (!e.tc || x.tc === e.tc) && (!e.step || x.step === e.step) && (!e.stage || x.stage === e.stage) && (!e.group || x.group === e.group));
-    if (hits.length !== 1) { errors.push(tag + ': ' + hits.length + ' ' + e.kind + ' events match — name tc / step / stage / group so exactly one does'); continue; }
+    // `attempt` (the command's attempt) — or `elapsed_ms` for an event recorded without one — tells two stops of one test at one step apart
+    const hits = list.filter((x) => (!e.tc || x.tc === e.tc) && (!e.step || x.step === e.step) && (!e.stage || x.stage === e.stage) && (!e.group || x.group === e.group) && (e.attempt === undefined || x.attempt === e.attempt) && (e.elapsed_ms === undefined || x.elapsed_ms === e.elapsed_ms));
+    if (hits.length !== 1) { errors.push(tag + ': ' + hits.length + ' ' + e.kind + ' events match — name tc / step / stage / group / attempt (or elapsed_ms) so exactly one does'); continue; }
     hits[0].classification = e.classification;
     changed.events++;
   }
@@ -1482,7 +1543,7 @@ export function applyJudgements(run, j) {
     out[k] = j[k];
     changed.replaced.push(k);
   };
-  arr('heal_log', (x) => (!x || typeof x !== 'object' ? 'an object with ' + HEAL_KEYS.join(', ') : !rows.has(x.tc_id) ? 'tc_id ' + x.tc_id + ' has no results[] row' : HEAL_KEYS.filter((h) => x[h] === undefined).length ? 'missing ' + HEAL_KEYS.filter((h) => x[h] === undefined).join(', ') : null));
+  arr('heal_log', (x) => (!x || typeof x !== 'object' ? 'an object with ' + HEAL_KEYS.join(', ') : !rows.has(x.tc_id) ? 'tc_id ' + x.tc_id + ' has no results[] row' : HEAL_KEYS.filter((h) => x[h] === undefined).length ? 'missing ' + HEAL_KEYS.filter((h) => x[h] === undefined).join(', ') : x.investigation !== undefined && x.investigation !== 'playwright-cli' ? 'investigation: the only value is "playwright-cli" (the optional investigation of a TC that failed twice)' : null));
   arr('deviations', (x) => (str(x) ? null : 'a non-empty string'));
   arr('skips', (x) => (!x || !rows.has(x.tc_id) ? 'tc_id must name a results[] row' : !str(x.reason) ? 'needs a reason' : null));
   arr('unverified_assumptions', (x) => (!x || !rows.has(x.tc_id) ? 'tc_id must name a results[] row' : !str(x.interpretation) ? 'needs the interpretation encoded' : null));
@@ -1506,7 +1567,7 @@ export function applyJudgements(run, j) {
    run file: every table the scripts compute, and the model-owned sub-sections rendered from the run-file fields the model
    filled (`judge`) — an absent field keeps an existing sub-section as written. Unknown `### Run` bullets (Run command,
    Reviewer comment) are kept. Earlier phases are never touched. */
-const PHASE_ORDER = ['Run', 'Stages', 'Run plan', 'Coverage', 'Results', 'Unverified assumptions', 'Bugs', 'Heal log', 'Skips and residual failures', 'Open questions', 'Test-data readiness', 'Retained test records', 'In-doubt test records', 'Deviations'];
+const PHASE_ORDER = ['Run', 'Stages', 'Workers', 'Run plan', 'Coverage', 'Results', 'Unverified assumptions', 'Bugs', 'Heal log', 'Skips and residual failures', 'Open questions', 'Test-data readiness', 'Retained test records', 'In-doubt test records', 'Deviations'];
 const table = (head, rowsOf) => ['| ' + head.join(' | ') + ' |', '|' + '---|'.repeat(head.length), ...rowsOf.map((r) => '| ' + r.map(cellOf).join(' | ') + ' |')].join('\n');
 const fieldOf = (line) => { const m = String(line).match(/^-\s+\*\*([^*]+?):\*\*/); return m ? m[1].trim() : null; };
 
@@ -1526,6 +1587,7 @@ export function phaseSections(ctx, merged, fragments, run, oldSections = new Map
   const S = new Map();
   S.set('Run', mergeRunBullets(fragments.runBullets, oldSections.get('Run') || []).join('\n'));
   S.set('Stages', fragments.stagesTable + (fragments.smokeGateLine ? '\n\n' + fragments.smokeGateLine : ''));
+  if (fragments.workersTable) S.set('Workers', fragments.workersTable);
   const plan = planAt(run.run_plan, run.run_plan_adjustments);
   if ((plan.groups || []).length) {
     const decisions = (oldSections.get('Run plan') || []).filter((l) => /^\*\*Decisions:\*\*/.test(l));
@@ -1537,7 +1599,7 @@ export function phaseSections(ctx, merged, fragments, run, oldSections = new Map
   const model = (name, field, render) => { if (run[field] !== undefined && run[field] !== null) S.set(name, render(run[field])); else if (oldSections.has(name)) S.set(name, oldSections.get(name).join('\n')); };
   model('Unverified assumptions', 'unverified_assumptions', (xs) => (xs.length ? table(['TC-ID', 'Ambiguity', 'Interpretation encoded', 'Evidence', 'Result'], xs.map((x) => [x.tc_id, x.wording ?? x.ambiguity, x.interpretation, x.evidence, x.result ?? ((merged.results.find((r) => r.tc_id === x.tc_id) || {}).status)])) : 'none'));
   model('Bugs', 'bugs', (xs) => (xs.length ? table(['Bug', 'TC-ID', 'Severity', 'Status'], xs.map((b) => [b.id, b.tc_id, b.severity, b.status])) : 'none'));
-  model('Heal log', 'heal_log', (xs) => (xs.length ? table(['TC-ID', 'Affected test / files changed', 'Defect category', 'Previous value', 'Updated value', 'Reason the new value is correct', 'Approved-requirement reference', 'Verification performed', 'Rerun result'], xs.map((h) => HEAL_KEYS.map((k) => h[k]))) : 'First run fully green'));
+  model('Heal log', 'heal_log', (xs) => (xs.length ? table(['TC-ID', 'Affected test / files changed', 'Defect category', 'Previous value', 'Updated value', 'Reason the new value is correct', 'Approved-requirement reference', 'Verification performed', 'Rerun result'], xs.map((h) => HEAL_KEYS.map((k) => (k === 'verification' && h.investigation ? String(h[k]) + ' · root cause found with ' + h.investigation : h[k])))) : 'First run fully green'));
   model('Skips and residual failures', 'skips', (xs) => (xs.length ? table(['TC-ID', 'Status', 'Reason'], xs.map((x) => [x.tc_id, x.status, x.reason])) : 'none'));
   const qs = run.open_questions && Array.isArray(run.open_questions.questions) ? run.open_questions.questions : null;
   if (qs) S.set('Open questions', qs.length ? table(['#', 'Source', 'Ambiguity', 'TCs', 'Decision', 'By'], qs.map((q) => [q.id ?? q['#'], q.source, q.ambiguity, Array.isArray(q.tcs) ? q.tcs.join(', ') : q.tcs, q.decision ?? q.answer, q.by])) : 'none');
@@ -1562,6 +1624,61 @@ function splitPhase(lines) {
   }
   for (const [k, v] of out) { while (v.length && !v[v.length - 1].trim()) v.pop(); while (v.length && !v[0].trim()) v.shift(); out.set(k, v); }
   return { sections: out, order };
+}
+
+/**
+ * The aggregated view of the story: per TC the row of the LATEST phase that lists it, read from the report's own
+ * `### Results` tables (so the renderer, which recomputes it the same way, always agrees), with the stage and the worker of
+ * that phase's attempt of record from its run file (this phase: the merge; earlier phases: the run files beside it).
+ * → { rows: [{ tc, status, cell, phase, stage, worker }], counts, phases }
+ */
+export function overallOf(bodyLines, ctx, merged) {
+  const last = new Map(); const phases = new Set();
+  let n = null; let sub = null; let ci = null;
+  for (const l of bodyLines) {
+    const h2 = l.match(/^##\s+(.*)$/);
+    if (h2 && !/^###/.test(l)) { const m = h2[1].match(/^Phase\s+(\d+)\b/i); n = m ? Number(m[1]) : null; sub = null; ci = null; continue; }
+    const h3 = l.match(/^###\s+(.+?)\s*$/);
+    if (h3) { sub = h3[1]; ci = null; continue; }
+    if (n === null || !/^results$/i.test(sub || '') || !/^\s*\|/.test(l)) continue;
+    const cells = l.trim().split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim());
+    if (!ci) { ci = { tc: cells.findIndex((c) => /^tc-?id$/i.test(c)), status: cells.findIndex((c) => /^status$/i.test(c)) }; continue; }
+    if (cells.every((c) => /^:?-+:?$/.test(c)) || ci.tc < 0 || ci.status < 0) continue;
+    const tc = cells[ci.tc]; const cell = cells[ci.status] || '';
+    if (!tc) continue;
+    phases.add(n);
+    last.set(tc, { tc, status: ((cell.match(/^[A-Za-z_]+/) || [''])[0]).toUpperCase(), cell, phase: n });
+  }
+  // stage and worker of the attempt of record, per phase
+  const dir = ctx && ctx.runFile ? path.dirname(ctx.runFile) : null;
+  const byPhase = new Map();
+  const rowsOfPhase = (p) => {
+    if (byPhase.has(p)) return byPhase.get(p);
+    let rows = [];
+    if (ctx && p === ctx.phase) rows = merged.results || [];
+    else if (dir) { const { data } = readJson(path.join(dir, 'phase-' + p + '.json')); rows = (data && Array.isArray(data.results)) ? data.results : []; }
+    const map = new Map(rows.map((r) => [r.tc_id, r]));
+    byPhase.set(p, map);
+    return map;
+  };
+  const counts = emptyCounts();
+  const rows = [...last.values()].sort((a, b) => natural(a.tc, b.tc)).map((x) => {
+    counts.total++; if (BUCKET[x.status]) counts[BUCKET[x.status]]++;
+    const r = rowsOfPhase(x.phase).get(x.tc);
+    const atts = r ? (r.variants || []).flatMap((v) => v.attempts || []) : [];
+    const a = atts.length ? atts[atts.length - 1] : null;
+    return { ...x, stage: a && a.stage ? a.stage : null, worker: a && typeof a.worker === 'number' ? 'w' + a.worker : null };
+  });
+  return { rows, counts, phases: [...phases].sort((a, b) => a - b) };
+}
+function upsertOverall(body, o) {
+  const at = body.findIndex((l) => /^## Overall\s*$/.test(l));
+  if (at >= 0) { let end = body.findIndex((l, i) => i > at && /^##\s/.test(l) && !/^###/.test(l)); if (end < 0) end = body.length; body.splice(at, end - at); }
+  if (!o.rows.length) return;
+  const hist = body.findIndex((l) => /^## Run history\s*$/.test(l));
+  const section = ['## Overall', '', '**Overall results:** ' + latestLine(o.counts) + ' — the latest status of every TC across ' + plural(o.phases.length, 'phase'), '',
+    '| TC-ID | Status | Phase | Stage | Worker |', '|---|---|---|---|---|', ...o.rows.map((r) => '| ' + [r.tc, r.cell || r.status, r.phase, r.stage, r.worker].map(cellOf).join(' | ') + ' |'), ''];
+  body.splice(hist < 0 ? 0 : hist, 0, ...section);
 }
 
 /** Write the phase into the draft report. → { ok, written, sections[], error } — nothing written on any error. */
@@ -1598,15 +1715,20 @@ export function writeReport({ ctx, merged, fragments, run, reportPath }) {
   let tStart = body.findIndex((l, i) => i > hStart && /^\|/.test(l));
   if (tStart < 0) { body.splice(hStart + 1, 0, '', fragments.historyHeader, '|' + '---|'.repeat(fragments.historyHeader.split('|').length - 2)); tStart = hStart + 2; }
   let tEnd = tStart; while (tEnd + 1 < body.length && /^\|/.test(body[tEnd + 1])) tEnd++;
-  const wantsPartial = /\|\s*Partial\s*\|/.test(fragments.historyHeader);
-  if (wantsPartial && !/\|\s*Partial\s*\|/.test(body[tStart])) {
+  // an optional column this phase needs and the table lacks is added by name (Partial before Expected failure before Total)
+  for (const name of ['Partial', 'Expected failure']) {
+    if (!new RegExp('\\|\\s*' + name + '\\s*\\|').test(fragments.historyHeader) || new RegExp('\\|\\s*' + name + '\\s*\\|').test(body[tStart])) continue;
     const cols = body[tStart].split('|').map((c) => c.trim());
-    const at = cols.indexOf('Total');
+    const at = name === 'Partial' && cols.indexOf('Expected failure') >= 0 ? cols.indexOf('Expected failure') : cols.indexOf('Total');
     if (at < 0) return { ok: false, error: 'the run-history header has no Total column' };
-    for (let i = tStart; i <= tEnd; i++) { const cells = body[i].split('|'); cells.splice(at, 0, i === tStart ? ' Partial ' : i === tStart + 1 ? '---' : ' 0 '); body[i] = cells.join('|'); }
+    for (let i = tStart; i <= tEnd; i++) { const cells = body[i].split('|'); cells.splice(at, 0, i === tStart ? ' ' + name + ' ' : i === tStart + 1 ? '---' : ' 0 '); body[i] = cells.join('|'); }
   }
+  // the phase's row in the order of the table's OWN header (a column the table has and this phase does not count reads 0)
+  const hCols = body[tStart].split('|').slice(1, -1).map((c) => c.trim());
+  const hv = fragments.historyValues || null;
+  const historyRow = hv && hCols.every((c) => c in hv) ? '| ' + hCols.map((c) => hv[c]).join(' | ') + ' |' : fragments.historyRow;
   const rowAt = body.findIndex((l, i) => i > tStart + 1 && i <= tEnd && new RegExp('^\\|\\s*' + N + '\\s*\\|').test(l));
-  if (rowAt >= 0) body[rowAt] = fragments.historyRow; else { body.splice(tEnd + 1, 0, fragments.historyRow); }
+  if (rowAt >= 0) body[rowAt] = historyRow; else { body.splice(tEnd + 1, 0, historyRow); }
   // the phase section
   const start = body.findIndex((l) => new RegExp('^## Phase ' + N + '\\b').test(l));
   let end = start < 0 ? -1 : body.findIndex((l, i) => i > start && /^##\s/.test(l));
@@ -1618,6 +1740,9 @@ export function writeReport({ ctx, merged, fragments, run, reportPath }) {
   for (const n of names) section.push('### ' + n, ...(S.has(n) ? [S.get(n)] : old.sections.get(n)), '');
   if (start >= 0) body.splice(start, end - start, ...section);
   else { while (body.length && !body[body.length - 1].trim()) body.pop(); body.push('', ...section); }
+  // `## Overall` — the latest status of every TC across ALL phases, rebuilt from the report's own Results tables
+  { const flat = body.join('\n').split('\n'); body.length = 0; body.push(...flat); }   // a sub-section was pushed as one multi-line entry
+  upsertOverall(body, overallOf(body, ctx, merged));
   const out = [...head, ...body].join('\n').replace(/\n{3,}/g, '\n\n').replace(/\n*$/, '\n');
   if (SECRET_RE.test(out.split('\n').filter((l) => !/^\*\*Source/.test(l)).join('\n'))) return { ok: false, error: 'the generated report holds a credential-shaped value — nothing written (check the run file\'s free-text fields)' };
   writeBytesAtomic(reportPath, Buffer.from(out, 'utf8'));
@@ -1766,6 +1891,67 @@ export async function finalize(o) {
   } finally { lock.release(); }
 }
 
+/* ---------------- archive — a story's whole run state moved aside, so the next run starts clean ----------------
+   The run files, every artifact (drafts, checks, progress, stages, diagnostics, test output), the coverage files, the
+   published report / bug report / page / reviewer comments, and the story's screenshots and logs are MOVED into ONE dated
+   folder outside the story folder: {automation root}/reports-archive/{story leaf}/{stamp}[-label]/ (reports/ ·
+   screenshots/ · automation-logs/). Nothing is deleted or rewritten; `automation-inventory.md` and every other file stay.
+   After it, phase numbering, the drafts and the screenshot attempt numbers start again at 1. Dry run unless --write; refused
+   while a stage of this story is running (a progress file changed in the last 2 minutes — --force overrides) or a
+   finalize holds its lock. */
+export function archiveStory({ resultsRoot, automationRoot = null, label = null, write = false, force = false, now = new Date() }) {
+  const rr = path.resolve(resultsRoot);
+  if (!isDir(rr)) return { outcome: 'BLOCKED', reason: 'results root not found: ' + posix(rr) };
+  const p = posix(rr); const i = p.toLowerCase().lastIndexOf('/reports/');
+  const ar = automationRoot ? path.resolve(automationRoot) : i > 0 ? rr.slice(0, i) : null;
+  if (!ar) return { outcome: 'BLOCKED', reason: 'cannot derive the automation root from ' + p + ' (no reports/ segment) — pass --automation-root' };
+  const leaf = posix(path.relative(path.join(ar, 'reports'), rr));
+  if (!leaf || leaf.startsWith('..') || isAbs(leaf)) return { outcome: 'BLOCKED', reason: 'the results root is not under ' + posix(path.join(ar, 'reports')) + '/' };
+  // the screenshots / logs roots the runs used (the newest run file names them), else the standard ones
+  const runs = readdirSafe(path.join(rr, '.runs')).map((f) => [f, Number((f.match(/^phase-(\d+)\.json$/) || [])[1] || 0)]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const latest = runs.length ? readJson(path.join(rr, '.runs', runs[0][0])).data : null;
+  const rootOf = (v, dflt) => { const c = v ? canonicalPath(String(v), ar) : null; return c && !isAbs(c) && !c.startsWith('..') ? c : dflt; };
+  const shots = rootOf(latest && latest.screenshots_root, 'screenshots/' + leaf);
+  const logs = rootOf(latest && latest.logs_root, 'automation-logs/' + leaf);
+  const moves = [];
+  for (const e of readdirSafe(rr)) {
+    if (e === '.runs' || e === 'artifacts' || e === 'coverage' || /^(TEST-RUN-REPORT|BUG-REPORT|REVIEW-COMMENTS)-.+\.(md|html)$/i.test(e)) moves.push({ from: path.join(rr, e), rel: 'reports/' + e });
+  }
+  if (isDir(path.join(ar, shots))) moves.push({ from: path.join(ar, shots), rel: 'screenshots' });
+  if (isDir(path.join(ar, logs))) moves.push({ from: path.join(ar, logs), rel: 'automation-logs' });
+  const kept = readdirSafe(rr).filter((e) => !moves.some((m) => m.from === path.join(rr, e)));
+  if (!moves.length) return { outcome: 'REFUSED', reason: 'nothing to archive — this story has no run state, report, screenshots or logs', kept };
+  // never under a running stage or a finalizer
+  const prog = path.join(rr, 'artifacts', 'progress');
+  const fresh = readdirSafe(prog).map((f) => { try { return [f, now.getTime() - fs.statSync(path.join(prog, f)).mtimeMs]; } catch { return [f, Infinity]; } }).filter(([, age]) => age < 120000);
+  if (fresh.length && !force) return { outcome: 'REFUSED', reason: 'a stage of this story looks live (' + fresh[0][0] + ' changed ' + Math.round(fresh[0][1] / 1000) + ' s ago) — wait for it to end, or pass --force' };
+  const locks = readdirSafe(path.join(rr, 'artifacts', 'checks')).filter((f) => /^finalize-phase-\d+\.lock$/.test(f));
+  if (locks.length && !force) return { outcome: 'REFUSED', reason: 'a finalize lock exists (' + locks[0] + ') — let it finish, or pass --force when its owner is gone' };
+  const two = (x) => String(x).padStart(2, '0');
+  const stamp = now.getFullYear() + two(now.getMonth() + 1) + two(now.getDate()) + '-' + two(now.getHours()) + two(now.getMinutes()) + two(now.getSeconds());
+  const tag = label ? '-' + String(label).replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) : '';
+  const dest = path.join(ar, 'reports-archive', leaf, stamp + tag);
+  const plan = moves.map((m) => ({ from: posix(path.relative(ar, m.from)), to: posix(path.relative(ar, path.join(dest, m.rel))) }));
+  const next = 'the story starts again at phase 1: drafts, attempt numbers and the report are new; the old ones stay in ' + posix(path.relative(ar, dest)) + '/';
+  if (!write) return { outcome: 'PLAN', archive: posix(path.relative(ar, dest)), moves: plan, kept, phases: runs.map(([, n]) => n).sort((a, b) => a - b), next: 'dry run — pass --write to move them; then ' + next };
+  if (fs.existsSync(dest)) return { outcome: 'REFUSED', reason: 'the archive folder ' + posix(path.relative(ar, dest)) + ' already exists — pass another --label' };
+  const done = [];
+  try {
+    for (const m of moves) {
+      const to = path.join(dest, m.rel);
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      try { fs.renameSync(m.from, to); } catch { fs.cpSync(m.from, to, { recursive: true, errorOnExist: true }); fs.rmSync(m.from, { recursive: true, force: true }); }
+      done.push({ from: m.from, to });
+    }
+  } catch (e) {
+    // put back what was moved: an archive is whole or it did not happen
+    for (const d of done.reverse()) { try { fs.renameSync(d.to, d.from); } catch { /* reported below */ } }
+    return { outcome: 'BLOCKED', reason: 'the move failed (' + (e && e.message) + ') — what had been moved was put back; close any program holding these files and try again', moves: plan };
+  }
+  fs.writeFileSync(path.join(dest, 'ARCHIVE.json'), JSON.stringify({ schema: 'skill5-archive/1', at: now.toISOString(), label: label || null, story: leaf, phases: runs.map(([, n]) => n).sort((a, b) => a - b), moves: plan }, null, 2) + '\n');
+  return { outcome: 'ARCHIVED', archive: posix(path.relative(ar, dest)), moves: plan, kept, phases: runs.map(([, n]) => n).sort((a, b) => a - b), next };
+}
+
 /* ---------------- CLI ---------------- */
 
 const HELP = {
@@ -1773,6 +1959,7 @@ const HELP = {
   usage: [
     'node run-data.mjs merge|report|readiness|handoff|verify|acceptance --run-file <.runs/phase-N.json | artifacts/drafts/phase-N/.runs/phase-N.json> [--results-root <dir>] [--automation-root <dir>] [--write] [--snapshot <id>] [--learning <file>] [--report <md>] [--published] [--pretty] [--strict]',
     'node run-data.mjs draft-init --results-root <dir> --phase <N> [--feature <f>] [--force] [--pretty]',
+    'node run-data.mjs archive --results-root <dir> [--automation-root <dir>] [--label <name>] [--write] [--force] [--pretty]',
     'node run-data.mjs publish --results-root <dir> --phase <N> [--feature <f>] [--force] [--pretty] [--strict]',
     'node run-data.mjs judge --run-file <draft run file> --judgements <json> [--write] [--pretty]',
     'node run-data.mjs report --run-file <draft run file> --write [--report <draft TEST-RUN-REPORT md>] [--pretty]',
@@ -1793,12 +1980,17 @@ const STRICT = {
   merge: { OK: 0, BLOCKED: 2 }, report: { OK: 0, BLOCKED: 2 }, readiness: { OK: 0, BLOCKED: 2 }, handoff: { OK: 0, BLOCKED: 2 }, judge: { OK: 0, REJECTED: 1, BLOCKED: 2 },
   verify: { PASS: 0, FAIL: 1, BLOCKED: 2, NOT_RUN: 3 }, acceptance: { ACCEPTED: 0, 'NOT ACCEPTED': 1, BLOCKED: 2 },
   'draft-init': { CREATED: 0, REFUSED: 1 }, publish: { PUBLISHED: 0, REFUSED: 1, FAILED: 2, NOT_RUN: 3 },
+  archive: { PLAN: 0, ARCHIVED: 0, REFUSED: 1, BLOCKED: 2 },
 };
 
 export function runData(args) {
   const sub = args._[0];
   const head = { tool: 'run-data', schema: SCHEMA, subcommand: sub || null };
   if (!sub || !STRICT[sub]) return { ...head, outcome: 'BLOCKED', reason: 'subcommand must be one of ' + Object.keys(STRICT).join(' | ') };
+  if (sub === 'archive') {
+    if (typeof args['results-root'] !== 'string') return { ...head, outcome: 'BLOCKED', reason: '--results-root is required' };
+    return { ...head, ...archiveStory({ resultsRoot: args['results-root'], automationRoot: typeof args['automation-root'] === 'string' ? args['automation-root'] : null, label: typeof args.label === 'string' ? args.label : null, write: !!args.write, force: !!args.force }) };
+  }
   if (sub === 'draft-init' || sub === 'publish') {
     if (typeof args['results-root'] !== 'string' || !(Number(args.phase) > 0)) return { ...head, outcome: sub === 'publish' ? 'NOT_RUN' : 'REFUSED', reason: '--results-root and --phase are required' };
     const rr = path.resolve(args['results-root']);
@@ -1809,7 +2001,7 @@ export function runData(args) {
   }
   const loc = locate({ runFile: typeof args['run-file'] === 'string' ? args['run-file'] : null, resultsRoot: typeof args['results-root'] === 'string' ? args['results-root'] : null, automationRoot: typeof args['automation-root'] === 'string' ? args['automation-root'] : null });
   if (!loc.run) return { ...head, outcome: sub === 'verify' ? 'NOT_RUN' : 'BLOCKED', reason: loc.errors[0], errors: loc.errors };
-  const ctx = { ...loc, summaries: loadSummaries(loc.resultsRoot) };
+  const ctx = { ...loc, summaries: loadSummaries(loc.resultsRoot, loc.phase) };
   ctx.cmds = phaseCommands(ctx);
   ctx.execs = buildExecutions(ctx);
   const m = mergePhase(ctx);

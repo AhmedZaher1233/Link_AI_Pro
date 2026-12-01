@@ -132,7 +132,7 @@ node .Codex/skills/link-qc-1-generate-update-testing-structure/scripts/selftest.
   Change a name there first, then everywhere it is echoed in prose.
 - **Skill versions** (`skillVersion` / `compareSemver` / `versionStatus` in `lib.mjs`): the ONE source of a
   skill's version is its SKILL.md front-matter `metadata:` → `version: "x.y.z"` (Agent Skills form; only skill 5
-  declares one so far). `sync-qa-skills.mjs` reports `versions[]` (installed vs source, `versionStatus` current ·
+  declares one so far — 3.4.0; 5c lite carries its own, 1.7.0). `sync-qa-skills.mjs` reports `versions[]` (installed vs source, `versionStatus` current ·
   update-available · ahead-of-source · not-installed · pre-versioning · unversioned; `--apply` adds
   `installedAfter` / `statusAfter`, a self re-run `installedBefore`); `scanSuite().versions` feeds the
   `QA Skills` row and a version behind the source makes `Skills current` WARN. Bump rule: **MAJOR** — a
@@ -237,6 +237,8 @@ node .Codex/skills/link-qc-5-test-run-automation/scripts/scratch.mjs run --root 
 node .Codex/skills/link-qc-5-test-run-automation/scripts/scratch.mjs clean --root <automation root> [--pretty]
 node .Codex/skills/link-qc-5-test-run-automation/scripts/selftest-scratch.mjs --pretty
 node .Codex/skills/link-qc-5-test-run-automation/scripts/selftest-references.mjs --pretty
+node .Codex/skills/link-qc-5-test-run-automation/scripts/cli-heal.mjs start|record|status --results-root <story folder> [--cwd <automation root> --tc <TC-ID>] [--result fixed --root-cause "<text>" --files <a,b> | --result skipped --reason <code> [--note <text>]] [--pretty]
+node .Codex/skills/link-qc-5-test-run-automation/scripts/selftest-cli-heal.mjs --pretty
 ```
 
 - `scan-lib.mjs` is the text engine (comment/string stripper that preserves line numbers, brace
@@ -765,6 +767,38 @@ content back into a SKILL.md.
   on the final code, both of which must PASS for the delivered scope. The scanner gate is not the
   compliance gate — open `review[]` / `notRun[]` items must be closed by semantic review or the
   checkpoint is BLOCKED.
+- **Workers start at 4 and a capacity reading never stops a run** (user decision, 2026-11-16 — replaces "start at 2", the
+  one-worker floor of 2026-10-28 and `insufficient capacity → BLOCKED`): `capacity.mjs START_WORKERS = 4` (`AUTO_FALLBACK`
+  = 4; skill 1 mirrors both — its selftest case 15 reads the literals); the Auto ceiling is never below it unless a
+  configured limit is; the first 4 workers on the machine are never refused, lowered or paused by a memory / CPU /
+  pressure reading (`admissionCheck` `floorMb`, `admissibleWorkers` `floorWorkers`; the pressure sampler judges the host
+  only above 4 running workers and never pauses tests); the ramp starts at min(4, ceiling) and reads the host only to go
+  above. Still true: serial without the readiness proof, −1 on interference / throttling / crash, a slot held by ANOTHER
+  live run and the lease make a command wait. 5c: `lite stage` has no memory pre-check or serial retry any more.
+- **The run report is aggregated by script** (user decision, 2026-11-16): `run-data.mjs report --write` writes `## Overall`
+  (latest status of every TC across all phases · phase · stage · worker — the renderer recomputes it and a disagreement is
+  a MISMATCH), the `Headed / workers` bullet from what RAN, and `### Workers`; an expected failure is `XFAIL`
+  (`expected_failures`, optional column — never passed). Summaries are read ONE PHASE at a time (`loadSummaries(root,
+  phase)`, `cumulativeOf(dir, phase)`); a watchdog stop carries its command `attempt`; the data ledger is replayed by `at`.
+  Skills 9 and 13 update the Overall row of a TC they change. `run-data.mjs archive` / `lite archive` / `init-run --fresh`
+  is the ONE supported way to restart a story at phase 1 (one dated `reports-archive/` folder, only on the user's request).
+- **The playwright-cli healing is automatic and script-triggered** (user decisions, 2026-11-16 / 2026-11-17 — replaces the
+  optional offer): `cli-heal.mjs` (skill 5 `scripts/`, 5c `engine/scripts/` — byte-identical) names a TC in a stage payload's
+  `cli_heal` when it FAILED in two CONSECUTIVE commands of the active story run — every phase in the story's progress folder,
+  one failure per stage call (the alone re-check and burn-in repeats belong to their call, so the normal fix has failed
+  once); a PASS ends the count; a failure under another TC definition (`tc_def`, tc-hash), a superseded attempt, an archived
+  run and a non-verdict never count; only when playwright-cli is already installed; ONE cycle per TC per story run
+  (`artifacts/progress/cli-heal.json`, `skill5-cli-heal/2`). The model then heals AT ONCE — after that stage call, before the
+  next stage, no question: `start` (refused while a stage runs or another heal holds `test-results/qa-cli-heal.lock`) →
+  classify from the evidence (only an automation defect; anything else is recorded skipped and the failure stands) → one
+  Chrome look under a capacity session hold, sign-in by secret name only → the smallest test-code fix (files outside the
+  automation root refused) → `record` → Checkpoint A refresh + `impact.mjs select` + the impacted re-run of EVERY stale TC,
+  inside the existing ≤ 2 heal iterations. The book — never the model — decides `Automation healed` / `Healing failed` from
+  the TC's next verdict; `run-data.mjs report` writes the phase's `Automation healing` bullet (healed · failed · skipped —
+  diagnostics, never a status). No tool / no sign-in / no slot → skipped on record, retried on a later failing command;
+  never an install, a question, a wait or a block. On-demand procedure: skill 5 `references/cli-investigation.md`, 5c
+  `references/cli-heal.md` + `lite heal`. 5c pre-approves `Bash(playwright-cli *)` / `Bash(npx --no-install playwright-cli *)`
+  (skill 5 already has `Bash`). `selftest-cli-heal.mjs` (12 cases) exits non-zero on mismatch.
 - **Skill 5 runs from ONE shared `playwright.config.ts`** (Chrome, headed, 2 workers,
   `fullyParallel`), never a per-story file; a second config is merged only when its behaviour is
   reproducible and every reference is rewritten, deleted only when `config-inventory.mjs` lists it

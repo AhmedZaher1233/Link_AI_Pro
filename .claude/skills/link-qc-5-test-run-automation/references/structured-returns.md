@@ -209,7 +209,7 @@ lives). A line that does not hold → `## BLOCKED` for the affected scope.
 - [ ] `@smoke` tags only from the TC document's `Smoke:` field
 
 **Evidence and report**
-- [ ] The delivery question asked at the start (or answered by `--report` / `--screenshots`; pipeline: html + all)
+- [ ] The delivery question asked at the start (or answered by `--report` / `--screenshots`; pipeline: html + failed)
       and recorded in `{run_file}.delivery` (`intake.md` item 4)
 - [ ] Every image the screenshot choice owes — `all`: every attempt's assertion-point image and every failed
       attempt's failure image; `failed`: the failed attempts' images; `none`: none — at the

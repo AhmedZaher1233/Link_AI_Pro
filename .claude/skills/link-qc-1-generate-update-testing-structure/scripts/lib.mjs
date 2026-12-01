@@ -730,7 +730,10 @@ export const CAPACITY_DIR_VAR = 'QA_CAPACITY_DIR';
 export const CAPACITY_MAX_WORKERS_VAR = 'QA_MAX_WORKERS';
 export const CAPACITY_LEDGER_VAR = 'QA_LEDGER';
 export const CAPACITY_AUTO_MAX = 8;
-export const CAPACITY_FALLBACK_CEILING = 2;
+// skill 5's start floor (capacity.mjs START_WORKERS, user decision 2026-11-16): the Auto ceiling is never below it and the
+// fallback for unusable host readings equals it
+export const CAPACITY_START_WORKERS = 4;
+export const CAPACITY_FALLBACK_CEILING = 4;
 export const CAPACITY_DEFAULT_CEILING = CAPACITY_FALLBACK_CEILING;
 // per headed worker, the ×1.5 bootstrap safety applied (skill 5 capacity.mjs BOOTSTRAP_DEMAND.headed)
 export const CAPACITY_WORKER_DEMAND = Object.freeze({ memMb: 1536, cpu: 1.5 });
@@ -745,7 +748,7 @@ export function capacityAutoCeiling({ totalMemMb, cpus, ci = false, upper = CAPA
   const reserve = ci ? { memMb: Math.max(1024, Math.round(totalMemMb * 0.1)), cores: 1 } : { memMb: Math.max(2048, Math.round(totalMemMb * 0.25)), cores: 2 };
   const byMem = Math.floor((totalMemMb - reserve.memMb) / CAPACITY_WORKER_DEMAND.memMb);
   const byCpu = Math.floor((cpus - reserve.cores) / CAPACITY_WORKER_DEMAND.cpu);
-  return { value: Math.max(1, Math.min(upper, byMem, byCpu)), byMem, byCpu, reason: null };
+  return { value: Math.max(Math.min(CAPACITY_START_WORKERS, upper), Math.min(upper, byMem, byCpu)), byMem, byCpu, reason: null };
 }
 
 const posIntOf = (v) => { const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v; return Number.isInteger(n) && n > 0 ? n : null; };

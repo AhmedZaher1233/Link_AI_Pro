@@ -289,6 +289,23 @@ offline, at phone width and in light and dark mode:
 Sorting and filtering change the display order only — never the markdown, the page file or its
 self-hash.
 
+## 7d. The upload button — a link to the Link QC Workbench app, display only
+
+The Test cases section opens with one button, "Upload to Azure DevOps" (`#azure-upload-open`, chrome string
+`b_upload`). It carries the source file NAME only (`data-tc="TEST-CASES-{feature}.md"`); on a click the browser
+builds `linkqc-upload://open?page={this page's address}&tc={that name}` and opens it. That link type belongs to
+`LinkQC-Upload.exe` — the Link QC Workbench, a separate app outside this skill suite —, which registers it for the
+current user the first time it runs and then opens with the TEST-CASES file beside this page already filled in.
+Rules:
+
+- The page uploads nothing and reads nothing: the uploader reads the markdown itself. It does not check the
+  `Status` line (it only warns when the document is not `APPROVED`), so the button is shown on every page.
+- Nothing machine-specific is rendered — no folder, no absolute path — so the page stays byte-identical for the
+  same inputs. The page's own address is read in the browser at click time.
+- The button is the one inline handler of the body partial; it adds no script block, no request and no state.
+  On a machine where the uploader never ran nothing opens, and the hint beside the button (`b_upload_hint`)
+  says so. Self-test case 33 holds this contract.
+
 ## 8. Templates — the body partial and the report shell
 
 Two passes. `assets/tc-review.template.html` is the **body partial**, holding this page's sections

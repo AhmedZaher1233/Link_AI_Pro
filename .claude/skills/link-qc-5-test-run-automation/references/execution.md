@@ -26,10 +26,10 @@ It returns `verdict` (`ready` · `restricted` · `blocked`) with its reason, `en
 credentials), `lease`, `capacity {ceiling, source, free, used, availableMb, admissibleNow}`, `workers {start, max, why}`,
 `coordination`, `display`, `playwright {cli, version}` and `config {shared, source}` (detail:
 `artifacts/progress/preflight.json`). `blocked` with an unreachable / 5xx environment → **ENVIRONMENT_BLOCKED** (name the
-dependency; action for ops — NOT a code defect); any other `blocked` (no Playwright CLI, no safe coordination, insufficient
-capacity, a lease held elsewhere) → BLOCKED with that reason. `restricted` runs, and its reasons go into the run-start
-message (exclusive execution, headless, no free slot or no admissible worker right now — the stage then waits, bounded by
-`--max-wait`, never forced). Do not execute on `blocked`. Every environment fact learned or fixed in this gate is written
+dependency; action for ops — NOT a code defect); any other `blocked` (no Playwright CLI, no safe coordination,
+a lease held elsewhere) → BLOCKED with that reason. `restricted` runs, and its reasons go into the run-start
+message (exclusive execution, headless, a small host, no free slot right now because another run holds it — only then
+the stage waits, bounded by `--max-wait`). Do not execute on `blocked`. Every environment fact learned or fixed in this gate is written
 back as a plain-English `[type: env]` line under `## Automation Tricks`.
 
 **The browser must be visible.** `{headed}` is true by default; the runner decides it (`display` in the preflight and every
@@ -66,18 +66,19 @@ this is the exception, not the routine.
   what the table shows with its recorded identity); a stale heartbeat or a missing table never releases a slot. The ceiling is AUTO
   (`<run_plan>`: host memory / CPU, headed demand, bounded by `config.json machineMaxWorkers`); every run on the
   machine shares ONE recorded value that a run may lower but never raise while anything else runs. A command is
-  lowered to it — and further when the host's free memory / CPU after a reserve admits fewer — never raised, each
-  lowering in the payload's `ledger.lowered[]`. Runs of other stories, projects or skill 9 on this machine share
-  the same ledger: a command that cannot be admitted waits up to `--max-wait` (10 min), then its TCs — and the
-  rest of the stage — are `NOT_RUN` `not started: admission timeout ({reason})` / `not started: host pressure`.
-- **Low memory never forces execution and never switches coordination off.** A host whose total memory / cores can
-  never hold one worker of the stage's kind beside its reserve → the stage is BLOCKED before any side effect (`insufficient
-  capacity`); a host short only right now → commands wait for admission (bounded), in every mode — exclusive execution
-  admits on the host's memory too.
-- **Host pressure.** A 2 s sampler (memory below the reserve, CPU ≥ 90 % for 30 s, event-loop lag) publishes
-  `paused` to the stage's admission file (`artifacts/progress/admission.json`) within a second: no new command
-  is spawned and — in projects with `helpers/admission.ts` — no new test starts its side effects; running tests
-  always finish. Admissions resume after 60 s of recovery. Each episode is in `pressure.episodes[]`.
+  lowered to it, never raised, each lowering in the payload's `ledger.lowered[]`. **The start floor (4 workers):** the
+  ceiling is never below 4 (unless a configured limit is), and the first 4 workers on the machine are never refused,
+  lowered or paused by a memory / CPU / pressure reading — the host is read only to go ABOVE them (a command that asks
+  for more is lowered to what fits, down to the floor). Runs of other stories, projects or skill 9 share the same
+  ledger: only a slot held by ANOTHER live run makes a command wait, up to `--max-wait` (10 min); then its TCs — and the
+  rest of the stage — are `NOT_RUN` `not started: admission timeout ({reason})`.
+- **A capacity reading never stops a run and never switches coordination off.** A host too small for one worker beside
+  its reserve, or short of memory right now, starts anyway with a warning in the payload (`warnings[]`, preflight
+  `restricted`) — in every mode, exclusive execution included.
+- **Host pressure.** A 2 s sampler (memory below the reserve, CPU ≥ 90 % for 30 s, event-loop lag) judges the host only
+  while MORE than 4 workers run. Pressure never pauses the tests of a running command: it keeps the next command or
+  batch from going above the floor and the ramp from adding a worker, until 60 s of recovery. Each episode is in
+  `pressure.episodes[]`. (The admission file is still `paused` for a lease problem.)
 - **The environment lease.** Acquired at intake (`intake.md`), passed as `--env-id {env_id}`; exclusive per
   OVERLAPPING environment — another run's lease that shares a host name or resolved address holds it, whatever the
   ids (two stories listing different subsets or aliases of one application never run side by side). A run whose lease

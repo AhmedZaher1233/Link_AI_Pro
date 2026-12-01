@@ -14,8 +14,8 @@
 //   PW_WORKERS          workers for this command, decided by the runner (Auto ceiling, ramp, admission; 1 when serial)
 //   PW_VIDEO=1          keep video on failure while investigating a freeze (off by default)
 //   PW_PHASE / PW_STAGE_ATTEMPT   used by helpers/evidence.ts and helpers/test-data.ts
-//   PW_SCREENSHOTS      the run's screenshot choice for helpers/evidence.ts: all (default) · failed (images only for a failing
-//                       attempt) · none (no image) — records of API / DB tests are written whatever it says
+//   PW_SCREENSHOTS      the run's screenshot choice for helpers/evidence.ts: failed (the default: images only for a failing
+//                       attempt) · all (every executed attempt) · none (no image) — records of API / DB tests are written whatever it says
 //   PW_RATE_LIMIT_FILE  this command's request records (helpers/network-guard.ts: refused / unavailable / server-error /
 //                       policy / network-error, origin + path template only) and the pacing records of helpers/rate-limit.ts
 //   PW_RATE_LIMIT_STATE the slot book helpers/rate-limit.ts shares — per environment across runs (the coordination

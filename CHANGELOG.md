@@ -6,6 +6,158 @@ their next `/sync-skills`, so every entry under *Unreleased* is a release once i
 
 ## [Unreleased]
 
+### Skill 5 (still 3.4.0 — unreleased): three harness failures fixed
+
+- **link-qc-5-test-run-automation**
+  - `parallel-plan.mjs` — a shared-state call (a reset endpoint, the server clock) inside a ONE-LINE function or method
+    was read as module-level code, so every test importing that file ran alone ("at module load, for every importer");
+    a site is now placed by its line against each function's line span. A unit that already ran alone for another
+    reason dropped the reset from its claims; a shared-state barrier is now kept beside the earlier claim, so the TC's
+    reasons and `readiness.conflicts_brief[]` name it. `selftest-parallel-plan.mjs` case 15 passes (it could not load
+    before: a quoting error in the harness).
+  - `check.mjs` (`complianceSlots`) — the opening sweep's process listing may use at most half the `--max-wait` budget
+    (a listing of several seconds used all of a short budget, so a free slot was reported BLOCKED), and a budget that
+    runs out before a reservation attempt still names the holders, read from the ledger (`alive: null`).
+    `references/compliance-checkpoints.md` says so.
+  - `selftest-scratch.mjs` — two cases depended on the machine: case 12's stub Playwright now has a `package.json`
+    (a real `@playwright/test` in the user's home folder, above the temp folder, was found instead), case 13 bounds the
+    ceiling at 2 in its own `config.json` (two held slots fill the ceiling only where Auto is 2; the start floor is 4).
+    No script change.
+
+### link-qc-5c lite — Checkpoint A checks this run's code only
+
+- **link-qc-5c-test-run-automation-lite** — `SKILL.md` §5: Checkpoint A's scope is the files the run created or
+  edited (specs, page objects, fixtures, helpers, config); untouched code is never checked or fixed. The compile
+  still runs on the project, but only errors in a scope file (or caused by the run's change) count — an older error
+  elsewhere is one Deviations line. The forbidden-call grep now also covers the run's own page objects and helpers.
+  Checkpoint A runs once, before the first run: it is no longer repeated after a heal (§7 goes straight to the
+  impacted re-run).
+  - **A checkpoint never ends the run `BLOCKED`** (§5, §8, §9, §10): a failing check is repaired first (at most 2
+    attempts). What cannot be repaired is reported, not blocked — at Checkpoint A the tests it touches are `NOT_RUN`
+    with the reason and every other test runs; at Checkpoint B the item says what is missing (`Screenshot: not
+    captured — {reason}`). The report is always written and opens with a **Problems block** directly under the title
+    (checkpoint and check, what is wrong, what it affects, what was tried, what the user must do); the final message is
+    `## COMPLETED WITH PROBLEMS`, never `AUTOMATION COMPLETE`. `BLOCKED` remains only for a run that never started
+    (Playwright not installed, the user answered "stop"); `ENVIRONMENT_BLOCKED` is unchanged. The block is a
+    blockquote without `**label:**` fields, so the Link QC Workbench's `lite-report.mjs` still reads the header below it.
+
+### The Azure upload app leaves this repository — Link QC Workbench is its own project (was skill 15, never released)
+
+- **Removed: `link-qc-15-upload-test-cases-azure-direct`** (user decision, 2026-11-30: it is an app, not a skill). The
+  uploader, the Link QC Workbench (`LinkQC-Upload.exe`), its tests and its exe build moved to the separate project
+  **LinkQC-Workbench**. The skill was never pushed from here, so no consumer has it: no migration, no `SKILL_RENAMES`
+  entry. That project holds copies of skill 3's and skill 5's renderers and templates and of skill 4's two decision
+  scripts, recorded by hash and refreshed with its `scripts/sync-engines.mjs --from <this repository> --apply`.
+- **Skills 3 / 3c (mirrored; the 3b folder is not in this working tree):** the TC review page gains an **Upload to
+  Azure DevOps** button at the top of the Test cases section. It carries the source file name only and opens
+  `linkqc-upload://open?page=…&tc=…`, which that app turns into its upload dialog with the document filled in; a hint
+  appears when nothing opens. No path is rendered, the shared report shell is unchanged; chrome strings `b_upload` /
+  `b_upload_hint` (EN + AR), `html-page.md` §7d, self-test case 33, the four goldens regenerated.
+- **Skill 1:** `SKILLS` is back to 17 folders; the sync-set lists read "1-14, 3b, 3c and 5c" again.
+- **Skill 12:** the pipeline overlay has no row 15.
+- **Repo (authoring only):** root devDependencies `esbuild` + `postject` and the `dist/` ignore rule removed (they
+  served only the exe build); README and CLAUDE.md / AGENTS.md describe the app as a companion project; twenty-nine
+  self-test harnesses.
+
+### Automation run (skill 5 3.4.0, 5c lite 1.7.0): the playwright-cli healing is automatic
+
+User decision 2026-11-17 — replaces the optional offer of 3.3.0 / 1.6.0 (below). Both engine copies; nothing always-loaded
+grew (5c still 3981 tokens); no model step on a run where no TC qualifies.
+
+#### link-qc-5-test-run-automation 3.4.0 and link-qc-5c-test-run-automation-lite 1.7.0
+- **New script `cli-heal.mjs`** (skill 5 `scripts/`, 5c `engine/scripts/` — byte-identical) decides the trigger and keeps the book
+  `artifacts/progress/cli-heal.json` (`skill5-cli-heal/2`): the same TC FAILED in two CONSECUTIVE commands of the active story
+  run — across stages and phases, one failure per stage call (the alone re-check and burn-in repeats never count twice, so
+  the normal fix has already failed once). A PASS ends the count; a failure under another definition of the TC (the summary's
+  new `tc_def`, tc-hash), a superseded attempt, an archived run and INCOMPLETE / NOT_RUN / SKIP never count. One healing cycle
+  per TC per story run (was: one offer per phase).
+- **The stage payload's `cli_heal` (5c `cliHeal`) is now a directive**: the model heals after that stage call and before the
+  next stage, without a question — `start` (refused while a stage runs or another heal holds the automation root's lock) →
+  classification from the evidence (only an automation defect is healed; an application defect, an environment failure or an
+  unclear cause is recorded skipped and the failure stands) → one Chrome look under a capacity session hold → the smallest
+  test-code fix (a file outside the automation root is refused) → `record` → Checkpoint A refresh, `impact.mjs select` and the
+  re-run of every affected TC, inside the existing ≤ 2 heal iterations. 5c: the new command `lite heal`.
+- **The book decides the result**: after a recorded fix the TC's next verdict gives `Automation healed` or `Healing failed`;
+  earlier attempts, errors and screenshots stay; the TC's status is always its latest attempt, so Overall, XFAIL, Checkpoint B
+  and acceptance are unchanged. `run-data.mjs report` writes the `- **Automation healing:**` bullet of the phase's `### Run`
+  (healed · failed · skipped with the reason) — no new TC status.
+- **Never blocking:** no playwright-cli, no sign-in with the existing secrets, no free slot or a busy code base → skipped on
+  record (no key in the payload), retried on a later failing command; never an install, a question or a wait.
+- Self-tests: new `selftest-cli-heal.mjs` (12 cases: same phase, across phases, across stages, PASS reset, superseded /
+  archived / older definition, application defect / inconclusive, no tool / no sign-in, healed, failed with evidence kept,
+  one cycle, safety beside a running stage and another heal, the CLI); `selftest-run-stage` 42 (end to end through two stage
+  calls) and 43 (the 4-worker start on scarce memory and on a small busy host, end to end); `selftest-run-report` 38 (XFAIL
+  and `## Overall` / `### Workers` — dedicated renderer case, mirrored to skill 13); `selftest-lite` 41. What the model does
+  between `start` and `record` (the investigation and the fix on a real project) stays NOT_RUN in this repo.
+
+### Automation run (skill 5 3.3.0, 5c lite 1.6.0): report / Checkpoint B defects from a real run, aggregated report, 4-worker start, failed-only screenshots, optional playwright-cli investigation
+
+Found on a 16-TC story run with `link-qc-5c-test-run-automation-lite` 1.5.1; fixed in BOTH engine copies (skill 5's
+`scripts/` and 5c's vendored `engine/scripts/` — different code, each edited in place). User decisions 2026-11-16.
+
+- **link-qc-5 3.3.0 / 5c 1.6.0 — defects.**
+  - *Watchdog stops without an attempt:* `run-stage.mjs` now writes `attempt` / `command` on every `watchdog_events[]` entry
+    (and `stage` / `group` / `attempt` on the watchdog / ceiling `timeout_events[]`); `run-data.mjs` keys an event by its
+    attempt (`elapsed_ms` for an event recorded without one) and `judge` matches by `attempt` or `elapsed_ms`. Two stops of
+    one test at one step are two events, classified — and, in 5c, superseded — one by one; check 48b can clear.
+  - *Retained records listed after their teardown:* the data ledger (`dataLedger()`, run-stage `data_ledger`) is replayed
+    by each line's `at`, never in file-name order.
+  - *Checks judged other phases:* `loadSummaries(resultsRoot, phase)` and `cumulativeOf(progressDir, phase)` read only the
+    run's phase (the progress folder is shared by all phases) — 16b / 54 / the totals / the smoke gate no longer see earlier
+    phases' attempts; 5c's supersession also applies to 16b and 54.
+  - *Expected failure counted as passed:* a TC whose attempt of record is a `test.fail()` that failed as expected is
+    `XFAIL` — run file `totals.expected_failures`, an optional `Expected failure` column (Stages, Run history),
+    ` · {n} expected failure` in the results lines, a tile on the page; never in "passed". Renderer vocabulary + checks
+    extended (optional exactly like `Partial`: no golden changed). Outcome, smoke gate and acceptance unchanged.
+  - *"parallel ×5" although 1 worker ran:* the `Headed / workers` bullet shows what RAN per stage and the ceiling
+    (`yes / smoke ×1 · positive ×4 (ceiling 5)`), from the stage summaries.
+  - *Coverage:* a soft warning when a requirement is `Missing` / `Partial` while a TC mapped to it is `Fully Covered`.
+- **Aggregated report** (script-written, no model step): `## Overall` — the latest status of every TC across all phases,
+  with phase, stage and worker, recomputed and checked by the renderer (a disagreement is a MISMATCH); `### Workers` — one
+  row per worker of every command; `attempts[].worker` / `attempt_id` in the run file. Skills 9 and 13 update the Overall
+  row of a TC they change (`report-update.md`, `run-report-manual.md`).
+- **Workers start at 4; a capacity reading never stops a run** (replaces "start at 2", the one-worker floor and
+  `insufficient capacity → BLOCKED`): `capacity.mjs START_WORKERS = 4` — the Auto ceiling is never below it (a configured
+  limit still lowers it), the first 4 workers are never refused, lowered or paused by a memory / CPU / pressure reading, the
+  ramp starts at min(4, ceiling) and reads the host only to go above; a small host is a warning. Unchanged: serial without
+  the independence proof, −1 on interference / throttling / crash, waiting for a slot ANOTHER live run holds, the lease.
+  Skill 1's mirrored constants follow (`CAPACITY_START_WORKERS`, fallback 4).
+- **Screenshots: failed TCs only by default** (skill 5; 5c already): `deliveryOf`, `screenshotPolicyOf` / `PW_SCREENSHOTS`,
+  the evidence helper. The delivery question stays with that default first; a pipeline run is html + failed; `--screenshots
+  all|none` and skill 9's `--screenshot-policy all` still override. A failed attempt keeps and owes its image even when a
+  later attempt passes (check 18, per attempt).
+- **Fresh start:** `run-data.mjs archive --results-root <dir> [--label] [--write]` and `lite.mjs archive … [--yes]` /
+  `init-run --fresh` move a story's run state, report set, screenshots and logs into
+  `{automation root}/reports-archive/{story}/{stamp}[-label]/` (dry run by default, refused while a stage looks live);
+  `lite init-run` also counts the published report's `## Phase N` headings.
+- **Optional playwright-cli investigation (superseded by 3.4.0 / 1.7.0 above — now automatic):** a TC that failed in two commands of a phase is OFFERED once
+  (`cli_heal` in the stage payload, 5c `cliHeal`) — only when playwright-cli is already installed; no key → no action,
+  never an install, a question or a wait. The procedure is an on-demand reference (skill 5
+  `references/cli-investigation.md`, 5c `references/cli-heal.md`): automation defects only, Chrome, one capacity hold,
+  the smallest test-code fix, validated by the normal impacted re-run inside the existing heal iterations; Heal Log rows
+  accept `investigation: "playwright-cli"`. 5c pre-approves the two `playwright-cli` forms.
+- **5c context cost:** always-loaded text 3984 → 3981 tokens; every new rule lives in a script or an on-demand file.
+- **Harnesses:** new cases — run-data 16-22, run-stage 42, capacity 9 (floor), lite 40; expectations updated for the new
+  defaults (run-stage 33, lite 13c / 19 / 19b, parallel-plan 1). `selftest-parallel-plan.mjs` had a syntax error at HEAD
+  (line 435, a doubled quote) — fixed; with it running, its case 15 fails as it did before these changes (not addressed
+  here), like `selftest-scratch` 12 / 13 and `selftest-check` 21 on the authoring machine.
+
+
+### Pilot — mechanical steps of skills 4 and 10 on a cheaper model (same result, measured before it spreads)
+
+- **link-qc-10-white-box-testing:** new 2.0 — the repo-wide search of Phase 2 (2.1 steps 1-3 and 5, the locating half of
+  2.2) may go to ONE read-only subagent on `sonnet` that returns a `file:line` table; tracing, the Implementation Map and
+  Phases 3-5 stay on the session's model. A term without hits is NOT FOUND only after the skill re-ran the fallback
+  searches itself; no Agent tool, a small repository or an unusable return → inline as before. The report notes
+  `Code search: delegated | inline`.
+- **link-qc-4-publish-test-cases-azure:** new `<delegated_reads>` — the remote read (step 0) and the read-back (step 3c)
+  may go to ONE subagent each on `sonnet`, reads only, writing `remote.json` / `readback.read.json` in the contract's §2
+  shape. A file is accepted only when its keys are exactly the TC-IDs asked for and the skill's own read of the first and
+  last work item equals it; otherwise it is discarded and read inline. The plan, every write, `verify`, the retry and the
+  outcome are unchanged and stay on the session's model. The return gains a `Bulk reads:` line.
+- Measure with skill 5's `profile-run.mjs --transcript` on the same story before and after (subagent tokens are counted
+  apart); nothing else changes until the numbers say so.
+
 ### Skills 13 and 14 join the sync set — the manual CLI run renamed from 5b to 13
 
 - **link-qc-13-test-run-manual-cli** (was `link-qc-5b-test-run-manual-cli`): front-matter `name`, INPUT.txt and every

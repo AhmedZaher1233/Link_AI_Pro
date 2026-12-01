@@ -51,8 +51,9 @@ OPTIONAL:
                                    8 cores → 4), the same for every run here, never above
                                    {QA_CAPACITY_DIR | ~/.link-ai-pro/capacity}/config.json
                                    "machineMaxWorkers" when you set one (absent → 8, a safety bound).
-                                   A run starts at 2 and its ramp adds a worker only when a measured
-                                   window shows ≥ 10 % more throughput and healthy memory / CPU,
+                                   The ceiling is never below 4. Independent tests start at 4 workers
+                                   with NO memory / CPU check; the ramp adds a worker above 4 only when a
+                                   measured window shows ≥ 10 % more throughput and healthy memory / CPU,
                                    steps back on interference, environment-wide throttling or a slower
                                    p95. --workers N, QA_MAX_WORKERS and qa-manifest.json
                                    execution.maxWorkers can only LOWER the ceiling.
@@ -67,10 +68,11 @@ OPTIONAL:
   6b. --report html|md            — answer the DELIVERY question in advance: html = the markdown report
                                    + the rendered HTML page (default), md = the markdown files only
                                    (no page; the markdown is still checked by the renderer)
-      --screenshots all|failed|none — all = an image for every TC attempt (default), failed = images
-                                   only for failed TCs, none = no screenshots (API / DB records are
-                                   always written). Without these flags the run ASKS both at its
-                                   start, every run; a pipeline run uses html + all. Never remembered.
+      --screenshots all|failed|none — failed = images only for failed TC attempts (default; a failed
+                                   attempt keeps its image even when a later attempt passes), all = an
+                                   image for every TC attempt, none = no screenshots (API / DB records
+                                   are always written). Without these flags the run ASKS both at its
+                                   start, every run; a pipeline run uses html + failed. Never remembered.
   7. --allow-data-changes all|TC-01,TC-03|none
                                  — answer the DATA-CHANGES question in advance (API / DB TCs, see
                                    below); a pipeline run without it changes no data. Never remembered.
@@ -188,11 +190,17 @@ helpers/admission.ts).
 ONE RUN PER ENVIRONMENT, WITHIN THE MACHINE: at intake the skill takes an environment lease, so a
 second skill-5 or skill-9 run on the same environment waits (or stops) instead of changing the data
 under this one; every Playwright command reserves its workers in a machine-wide ledger
-(scripts/capacity.mjs) and runs only when the machine ceiling and the free memory / CPU allow — a
-command the machine cannot take within 10 minutes is reported "not started" with the reason. Switching
+(scripts/capacity.mjs) under the machine ceiling. A run's first 4 workers are never refused, lowered or
+paused by a memory / CPU reading — a small or busy machine is a warning, never a stop; only a slot held
+by ANOTHER live run (or its environment lease) makes a command wait. Switching
 the ledger off (QA_LEDGER=off — the rollback switch) never runs anything uncoordinated: every command then
 runs alone on the machine (exclusive execution, still under the ceiling); a coordination folder that
 cannot be written starts nothing. Skill 9's retests take the same lease and count their browsers too.
+A TEST THAT KEEPS FAILING IS HEALED AUTOMATICALLY WHEN POSSIBLE: when the same TC fails in two commands in a
+row (the normal fix did not help) and playwright-cli is already installed, the run looks at that one flow in
+Chrome, fixes the automation defect in test code only and re-runs the affected TCs — after the stage, before
+the next one, without a question, an install or a block. Application bugs stay failures. The report's
+"Automation healing" line says healed / failed / skipped per TC.
 INDEPENDENT TESTS RUN SIDE BY SIDE, CONFLICTING ONES APART: a read-only PARALLEL READINESS CHECK
 (scripts/parallel-plan.mjs) works out, with evidence, what every test reads and changes. Tests with
 no conflict run together in batches (80-150 TCs are batched, so the worker count adapts during a

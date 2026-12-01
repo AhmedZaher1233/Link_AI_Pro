@@ -323,7 +323,17 @@ await test('9 committed-but-unobserved demand and admission arithmetic (T-7)', a
   const r2 = await cap.reserve({ dir: d, units: 1, limit: 2, demand, admission: live, lock: LOCK });
   eq(p, 'through the ledger: the second reservation is refused by memory, not by slots', [r1.ok, r2.ok, r2.code], [true, false, 'admission']);
   const fit = (o) => cap.admissibleWorkers({ committed: { memMb: 0, cpu: 0 }, perWorker: demand, reserves, ...o });
-  eq(p, 'workers that fit', [fit({ availableMb: 8000, idleCores: 6, ceilingFree: 2 }), fit({ availableMb: 3000, idleCores: 6, ceilingFree: 2 }), fit({ availableMb: 8000, idleCores: 12, ceilingFree: 5 })], [2, 0, 3]);
+  eq(p, 'workers that fit by the host alone (no floor)', [fit({ availableMb: 8000, idleCores: 6, ceilingFree: 2, floorWorkers: 0 }), fit({ availableMb: 3000, idleCores: 6, ceilingFree: 2, floorWorkers: 0 }), fit({ availableMb: 8000, idleCores: 12, ceilingFree: 5, floorWorkers: 0 })], [2, 0, 3]);
+  // the start floor (user decision 2026-11-16): the first START_WORKERS workers are never refused or lowered by a reading
+  eq(p, 'START_WORKERS', cap.START_WORKERS, 4);
+  eq(p, 'the floor: a host reading never answers below what is left of the first 4 (within the free slots)', [fit({ availableMb: 8000, idleCores: 6, ceilingFree: 2 }), fit({ availableMb: 3000, idleCores: 6, ceilingFree: 2 }), fit({ availableMb: 300, idleCores: 0.5, ceilingFree: 8 }), fit({ availableMb: 300, idleCores: 0.5, ceilingFree: 8, committed: { memMb: demand.memMb * 3, cpu: 0 } })], [2, 2, 4, 1]);
+  const floorMb = demand.memMb * cap.START_WORKERS;
+  const chk = (o) => cap.admissionCheck({ availableMb: 300, idleCores: 0.2, demand, reserves, floorMb, ...o }).ok;
+  eq(p, 'admission inside the floor ignores memory, CPU and pressure; the lease still refuses; above the floor the host decides',
+    [chk({}), chk({ pressure: true }), chk({ committed: { memMb: demand.memMb * 3, cpu: 0 } }), chk({ leaseValid: false }), chk({ committed: { memMb: demand.memMb * 4, cpu: 0 } }), chk({ demand: { memMb: demand.memMb * 5, cpu: 5 } })], [true, true, true, false, false, false]);
+  const small = cap.autoCeiling({ totalMemMb: 4096, cpus: 2 });
+  eq(p, 'the Auto ceiling is never below the floor — a small host is flagged, not refused', [small.value, small.insufficient], [4, true]);
+  eq(p, 'a configured upper bound below the floor still wins', cap.autoCeiling({ totalMemMb: 4096, cpus: 2, upper: 2 }).value, 2);
 });
 
 /* 10 — pressure detection and recovery thresholds (T-37). */

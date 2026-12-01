@@ -456,6 +456,33 @@ MCP does the I/O, the read-back proves it.** Read `references/sync-contract.md` 
 first write of a run — it holds the JSON shapes, the tag-ownership formula, the description
 block, the outcome precedence and the map columns; this block only orders the steps.
 
+<delegated_reads>
+**The two bulk reads may run on a cheaper model — reads only, never a write or a decision.** The remote
+read of step 0 and the read-back of step 3c return one full work item per TC; kept in this conversation
+they are carried through every later turn. When the Agent tool is available, hand each of the two reads to
+ONE subagent (`subagent_type: "general-purpose"`, `model: "sonnet"`) with exactly this:
+
+- the Azure DevOps project, the User Story id, the hosting kind, the TC-IDs to read (for step 3c with
+  their work item ids) and the output path;
+- "Read `.claude/skills/link-qc-4-publish-test-cases-azure/references/sync-contract.md` §2 (and §6 for a
+  read-back). Through the `azure-devops` MCP server only, read each work item's `System.Tags`,
+  `Microsoft.VSTS.TCM.AutomationStatus` and `System.Description` and write ONE JSON file in the §2 shape,
+  one key per TC-ID given. Copy values from the tool results only; a TC with no work item, or a read that
+  failed, is `null` — never a guess. Write nothing to Azure DevOps and no other file. Return the file
+  path, the number read, the number `null` and any error text verbatim — not the work items."
+
+Outputs: step 0 → `{run_dir}/remote.json`; step 3c → `{run_dir}/readback.read.json`, holding only the TCs
+that were written — you build `readback.json` from it plus the `writeError` and `current` entries, which
+only you know (contract §6).
+
+**Accept a file only when** it parses, its keys are exactly the TC-IDs asked for, every entry is `null` or
+carries a numeric `id`, and your own MCP read of the first and the last of those work items equals their
+entries. Otherwise discard it and do that read yourself, as the step says. Read inline as well when the
+Agent tool is unavailable, for 5 work items or fewer, for `verify --attempt 2`, and after any auth error
+(apply the PHASE 0 block — a subagent never asks for a token). The plan, every write, `verify` and the
+outcome stay with you; the result is the same either way.
+</delegated_reads>
+
 0. **Self-test, read, plan.** Run
    `node .claude/skills/link-qc-4-publish-test-cases-azure/scripts/selftest-ado-sync.mjs`
    once per run (non-zero exit → BLOCKED "decision script self-test failed — {case}"). Read,
@@ -624,6 +651,7 @@ reference tokens unchanged — PASS
 
 **Unverified:** {verify's `unverified[]`: NOT_RUN / NOT_WRITTEN TCs and every tag addition not confirmed by read-back (retried next run) — or "None"}
 **Retry:** {"not needed" | "1 retry on {TC-IDs}: {fields} → {result}"}
+**Bulk reads:** {remote read: delegated (sonnet) | inline · read-back: delegated (sonnet) | inline — a discarded file is named with its reason}
 **Tested-By links read back on the story:** {n}/{N} · **Suite:** {suiteId — n added | skipped (reason)}
 **Map:** {ado_map path} — written by `verify --write-map`; `link-qc-5-test-run-automation` will detect this publish and close the loop
 

@@ -65,8 +65,8 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
   const r = render({ reportPath: REPORT, root: here });
   const d = r.payload.document; const p = [];
   const c1 = JSON.stringify(d.phases[0].counts); const c2 = JSON.stringify(d.phases[1].counts);
-  if (c1 !== JSON.stringify({ passed: 2, failed: 1, incomplete: 0, skipped: 1, notrun: 0, partial: 0, total: 4 })) p.push('phase 1 counts ' + c1);
-  if (c2 !== JSON.stringify({ passed: 2, failed: 0, incomplete: 1, skipped: 1, notrun: 0, partial: 1, total: 5 })) p.push('phase 2 counts ' + c2);
+  if (c1 !== JSON.stringify({ passed: 2, failed: 1, incomplete: 0, skipped: 1, notrun: 0, partial: 0, xfail: 0, total: 4 })) p.push('phase 1 counts ' + c1);
+  if (c2 !== JSON.stringify({ passed: 2, failed: 0, incomplete: 1, skipped: 1, notrun: 0, partial: 1, xfail: 0, total: 5 })) p.push('phase 2 counts ' + c2);
   if (d.phases[0].outcome !== 'FAILURES' || d.phases[1].outcome !== 'INCOMPLETE' || d.status !== 'INCOMPLETE') p.push('outcomes ' + d.phases.map((x) => x.outcome).join('/') + ' status ' + d.status);
   if (d.phases[1].coverage.total.join('|') !== 'Total|5|3|2|0|80') p.push('phase 2 coverage total row ' + d.phases[1].coverage.total.join('|'));
   if (d.bugs.total !== 2 || d.bugs.open !== 1 || d.bugs.resolved !== 1) p.push('bug counts ' + JSON.stringify(d.bugs));
@@ -903,7 +903,7 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
       const bad = wkinds(r).filter((k) => caused.includes(k));
       if (bad.length) p.push(variant + ': warnings the retest edit caused: ' + bad.join(','));
       const ph2 = d.phases[1] || {};
-      if (JSON.stringify(ph2.counts) !== JSON.stringify({ passed: 3, failed: 0, incomplete: 0, skipped: 1, notrun: 0, partial: 1, total: 5 })) p.push(variant + ': phase 2 counts ' + JSON.stringify(ph2.counts));
+      if (JSON.stringify(ph2.counts) !== JSON.stringify({ passed: 3, failed: 0, incomplete: 0, skipped: 1, notrun: 0, partial: 1, xfail: 0, total: 5 })) p.push(variant + ': phase 2 counts ' + JSON.stringify(ph2.counts));
       if (!d.bugs || d.bugs.open !== 0 || d.bugs.resolved !== 2) p.push(variant + ': bug counts ' + JSON.stringify(d.bugs));
       if (!(r.html || '').includes('retest — skill 9')) p.push(variant + ': the retest stage row is not rendered');
       if (/ · gate=/.test(r.html || '') || /Gate record/.test(r.html || '')) p.push(variant + ': the amended page claims the gate record');
@@ -1010,6 +1010,67 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
     } finally { t2.cleanup(); }
   }
   check('37 API / DB records: linked as "View record" (never <img>), missing / unreadable warn, a leaking record BLOCKs, backend statuses accepted, retained / in-doubt tables', p, {});
+}
+
+/* 38 — XFAIL and the aggregated view. An expected failure (test.fail() that failed as expected) is its own bucket: an
+      optional `Expected failure` column / ` · {n} expected failure`, its own tile, never counted as passed. `## Overall` (the
+      latest status of every TC across all phases) and `### Workers` are rendered, and Overall is RECOMPUTED from the Results
+      tables — a row, a missing / unknown TC or the totals line that disagrees is a MISMATCH. Without the section the page is
+      the per-phase page it always was. No golden involved. */
+{
+  const p = [];
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-run-report-xf-'));
+  try {
+    const OVERALL = ['## Overall', '', '**Overall results:** 2 passed · 0 failed · 0 incomplete · 0 skipped · 0 not run · 1 expected failure of 3 TCs — the latest status of every TC across 2 phase(s)', '',
+      '| TC-ID | Status | Phase | Stage | Worker |', '|---|---|---|---|---|', '| TC-1 | PASS | 1 | Smoke | w0 of 1 |', '| TC-2 | PASS | 2 | Positive | w1 of 2 |', '| TC-3 | XFAIL | 2 | Positive | w0 of 2 |', ''];
+    const doc = ({ overall = OVERALL, latest = '1 passed · 0 failed · 0 incomplete · 0 skipped · 0 not run · 1 expected failure of 2 TCs' } = {}) => ['# Test Run Report — xf', '', '**User Story:** US-1 — Expected failures', '**Latest phase:** 2', '**Status:** GREEN',
+      '**Latest results:** ' + latest, '', ...overall, '## Run history', '',
+      '| Phase | Date | Outcome | Passed | Failed | Incomplete | Skipped | Not run | Expected failure | Total | Duration | Bugs |', '|---|---|---|---|---|---|---|---|---|---|---|---|',
+      '| 1 | 2026-10-01 | FAILURES | 1 | 1 | 0 | 0 | 0 | 1 | 3 | 00:02:00 | — |', '| 2 | 2026-10-02 | GREEN | 1 | 0 | 0 | 0 | 0 | 1 | 2 | 00:01:00 | — |', '',
+      '## Phase 1 — 2026-10-01', '', '### Run', '- **Outcome:** FAILURES', '',
+      '### Stages', '| Stage | Total | Passed | Failed | Incomplete | Skipped | Not run | Expected failure |', '|---|---|---|---|---|---|---|---|', '| Smoke | 1 | 1 | 0 | 0 | 0 | 0 | 0 |', '| Positive | 2 | 0 | 1 | 0 | 0 | 0 | 1 |', '| **Total** | 3 | 1 | 1 | 0 | 0 | 0 | 1 |', '',
+      '**Smoke gate:** passed — fail% 0% — no action needed', '',
+      '### Results', '| TC-ID | REQ | Name | Status | Group | Duration | Classification | Evidence |', '|---|---|---|---|---|---|---|---|',
+      '| TC-1 | REQ-1 | Smoke check | PASS | parallel | 00:00:10 | — | — |', '| TC-2 | REQ-1 | Positive check | FAIL | parallel | 00:00:20 | test_bug | — |', '| TC-3 | REQ-2 | Known defect | XFAIL | parallel | 00:00:15 | — | — |', '',
+      '## Phase 2 — 2026-10-02', '', '### Run', '- **Outcome:** GREEN', '- **Headed / workers:** yes / positive ×2 (ceiling 5)', '- **Automation healing:** TC-2 Automation healed — the Save button locator matched two buttons', '',
+      '### Stages', '| Stage | Total | Passed | Failed | Incomplete | Skipped | Not run | Expected failure |', '|---|---|---|---|---|---|---|---|', '| Positive | 2 | 1 | 0 | 0 | 0 | 0 | 1 |', '| **Total** | 2 | 1 | 0 | 0 | 0 | 0 | 1 |', '',
+      '**Smoke gate:** passed — fail% 0% — no action needed', '',
+      '### Workers', '| Stage | Command | Worker | TCs | Passed | Failed | Other | Duration |', '|---|---|---|---|---|---|---|---|', '| Positive | parallel | w0 of 2 | 1 | 0 | 0 | 1 | 00:00:15 |', '| Positive | parallel | w1 of 2 | 1 | 1 | 0 | 0 | 00:00:20 |', '',
+      '### Results', '| TC-ID | REQ | Name | Status | Group | Duration | Classification | Evidence |', '|---|---|---|---|---|---|---|---|',
+      '| TC-2 | REQ-1 | Positive check | PASS | parallel | 00:00:20 | — | — |', '| TC-3 | REQ-2 | Known defect | XFAIL | parallel | 00:00:15 | — | — |', ''].join('\n');
+    const f = path.join(dir, 'TEST-RUN-REPORT-xf.md');
+    const go = (opts) => { fs.writeFileSync(f, doc(opts)); return render({ reportPath: f, root: dir }); };
+    const ov = (r) => mm(r, 'overall').map((x) => x.field).sort();
+    // true positive: the full document
+    const r = go();
+    const h = r.html || '';
+    if (r.payload.gate !== 'PASS' || r.payload.errors.length || r.payload.mismatches.length) p.push('XFAIL + Overall document: ' + r.payload.gate + ' errors ' + JSON.stringify(r.payload.errors) + ' mismatches ' + JSON.stringify(r.payload.mismatches));
+    if (wkinds(r).includes('unknown-section')) p.push('`## Overall` / `### Workers` must be known sections: ' + wkinds(r).join(','));
+    if (!/<b>1<\/b><span>Expected failure · known defect<\/span>/.test(h)) p.push('no Expected failure tile');
+    if (!/<b>2<\/b><span>Passed<\/span>/.test(h) || !/<b>0<\/b><span>Failed<\/span>/.test(h) || !/Test cases · all phases/.test(h)) p.push('with `## Overall` the tiles show the overall numbers (2 passed, 0 failed, all phases) — an expected failure is never a pass');
+    if ((h.match(/<th data-sort="number">Expected failure<\/th>/g) || []).length < 3) p.push('the Expected failure column is missing from Run history / a Stages table');
+    if (!/XFAIL/.test(h) || !/Overall/.test(h) || !/w1 of 2/.test(h) || !/w0 of 2/.test(h)) p.push('the XFAIL badge, the Overall section or the Workers table is not on the page');
+    if (!/Automation healing/.test(h) || !/Automation healed — the Save button locator matched two buttons/.test(h)) p.push('the Automation healing bullet is not on the page');
+    // false-negative guards: every way Overall can disagree with the phases
+    const bad = (name, opts, field) => { const x = go(opts); if (x.payload.gate !== 'MISMATCH' || !ov(x).includes(field)) p.push(name + ': ' + x.payload.gate + ' ' + JSON.stringify(ov(x))); };
+    bad('an Overall row with an older status', { overall: OVERALL.map((l) => l.replace('| TC-2 | PASS | 2 |', '| TC-2 | FAIL | 1 |')) }, 'TC-2');
+    bad('an expected failure written as passed', { overall: OVERALL.map((l) => l.replace('| TC-3 | XFAIL |', '| TC-3 | PASS |')) }, 'TC-3');
+    bad('a TC missing from Overall', { overall: OVERALL.filter((l) => !/^\| TC-1 /.test(l)) }, 'TC-1');
+    bad('a TC no phase lists', { overall: [...OVERALL.slice(0, -1), '| TC-9 | PASS | 2 | Positive | w0 of 2 |', ''] }, 'TC-9');
+    bad('the totals line counts the expected failure as passed', { overall: OVERALL.map((l) => l.replace('2 passed · 0 failed · 0 incomplete · 0 skipped · 0 not run · 1 expected failure of 3 TCs', '3 passed · 0 failed · 0 incomplete · 0 skipped · 0 not run of 3 TCs')) }, 'Overall results');
+    const hdr = go({ latest: '2 passed · 0 failed · 0 incomplete · 0 skipped · 0 not run of 2 TCs' });
+    if (hdr.payload.gate !== 'MISMATCH') p.push('a header that counts the expected failure as passed must be a MISMATCH: ' + hdr.payload.gate);
+    // false-positive guard: no `## Overall` → the per-phase page, still PASS
+    const plain = go({ overall: [] });
+    const hp = plain.html || '';
+    if (plain.payload.gate !== 'PASS' || mm(plain, 'overall').length) p.push('without `## Overall`: ' + plain.payload.gate + ' ' + JSON.stringify(plain.payload.mismatches));
+    if (!/Test cases · phase 2/.test(hp) || !/<b>1<\/b><span>Passed<\/span>/.test(hp) || !/<b>1<\/b><span>Expected failure · known defect<\/span>/.test(hp)) p.push('without `## Overall` the tiles show the latest phase (1 passed, 1 expected failure)');
+    // an unknown status word still BLOCKs
+    fs.writeFileSync(f, doc().replace('| TC-3 | REQ-2 | Known defect | XFAIL | parallel | 00:00:15 | — | — |\n\n## Phase 2', '| TC-3 | REQ-2 | Known defect | XPASS | parallel | 00:00:15 | — | — |\n\n## Phase 2'));
+    const u = render({ reportPath: f, root: dir });
+    if (u.payload.gate !== 'BLOCKED' || !kinds(u).includes('unknown-enum')) p.push('an unknown status word must still BLOCK: ' + u.payload.gate + ' ' + kinds(u).join(','));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  check('38 XFAIL (own column, tile, never passed) and the aggregated view: `## Overall` rendered and recomputed (5 disagreements → MISMATCH), `### Workers`, the healing bullet; no section → the per-phase page', p, {});
 }
 
 const out = {

@@ -119,9 +119,10 @@ BLOCKED 2 · NOT_RUN 3 · AWAITING_REVIEW 4.
 
 **Coordination is bounded and never mistaken for a result.** The compliance processes take their slots in the capacity
 ledger inside ONE `--max-wait` budget per call (default 120 s, capped at 240 s) covering every lock and reservation;
-holders are re-judged on a fresh process table while waiting, and partial reservations are released on any failure. No
+holders are re-judged on a fresh process table while waiting, and partial reservations are released on any failure. The
+opening sweep's process listing may use at most half the budget, so a slow listing never takes the reservation's time. No
 slot within the budget → `BLOCKED` with `coordination { outcome, waitedMs, holders[] }` naming each holder (run id, run
-file, age, alive) — a coordination failure, not a code or test result: nothing is recorded, the same call later records
+file, age, alive — `alive: null` when no listing could judge it) — a coordination failure, not a code or test result: nothing is recorded, the same call later records
 afresh. Wait for the holder, or let `capacity.mjs sweep` free an ended one; a forced release is the user's last resort,
 never yours. `--no-ledger` / `QA_LEDGER=off` take the established exclusive reservation, bounded the same way; no safe
 coordination → BLOCKED before any tool starts.

@@ -346,6 +346,29 @@ input to Phase 2.
 
 Drive every search from the profile's layer map and search strategy — never from hardcoded paths.
 
+### 2.0 Hand the wide search to a cheaper model (when the Agent tool is available)
+
+The repo-wide search of 2.1 steps 1-3 and 5 and the *locating* half of 2.2 are mechanical and noisy; only
+their result is needed in this conversation. Give them to ONE subagent (`subagent_type: "Explore"`, or
+`"general-purpose"` when that type is not offered; `model: "sonnet"`) with exactly this:
+
+- the profile path (`<output-dir>/.project-profile.md` — it reads the layer map, ignore globs, casing and
+  vocabulary rules itself), the domain vocabulary from 1.2 and the 2.2 items that apply to this requirement;
+- "Read-only. For each term: expand it per the profile, grep repo-wide with the ignore globs, and when
+  nothing hits try synonyms, the DB table / column name, the i18n label text, the API URL segment and the
+  frontend field name. Return ONE table — term · variant that hit · file:line · layer role from the layer
+  map — highest-signal files first, with the hit count per directory for every variant; then the 2.2
+  locations (permission guards, validators, config keys and the code that reads them, background and
+  notification paths, tests) as file:line; then every term with NO hit and each variant tried. Cite only
+  paths from real search hits. No file contents, no gaps, no bugs, no conclusions."
+
+The subagent locates; you judge. With its table, open the files yourself and trace them (2.1 step 4), build
+the Implementation Map (2.3) and do Phases 3-5 from your own reading. **A term it reports without hits is not
+NOT FOUND until you have re-run the fallback searches of 2.1 step 5 for it yourself.** A cited path that does
+not exist → drop the row and search that term yourself. No Agent tool, a repository under ~300 tracked files,
+or a return you cannot use → run 2.1-2.2 inline as written; the report is the same either way. Record
+`Code search: delegated (sonnet) | inline` under the report's *Unverified / Assumptions*.
+
 ### 2.1 Search loop
 
 For each domain term from 1.2:

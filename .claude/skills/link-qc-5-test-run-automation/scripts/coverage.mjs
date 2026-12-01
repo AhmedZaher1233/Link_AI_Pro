@@ -87,6 +87,14 @@ export function computeCoverage(j, { target = null, targetSource = null, mechani
   const extra = docIds ? [...seen].filter((id) => !docIds.includes(id)) : [];
   if (missing.length) errors.push('TCs of the approved document without a judgement: ' + missing.join(', '));
   if (extra.length) warnings.push('judged TCs not in the approved document: ' + extra.join(', '));
+  // a soft warning, never a verdict: a requirement judged Missing / Partial while a TC mapped to it is Fully Covered — the
+  // requirements list was probably not updated after that TC was automated
+  for (const r of reqs) {
+    if (r.outcome !== 'Missing' && r.outcome !== 'Partial') continue;
+    const by = new Set([...(Array.isArray(r.assertedBy) ? r.assertedBy : []), ...tcs.filter((t) => (Array.isArray(t.requirements) ? t.requirements : []).map(String).includes(String(r.id))).map((t) => t.tc)]);
+    const full = tcs.filter((t) => by.has(t.tc) && t.status === 'Fully Covered').map((t) => t.tc);
+    if (full.length) warnings.push((r.id || '?') + ': outcome ' + r.outcome + ' while ' + full.join(', ') + ' (mapped to it) ' + (full.length === 1 ? 'is' : 'are') + ' Fully Covered — check the requirement outcome');
+  }
   const tgt = Number(target ?? j.target ?? 80); const src = targetSource || j.targetSource || 'default'; const mech = mechanism || j.mechanism || 'soft block';
   const count = (list) => { const c = { total: list.length, full: 0, partial: 0, none: 0 }; for (const t of list) { if (t.status === 'Fully Covered') c.full++; else if (t.status === 'Partially Covered') c.partial++; else c.none++; } return { ...c, weightedPct: pctOf(c.full, c.partial, c.total) }; };
   const byStage = {};

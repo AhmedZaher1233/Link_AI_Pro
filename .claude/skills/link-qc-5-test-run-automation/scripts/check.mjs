@@ -944,11 +944,14 @@ export async function complianceSlots({ limit = null, runId = null, runFile = nu
   if (led0.error) return blocked('no safe coordination — ' + led0.error);
   const remaining = () => Math.max(0, deadline - Date.now());
   // a FRESH process table on every use — liveness is never judged on an old listing
-  const fresh = async () => {
+  // `share` bounds the listing to a part of what is left of the budget
+  const fresh = async (share = 1) => {
     if (remaining() < 500) return null;
-    try { const s = await cap.processSnapshot({ timeoutMs: Math.max(500, Math.min(10000, remaining())) }); return s && Array.isArray(s.rows) ? s.rows : null; } catch { return null; }
+    try { const s = await cap.processSnapshot({ timeoutMs: Math.max(500, Math.min(10000, Math.floor(remaining() * share))) }); return s && Array.isArray(s.rows) ? s.rows : null; } catch { return null; }
   };
-  try { const rows0 = await fresh(); if (rows0 && typeof cap.sweep === 'function') await cap.sweep({ dir, rows: rows0 }); } catch (e) { warnings.push('ledger sweep skipped (' + e.message + ') — stale entries are re-judged while waiting'); }
+  // the opening sweep is a courtesy and may use at most HALF the budget: a slow process listing (several seconds on a
+  // machine with many processes) must never leave the reservation itself without time — a free slot is still granted
+  try { const rows0 = await fresh(0.5); if (rows0 && typeof cap.sweep === 'function') await cap.sweep({ dir, rows: rows0 }); } catch (e) { warnings.push('ledger sweep skipped (' + e.message + ') — stale entries are re-judged while waiting'); }
   const cfg = cap.readConfig(dir) || {};
   const classLimit = exclusive ? 1 : Math.max(1, Math.min(want, Number(cfg.classes && cfg.classes.compliance) || DEFAULT_LIMIT));
   const owner = { runId: runId || 'check-' + process.pid, runFile: runFile || null };
@@ -962,7 +965,16 @@ export async function complianceSlots({ limit = null, runId = null, runFile = nu
   const describe = (r, rows) => (r.holders || []).map((h) => ({ token: h.token ? String(h.token).slice(0, 8) : null, runId: h.runId ?? null, runFile: h.runFile ?? null, kind: h.kind || (h.lock ? 'lock' : null), state: h.state || null, since: h.since ?? null, pid: h.pid ?? null,
     alive: rows && h.pid ? rows.some((x) => Number(x.pid) === Number(h.pid)) : null }));
   const reserveOne = async (tool) => {
-    if (remaining() <= 0) { diagnostics.outcome = 'TIMEOUT'; throw new Error('coordination budget of ' + Math.round(budget / 1000) + ' s used up before a compliance slot was free'); }
+    if (remaining() <= 0) {
+      diagnostics.outcome = 'TIMEOUT';
+      diagnostics.waitedMs = Date.now() - t0;
+      // no time left for an attempt: the holders are still named, read from the ledger as it stands (liveness unjudged)
+      try {
+        const live = ((cap.readLedger(dir).entries) || []).filter((e) => e && e.class === 'compliance' && (cap.LIVE_STATES || []).includes(e.state));
+        diagnostics.holders = describe({ holders: live.map((e) => ({ token: e.token, state: e.state, runId: e.owner ? e.owner.runId : null, kind: e.kind || 'command', runFile: e.owner ? e.owner.runFile ?? null : null, pid: e.owner ? e.owner.pid ?? null : null, since: e.createdAt || null })) }, null);
+      } catch { /* the ledger could not be read: the timeout is reported without holders */ }
+      throw new Error('coordination budget of ' + Math.round(budget / 1000) + ' s used up before a compliance slot was free');
+    }
     let r;
     try {
       r = await cap.reserve({ dir, cls: 'compliance', units: 1, limit: classLimit, demand: tool ? demand : null, owner, admission: tool && !exclusive ? admission : null,

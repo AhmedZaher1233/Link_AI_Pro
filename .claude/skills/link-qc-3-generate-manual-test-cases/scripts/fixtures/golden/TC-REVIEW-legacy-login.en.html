@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- render-tc-review v1.2 · source=033d6eccfe6b09f38693abd9c4d6b1eb98dc7331f0c417d58e5050bd7ec13fac · data=none · strings=none · comments=none · tracker=none · lang=en · page=0038412800dcd8160c25e280d7d284667bd411fa6debd094ce72fc09e801bbaa -->
+<!-- render-tc-review v1.2 · source=033d6eccfe6b09f38693abd9c4d6b1eb98dc7331f0c417d58e5050bd7ec13fac · data=none · strings=none · comments=none · tracker=none · lang=en · page=5c7a2152b4c13a3079d49e439cb1e7f852bee28a98ed2d47149d50c41234970b -->
 <!-- MIRROR — byte-identical copies live in five skill folders, each under assets/:
      link-qc-3-generate-manual-test-cases ↔ link-qc-3b-validate-manual-test-cases ↔
      link-qc-3c-validate-manual-test-cases-cli ↔ link-qc-5-test-run-automation ↔ link-qc-13-test-run-manual-cli.
@@ -441,6 +441,10 @@ section[id], details[id], article[id], tr[id], h3[id], .item-card[id] { scroll-m
 
   <section id="sec-test-cases">
     <div class="sec-head"><h2>Test cases</h2><span class="note">tile numbers above match these cards</span></div>
+    <div class="toolbar" id="azure-upload">
+      <span id="azure-upload-hint" role="status" hidden>Nothing opened? Start LinkQC-Upload.exe once on this computer, then press the button again.</span>
+      <button type="button" class="primary" id="azure-upload-open" data-tc="TEST-CASES-legacy-login.md" onclick="location.href='linkqc-upload://open?page='+encodeURIComponent(location.href.split('#')[0])+'&amp;tc='+encodeURIComponent(this.getAttribute('data-tc'));document.getElementById('azure-upload-hint').hidden=false;">Upload to Azure DevOps</button>
+    </div>
     <details class="card tc" id="LOGIN-01">
       <summary>
         <span class="card-id ltr">LOGIN-01</span>

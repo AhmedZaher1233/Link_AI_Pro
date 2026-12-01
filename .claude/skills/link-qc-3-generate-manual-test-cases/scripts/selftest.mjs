@@ -804,6 +804,28 @@ for (const s5name of ['link-qc-5-test-run-automation', 'link-qc-13-test-run-manu
   check('32 [API] / [DB] lines: layer derived, badged, counted, keyed; unknown BLOCKs; capture / Test-layers warnings; secret shapes', p, {});
 }
 
+/* 33 — the upload button (html-page.md §7d): once per page, at the top of the Test cases section, in both languages; it carries the
+      source file NAME only and the page renders no machine-specific path, no second script and no request. */
+{
+  const p = [];
+  for (const [lang, label] of [['en', 'Upload to Azure DevOps'], ['ar', 'رفع إلى Azure DevOps']]) {
+    const r = render({ tcPath: SAMPLE, root: here, lang, ...(lang === 'ar' ? { stringsPath: SAMPLE_STRINGS } : {}) }); const html = r.html || '';
+    const count = (re) => (html.match(re) || []).length;
+    if (count(/id="azure-upload-open"/g) !== 1) p.push(lang + ': button count ' + count(/id="azure-upload-open"/g));
+    const m = html.match(/<section id="sec-test-cases">\s*<div class="sec-head">.*?<\/div>\s*<div class="toolbar" id="azure-upload">\s*<span id="azure-upload-hint" role="status" hidden>([^<]+)<\/span>\s*<button type="button" class="primary" id="azure-upload-open" data-tc="([^"]*)" onclick="([^"]*)">([^<]+)<\/button>/);
+    if (!m) { p.push(lang + ': the button is not the first thing under the Test cases heading'); continue; }
+    if (m[2] !== 'TEST-CASES-' + r.model.feature + '.md') p.push(lang + ': data-tc ' + m[2]);
+    if (m[4] !== label) p.push(lang + ': label ' + m[4]);
+    if (!/LinkQC-Upload\.exe/.test(m[1])) p.push(lang + ': the hint does not name the uploader');
+    if (!/^location\.href='linkqc-upload:\/\/open\?page='\+encodeURIComponent\(location\.href\.split\('#'\)\[0\]\)\+'&amp;tc='\+encodeURIComponent\(this\.getAttribute\('data-tc'\)\);/.test(m[3])) p.push(lang + ': link built differently');
+    if (count(/<script>/g) !== 1) p.push(lang + ': a second script');
+    if (count(/ on[a-z]+="/g) !== 1) p.push(lang + ': inline handlers ' + count(/ on[a-z]+="/g) + ' (only the upload button may carry one)');
+    if (html.includes(here) || html.includes(here.replace(/\\/g, '/')) || /file:\/\//i.test(html)) p.push(lang + ': a machine path was rendered');
+    if (/linkqc-upload:[^']*\bTEST-CASES/.test(html)) p.push(lang + ': the link was pre-built at render time');
+  }
+  check('33 the upload button: once, top of the Test cases section, EN / AR, file name only, no path, no second script', p, {});
+}
+
 const out = {
   tool: 'selftest-render-tc-review',
   skill: path.basename(skillDir),

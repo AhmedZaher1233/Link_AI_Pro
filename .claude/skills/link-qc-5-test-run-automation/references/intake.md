@@ -63,13 +63,13 @@ Required inputs — missing from the task input AND the learning file → ASK th
    - **Report:** **A) HTML page + markdown** (recommended — `TEST-RUN-REPORT-{feature}.html` rendered from the
      markdown) or **B) Markdown only** (`TEST-RUN-REPORT-{feature}.md` + `BUG-REPORT-{feature}.md`; the renderer still
      checks the markdown — its gate runs — but no page is written).
-   - **Screenshots:** **A) Every TC** (recommended — the assertion-point image of every executed attempt, plus the
-     failure image of a failing one), **B) Failed TCs only** (a passing attempt gets no image; a failing attempt gets
-     the screen at the failure and its failure image), **C) None** (no image at all — the report's Evidence column
+   - **Screenshots:** **A) Failed TCs only** (the default — a passing attempt gets no image; a failing attempt gets
+     the screen at the failure and its failure image, kept even when a later attempt passes), **B) Every TC** (the
+     assertion-point image of every executed attempt, plus the failure image of a failing one), **C) None** (no image at all — the report's Evidence column
      shows `—`, and a bug has no image for skill 8 to attach). API / DB records are not screenshots: they are always
      written.
    `--report html|md` and `--screenshots all|failed|none` answer it in advance (never re-asked); a pipeline run
-   without them uses **html + all** (the behaviour before this question existed). Record the answer in the run file as
+   without them uses **html + failed** (failed TCs only is the default since 3.3). Record the answer in the run file as
    it is created (`<project_profile>`): `{run_file}.delivery { report, screenshots, source: asked | flag | default,
    decided_at }` — the scripts read it
    from there (`run-stage.mjs` passes `PW_SCREENSHOTS` to every command; `run-data.mjs` verify, finalize and publish

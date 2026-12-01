@@ -43,7 +43,7 @@ Decisions driven by the TC fields are marked `field`; the rest `inferred`.
 **The machine ceiling bounds every command — Auto, never asked.** `capacity.mjs` computes it from the host's TOTAL
 memory / CPU and the headed per-worker demand (the same value for every run on the machine), bounded by
 `machineMaxWorkers` in `{QA_CAPACITY_DIR | ~/.link-ai-pro/capacity}/config.json` when a human set one (absent /
-`"auto"` → 8, a safety bound — not the worker count chosen); unusable readings → 2, with the reason. `--workers`,
+`"auto"` → 8, a safety bound — not the worker count chosen); unusable readings → 4, with the reason. It is never below the 4-worker start floor unless one of the limits below is. `--workers`,
 `QA_MAX_WORKERS` and `qa-manifest.json` `execution.maxWorkers` only LOWER it; current load (memory / CPU after
 everything committed, host pressure, other runs' reservations) is decided at every launch and recorded. The worker
 count actually used is the dispatcher's ramp (`<parallel_readiness>`); `workers_parallel` is only the legacy
@@ -176,7 +176,7 @@ the application or provisions per-worker application instances to win parallelis
 - **Dispatch.** The conflict-free pool runs in BATCHES (one multi-worker command per batch of max(4 × workers, 8)
   TCs, never a split unit, reserved and released per batch); every restricted / ordered / barrier / run-alone unit runs
   as its own child, never two conflicting units at once and a run-alone unit beside nothing (25b checks both). The
-  pool's workers follow the RAMP, which adapts between batches: start at min(2, the Auto ceiling); a window = at least
+  pool's workers follow the RAMP, which adapts between batches: start at min(4, the Auto ceiling) with no host check (the start floor); a window = at least
   max(3, workers) tests and 60 s of batch WALL time (start-up and clean-up included; short batches accumulate); one +1
   trial after a healthy window — straight to the worker count this environment last validated (`ramp.json`,
   performance history only) — kept only with ≥ 10 % more throughput per wall minute, else reverted and held; −1 on

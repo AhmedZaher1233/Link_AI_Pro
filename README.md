@@ -329,7 +329,9 @@ of `PUBLISHED AND VERIFIED` · `PUBLISHED, NOT VERIFIED` · `PUBLISHED WITH MISM
 (skill 5's column), the introduced tags and the suite. The approved source document is never modified.
 `--suite-only <suite URL | planId suiteId>` skips beautify + publish and only adds the already-published
 work items of `ADO-MAP.md` to that Test Plan suite (additive; the `Suite` column records it) — the
-suite is where skill 7 later records outcomes.
+suite is where skill 7 later records outcomes. The two bulk reads (remote state before the plan,
+read-back after the writes) may run in a subagent on a cheaper model (pilot) — reads only, accepted
+after the skill's own spot check, otherwise read inline; the plan, the writes and `verify` never move.
 
 ### 5 — test-run-automation
 Its only document rule is `Status: APPROVED`: an approved document proceeds at once; anything else
@@ -385,7 +387,7 @@ command then runs alone on the machine (exclusive execution, same confirmed rele
 directory starts nothing. Investigation probes (`scratch.mjs`) and the playwright-cli browsers of skills 3c, 5b and 9
 count against the same ceiling (one session hold per browser). A read-only **parallel readiness check**
 (`scripts/parallel-plan.mjs`) derives every TC's data claims and execution units on every run; the default
-scheduler **dispatches** on it — independent tests in batches whose worker count a ramp adapts (start at 2, +1 only
+scheduler **dispatches** on it — independent tests in batches whose worker count a ramp adapts (start at 4 with no host check, +1 only
 with measured headroom and ≥ 10 % more throughput, back off on interference or environment-wide throttling),
 conflicting units apart, unknown effects alone — and runs SERIALLY whenever that proof is missing or stale (the check
 is re-planned automatically from a dependency fingerprint). Before every run the skill **reconciles an existing
@@ -396,7 +398,7 @@ Playwright, TypeScript and shared config are found the way Node resolves them �
 `node_modules` (`scripts/project-env.mjs`); one `run-stage.mjs preflight` call answers environment, capacity, workers and
 tools before the first stage, and a test that resets shared server state or moves the server clock always runs alone.
 At the start of every run ONE question asks **what to deliver**: the report as an HTML page + markdown or markdown only,
-and screenshots for every TC, failed TCs only or none (`--report html|md`, `--screenshots all|failed|none` answer it;
+and screenshots for failed TCs only (the default), every TC or none (`--report html|md`, `--screenshots all|failed|none` answer it;
 a pipeline run gets HTML + every screenshot). The choice changes what is produced, never a gate — API / DB records are
 always written and the markdown is still checked by the renderer. After the first run the skill heals automation defects and **re-runs only the TCs those
 fixes touched** (decided per TC by `scripts/impact.mjs` from a code fingerprint of each test's page
@@ -471,6 +473,17 @@ review page (one shared shell: header, tiles, cards, viewer, theme toggle and co
 every bug and phase takes a reviewer comment the same way; a comment never changes a bug's status
 on its own. The story folder's top level holds nothing else (plus the reviewer's optional
 `REVIEW-COMMENTS-{feature}.md`); folders from the older layout are read-only history.
+
+**Aggregated report, 4-worker start, fresh start (link-qc-5 3.3 / 5c lite 1.6).** The run report opens with `## Overall`
+— the latest status of every TC across all phases, with the phase, stage and worker that produced it — and each phase shows
+the workers that actually ran (`yes / smoke ×1 · positive ×4 (ceiling 5)`) plus a `### Workers` table; an expected failure
+(`test.fail()`) is its own `XFAIL` bucket, never a pass. Independent tests start at 4 workers and a memory / CPU reading
+only decides going above that — it never blocks, lowers or pauses a run. `run-data.mjs archive` (5c: `lite archive`,
+`init-run --fresh`) moves a story's whole run state into one dated `reports-archive/` folder so the next run is phase 1.
+A TC that fails in two commands in a row is healed automatically when playwright-cli is already installed: one look at
+that flow in Chrome, a fix in test code only, a re-run of the affected TCs — after the stage, before the next one, with
+no question, install or block; application bugs stay failures, and the report's `Automation healing` line says healed /
+failed / skipped per TC.
 
 **API and DB test cases (link-qc-5 3.0).** TCs with `[API]` / `[DB]` lines are automated in the same suite and gates: pure
 API / DB / API+DB TCs in a browserless `backend` Playwright project, hybrid TCs in the browser project, through
@@ -630,7 +643,9 @@ without `--gate`.
 Stack-agnostic implementation audit. First run profiles the repository (languages,
 frameworks, layers, requirement sources) and caches it in
 `Testing/White_Box_Testing/.project-profile.md`. Then traces the requirement in code and
-reports gaps, potential bugs and reproduction scenarios. Read-only on the codebase.
+reports gaps, potential bugs and reproduction scenarios. Read-only on the codebase. The wide code
+search may run in a read-only subagent on a cheaper model (pilot); tracing and every finding stay on
+the session's model, and without the Agent tool the search runs inline with the same report.
 
 ### 11 — discover-business-rules
 The reverse direction of skill 10: starting from a story it reads the code and writes every rule
@@ -654,6 +669,15 @@ skill and never touches the files the skills write (REQ, TC documents, review pa
 the learning file, run reports). Explicit invocation only; "stop adhd mode" turns it off. Part of
 the sync set since 2026-09-27 (previously the local helper `i-have-adhd`, which `/sync-skills`
 now replaces). Adapted from [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).
+
+### The companion app — Link QC Workbench (not a skill, not in this repository)
+`LinkQC-Upload.exe` is a standalone app for testers: a project's test cases, run reports and bugs as pages, upload to
+Azure DevOps by fixed REST code (no model, no MCP), review comments, a saved PAT and background Claude Code jobs. It was
+"skill 15" in this repository until 2026-11-30 and now lives in its own project, **LinkQC-Workbench**, which holds copies
+of the review-page renderer (skill 3), the run-report renderer (skill 5) and the publish decision scripts (skill 4) and
+refreshes them from this repository with its `scripts/sync-engines.mjs`. What stays here is the review page's
+**Upload to Azure DevOps** button (skills 3 / 3b / 3c, `html-page.md` §7d): it opens that app through the
+`linkqc-upload://` link once the exe has been started on the computer. `/sync-skills` does not install the app.
 
 ### find-skills
 Helper for discovering and installing community skills from <https://skills.sh/> with
@@ -871,6 +895,8 @@ node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-run-stage.mjs
 node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-impact.mjs --pretty
 node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-scratch.mjs --pretty
 node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-references.mjs --pretty
+node .claude/skills/link-qc-5-test-run-automation/scripts/cli-heal.mjs start|record|status --results-root <story folder> [--cwd <automation root> --tc <TC-ID>] [--result fixed|skipped …] [--pretty]
+node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-cli-heal.mjs --pretty
 node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-profile-run.mjs --pretty
 node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-check.mjs --pretty
 node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-run-data.mjs --pretty

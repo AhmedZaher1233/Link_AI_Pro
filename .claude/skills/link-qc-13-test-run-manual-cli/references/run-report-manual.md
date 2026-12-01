@@ -57,6 +57,7 @@ manual phase must leave `mismatches[]` empty and must not raise `evidence-file-m
 source revision — you never touch it), `Run file`, `Screenshots`, `Progress log`, `Earlier
 phases` (kept). **Run history**: ONE new row; add the `Partial` column to the table the first
 time any phase holds a PARTIAL row.
+**A report that holds `## Overall`** (written by skill 5 3.3): add or update the Overall row of every TC of your phase (`Status`, `Phase` = N, `Stage`, `Worker` `—`) and recount its `**Overall results:**` line — the renderer compares both with the Results tables. An `Expected failure` column or a `### Workers` sub-section in skill 5's phases stays as written; your phase needs neither (an existing `Expected failure` column gets `0`).
 
 **`## Phase N — YYYY-MM-DD`** then:
 

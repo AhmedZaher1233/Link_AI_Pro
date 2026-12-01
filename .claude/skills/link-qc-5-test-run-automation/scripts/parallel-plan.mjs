@@ -560,11 +560,11 @@ export function sharedStateFns(abs) {
     }
   }
   // module level (outside every function body): runs on import
-  const inside = (i) => bodies.some((b) => i > b.start && i < b.end);
-  for (const site of sharedStateSites(s, 0, s.code.length, { setup: false })) {
-    const idx = s.code.split('\n').slice(0, site.line - 1).join('\n').length + 1;
-    if (!inside(idx)) res.topLevel.push(site);
-  }
+  // judged by LINE, bounds included: a one-line method (`async reset() { await request.post('/dev/reset'); }`) holds its
+  // site on the line of its own braces — the start of that line lies before the body and is not "outside every function"
+  const spans = bodies.map((b) => [s.lineOf(b.start), s.lineOf(b.end)]);
+  const inside = (line) => spans.some(([a, z]) => line >= a && line <= z);
+  for (const site of sharedStateSites(s, 0, s.code.length, { setup: false })) if (!inside(site.line)) res.topLevel.push(site);
   return res;
 }
 
@@ -794,10 +794,19 @@ function effectClaims(effects, where) {
   return out;
 }
 
+// the evidence wordings of sharedStateSites() / the TC-text reset — keep in step with them
+const SHARED_STATE_EVIDENCE_RE = /resets shared (server state|data)|clears shared data|changes the server clock|a reset whose scope cannot be placed|a clock whose owner cannot be placed/;
 const dedupeClaims = (claims) => {
   const seen = new Set();
   const out = [];
-  for (const c of claims) { const k = c.key + '|' + c.mode + '|' + (c.own ? 1 : 0); if (seen.has(k)) continue; seen.add(k); out.push(c); }
+  // one claim per key and mode — except a shared-server-state barrier (a reset, the server clock), which is kept beside an
+  // earlier run-alone claim: it is a different reason, and the reasons / conflicts_brief must name it
+  for (const c of claims) {
+    const sharedState = c.key === GLOBAL_KEY && c.mode === 'exclusive' && SHARED_STATE_EVIDENCE_RE.test(c.evidence || '');
+    const k = c.key + '|' + c.mode + '|' + (c.own ? 1 : 0) + (sharedState ? '|' + c.evidence : '');
+    if (seen.has(k)) continue;
+    seen.add(k); out.push(c);
+  }
   return out;
 };
 
@@ -1263,7 +1272,7 @@ export function planParallel({ root, specs = [], tc = null, data = null, learnin
   for (const u of units.filter((x) => !isGlobal(x))) if (greedy.every((g) => !unitsConflict(g, u).conflict)) greedy.push(u);
   const candidateConcurrency = greedy.length;
   const ceil = Number(ceiling) > 0 ? Math.floor(Number(ceiling)) : null;
-  const recommendedInitialWorkers = Math.max(1, Math.min(2, ceil || 2, candidateConcurrency || 1));
+  const recommendedInitialWorkers = Math.max(1, Math.min(4, ceil || 4, candidateConcurrency || 1));   // the start floor (capacity.mjs START_WORKERS)
   const knownMs = units.map((u) => u.expectedMs).filter((x) => typeof x === 'number');
   const serialOnlyMs = knownMs.reduce((a, b) => a + b, 0);
   const plannedMs = units.length ? simulate(units, pool, recommendedInitialWorkers) : 0;
