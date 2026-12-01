@@ -16,10 +16,14 @@ This repository is the **canonical source**. Any project pulls the skills from h
     link-qc-2-review-requirements/                 review a story / spec, produce the structured REQ file
     link-qc-3-generate-manual-test-cases/          design manual TCs (EN + AR) — design only, no environment; rendered HTML review page; human approval gate
       SKILL.md INPUT.txt references/ (8) scripts/ (render-tc-review, selftest + fixtures) assets/ (2: page body + shared report shell)
+    link-qc-3-generate-manual-test-cases-lite/     OPTIONAL, lightweight twin of 3: manual TCs in one pass from one SKILL.md (no renderer, no HTML page) — same TEST-CASES / TEST-DATA format
+      SKILL.md
     link-qc-3b-validate-manual-test-cases/         OPTIONAL: walk the TCs live with Playwright MCP, set validation states, potential bugs, test-data facts — patches the same files in place
       SKILL.md INPUT.txt references/ (10) scripts/ + assets/ mirrored byte-for-byte with skill 3
     link-qc-3c-validate-manual-test-cases-cli/     OPTIONAL, evaluation twin of 3b through playwright-cli (no MCP): same contracts, attended / secret-name login, data-change authorization, PB screenshots, the 3b-vs-3c comparison protocol
       SKILL.md INPUT.txt references/ (12) scripts/ + assets/ mirrored byte-for-byte with skills 3 and 3b
+    link-qc-3c-validate-manual-test-cases-cli-lite/ OPTIONAL, lightweight twin of 3c: live validation through playwright-cli from one SKILL.md (no MCP, no scripts) — patches the same files in place
+      SKILL.md
     link-qc-4-publish-test-cases-azure/            beautify the approved TCs and publish them to Azure DevOps with verified tags / automation status (ADO-MAP.md); --suite-only places them in a Test Plan suite later
       SKILL.md INPUT.txt scripts/ (ado-sync-plan, tc-hash, selftest-ado-sync + fixtures)
     link-qc-5-test-run-automation/                 generate + run Playwright (POM, automation inventory) inside the machine's capacity ledger and an environment lease, two script-decided compliance gates, coverage, drafted → checked → published reports, run acceptance
@@ -61,7 +65,7 @@ Every skill folder has a `SKILL.md` (the instructions Claude follows) and an `IN
    curl -fsSL -o .claude/commands/sync-skills.md https://raw.githubusercontent.com/AhmedZaher1233/Link_AI_Pro/main/.claude/commands/sync-skills.md
    ```
 
-2. In Claude Code run `/sync-skills` — it bootstraps the sync script, copies skills 1-14, 3b, 3c and 5c
+2. In Claude Code run `/sync-skills` — it bootstraps the sync script, copies skills 1-14, 3b, 3c, 5c, 3-lite and 3c-lite
    into `.claude/skills/` and updates itself. Reload the session when it tells you to. Add
    `--tools` only if you want to run skill 3c or 5b (installs `playwright-cli` and its browser) or
    annotate static design images with link-qc-6-ui-testing (installs Pillow + numpy when Python exists) — 3b and
@@ -163,7 +167,7 @@ it NEW or EXISTING before anything is touched; the mode is resolved from that sn
 `scripts/validate-setup.mjs` produces the PASS / WARN / FAIL / NOT_RUN table at the end and
 never reports PASS for a check that did not run. Run modes on an existing project:
 **audit** writes nothing at all and lists what repair would change; **repair** syncs skills
-1-14, 3b, 3c and 5c, adds missing folders, steering layers, MCP entries and learning-file sections (and,
+1-14, 3b, 3c, 5c, 3-lite and 3c-lite, adds missing folders, steering layers, MCP entries and learning-file sections (and,
 only after you say yes, `playwright-cli` for skills 3c, 5b and 9 and Pillow + numpy for link-qc-6-ui-testing), normalizes
 names (steering files, `.claude/Skills` → `.claude/skills`, legacy learning heading) and writes
 the manifest; **restructure** adds a confirmed `git mv` migration to the canonical layout.

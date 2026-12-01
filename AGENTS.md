@@ -13,8 +13,8 @@ shell scripts under skill 1, five under skill 5, and the review-page renderer + 
 mirrored under skills 3, 3b and 3c).
 
 Consumer projects pull the skills from here with `/sync-skills`. Nothing project-specific ever
-belongs in this repo. The sync set is `SKILLS` in `lib.mjs`: seventeen folders named `link-qc-{N}-{purpose}` in
-test-cycle order — 1 setup, 2 review, 3 / 3b / 3c manual TCs and their live validation, 4 publish, 5 automation,
+belongs in this repo. The sync set is `SKILLS` in `lib.mjs`: nineteen folders named `link-qc-{N}-{purpose}` in
+test-cycle order — 1 setup, 2 review, 3 / 3b / 3c manual TCs and their live validation (3-lite and 3c-lite: the single-file twins of 3 and 3c), 4 publish, 5 automation,
 5c the lightweight automation twin of 5 (standalone, vendored engine), 6 UI audit (beside the chain, gates nothing), 7-9 the optional Azure loop (TC outcomes, two-way bug sync,
 retest), 10 white-box, 11 business rules, 12 the ADHD chat output style (beside the chain, chat only,
 writes nothing), 13 the manual CLI run (report only; was `link-qc-5b-test-run-manual-cli`, prose still calls it "5b"),
@@ -42,10 +42,14 @@ project**, not to this repo. Do not create them here.
     link-qc-2-review-requirements/                 story/spec → REQ-*.md + review
     link-qc-3-generate-manual-test-cases/          manual TCs (EN/AR), DESIGN ONLY, rendered HTML review page (human gate)
       SKILL.md INPUT.txt references/ (8) scripts/ (render-tc-review, selftest, fixtures/) assets/ (2: tc-review body partial + report-shell — the one general HTML page, shared with skill 5)
+    link-qc-3-generate-manual-test-cases-lite/     lightweight twin of 3: manual TCs in one pass from ONE SKILL.md — no renderer, no HTML page; same TEST-CASES / TEST-DATA format, learning section of skill 3
+      SKILL.md only — no INPUT.txt, references, scripts or assets
     link-qc-3b-validate-manual-test-cases/         OPTIONAL live validation of a TC doc (Playwright MCP), patches in place — the default validator
       SKILL.md INPUT.txt references/ (11, incl. test-data-resolution.md — SHARED-3B-3C blocks byte-identical with 3c's) scripts/ + assets/ = byte-identical mirrors of skill 3's
     link-qc-3c-validate-manual-test-cases-cli/     OPTIONAL evaluation twin of 3b on playwright-cli (no MCP); same contracts; NO scope gate (walks every TC); comparison protocol
       SKILL.md INPUT.txt references/ (13, incl. test-data-resolution.md — shared contract with 3b) assets/ (template mirror + comparison template) scripts/ = mirrors of skill 3's
+    link-qc-3c-validate-manual-test-cases-cli-lite/ lightweight twin of 3c: live validation through playwright-cli from ONE SKILL.md (no MCP, no scripts); patches the same files in place, learning section of skill 3c
+      SKILL.md only — no INPUT.txt, references, scripts or assets
     link-qc-4-publish-test-cases-azure/            beautify approved TCs → Azure DevOps + ADO-MAP.md with verified tags / automation status; --suite-only places published TCs in a Test Plan suite later
       SKILL.md INPUT.txt scripts/ (ado-sync-plan, tc-hash — canonical copy, selftest-ado-sync + fixtures/ado-sync/)
     link-qc-5-test-run-automation/                 Playwright POM generation (automation inventory first) + staged run (one run-stage.mjs call and one message per stage, isolation check inside) + targeted re-run of the TCs a fix touched (impact.mjs) + 2 compliance gates

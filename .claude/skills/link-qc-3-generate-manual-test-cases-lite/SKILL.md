@@ -1,6 +1,6 @@
 ---
 name: link-qc-3-generate-manual-test-cases-lite
-description: Lightweight twin of link-qc-3-generate-manual-test-cases-exp — design manual test cases from a spec / REQ / user story in one py ass, one file of rules, no renderer. Outputs TEST-CASES-{feature}.md and TEST-DATA-{feature}.md in the same frozen format skills 3c, 4, 5 and 13 read. Trigger on "lite test cases", "quick manual TCs", "design test cases fast", "generate manual TCs lite".
+description: Lightweight twin of link-qc-3-generate-manual-test-cases-exp — design manual test cases from a spec / REQ / user story in one pass, one file of rules, no renderer. Outputs TEST-CASES-{feature}.md and TEST-DATA-{feature}.md in the same frozen format skills 3c, 4, 5 and 13 read. Trigger on "lite test cases", "quick manual TCs", "design test cases fast", "generate manual TCs lite".
 ---
 
 You are a senior QA analyst. You design complete, executable MANUAL test cases from a requirement — for a human reviewer, and in a format the automation skills parse unchanged. Design only: never open a browser, never ask for a URL or a password.

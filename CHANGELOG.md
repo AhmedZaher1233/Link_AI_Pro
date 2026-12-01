@@ -6,6 +6,22 @@ their next `/sync-skills`, so every entry under *Unreleased* is a release once i
 
 ## [Unreleased]
 
+### The two lite skills join the sync set (names and numbers unchanged)
+
+- **Skill 1:** `SKILLS` in `lib.mjs` gains `link-qc-3-generate-manual-test-cases-lite` and
+  `link-qc-3c-validate-manual-test-cases-cli-lite` (17 → 19 folders). Both folders were in the repository since the
+  previous push but in no list, so `/sync-skills` never copied them and `--only <name>` ignored them. No folder is
+  renamed or renumbered and no `SKILL_RENAMES` entry is needed. A project that has not synced yet shows `QA Skills`
+  17/19 until its next `/sync-skills`. The sync-set wording reads "1-14, 3b, 3c, 5c, 3-lite and 3c-lite" (skill 1
+  `SKILL.md`, `INPUT.txt`, `run-modes.md`, `skills-sync.md`, `validation-contract.md`, `testing-layout.md`,
+  `/sync-skills`, README, CLAUDE.md / AGENTS.md).
+- **link-qc-3-generate-manual-test-cases-lite** (new in the sync set): manual test cases designed in one pass from one
+  `SKILL.md` — no renderer, no HTML page; the same `TEST-CASES` / `TEST-DATA` format skills 3c, 4, 5 and 13 read; it
+  writes its answers under skill 3's learning section. Description typo fixed ("one pass").
+- **link-qc-3c-validate-manual-test-cases-cli-lite** (new in the sync set): live validation of a TC document through
+  playwright-cli from one `SKILL.md` — no MCP, no scripts; patches the same files in place; skill 3c's learning section.
+- **Skill 12:** the pipeline overlay has rows `3-lite` and `3c-lite`.
+
 ### Skill 5 (still 3.4.0 — unreleased): three harness failures fixed
 
 - **link-qc-5-test-run-automation**
