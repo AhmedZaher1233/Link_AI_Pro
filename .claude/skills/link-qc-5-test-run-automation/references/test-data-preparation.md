@@ -3,7 +3,7 @@
 Loaded by `SKILL.md` at **Preparing Test Data** only when a requirement is `MISSING`, `UNKNOWN` or
 `IMPOSSIBLE` after step 3 of `<data_readiness>` (`references/test-data-readiness.md`; steps 1-3, 8
 and 9 are there). The twelve principles and the consent table below are word for word the ones of
-skills 3b / 3c (`references/test-data-resolution.md`) and 5b (`references/test-data-preparation.md`);
+skills 4 (`references/test-data-resolution.md`) and 5b (`references/test-data-preparation.md`);
 edit every copy together.
 
 ## P. Test-data preparation — the twelve principles

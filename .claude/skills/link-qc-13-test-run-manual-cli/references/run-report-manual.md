@@ -108,7 +108,7 @@ readiness` (`**Verdict:** READY | READY-WITH-SKIPS ({n} TCs)[ — {p} gaps prepa
 Effective stamped values · Verified on · Cleanup`, `Decision` ∈ `READY` · `prepared (api|ui|db)` ·
 `skip — data_missing` · `skip — not creatable` · `skip — QC declined` (`test-data-preparation.md`
 §5; the renderer counts them and shows a `Decisions:` line) — or `all ready`) · `### Deviations`
-(bullets routed to skill 3 `--revision`, incl. "repeats share one conversation", any 3b / 3c
+(bullets routed to skill 3 `--revision`, incl. "repeats share one conversation", any skill 4
 state this run contradicts, every stamped-value substitution `D{n} "{item}": {field} — TC says
 {literal}, the system stamped {value}; the observation used the stamped value — route to skill 3
 --revision`, every record left behind, or `- none`). You never write `Run plan`, `Coverage`, `Unverified
@@ -126,6 +126,32 @@ the `reply.md` link + the failed check / criterion) · `History` (appended `- ph
 PASS | not run: {note}`). Title voice: "The system doesn't X when Y" / "The assistant doesn't X
 when asked Y". The header's `**Bugs:**` line is recomputed from the entries. `resolved` only
 after a passing retest in this phase; a bug whose TC did not run → `not-checked-this-run`.
+
+### 5a. The Azure bug ledger — read, never written
+
+`ADO-BUG-MAP.md` in the story's TestCases folder (beside `ADO-MAP.md`) is skill 8's ledger, also
+written by the Link QC Workbench. You never write it and never touch Azure DevOps (invariant 9,
+self-review check 3). When it exists, compare it with the bug file after the phase is written,
+row by (`Source`, `Bug ID`):
+
+| Bug file says | Ledger row says | Report as |
+|---|---|---|
+| `open` | no row, or no `ADO Work Item ID` | **not in Azure** |
+| `resolved (phase N)` set this phase | `ADO state` not Resolved / Closed / Done / Removed | **close pending in Azure** |
+| `open` again this phase | `ADO state` Resolved / Closed / Done | **reopen pending in Azure** |
+| any status | `Local status` differs from it | ledger behind the bug file |
+
+Put the result on the final message's `**Azure bugs:**` line with the next step: skill 8
+(md → Azure) or the Workbench's *Upload bugs*. Both search the story for each bug's identity line
+before a create, so neither duplicates a bug the other filed. No ledger → `no ADO-BUG-MAP.md — not
+synced (skill 8 when needed)`.
+
+When the user asks in this session to file, close or reopen bugs in Azure, do it through skill 8,
+never with a direct Azure DevOps write. A bug filed outside skill 8 has no identity line and no
+ledger row, so the next upload creates a second copy of it. If it was done anyway, the work-item
+IDs go into the ledger (skill 8 repairs the map, or the rows are added by hand — `Bug ID · Source ·
+ADO Work Item ID · Story ID · Local status · ADO state · Last sync · Note`) before any upload, and
+the final message says so.
 
 ## 6. `.runs/phase-N.json` — the generic subset of `skill6-run/1`
 

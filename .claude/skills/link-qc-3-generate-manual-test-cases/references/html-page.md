@@ -1,9 +1,9 @@
 <!-- MIRROR — byte-identical copies live in the sibling skill folders
-     (link-qc-3-generate-manual-test-cases ↔ link-qc-3b-validate-manual-test-cases ↔ link-qc-3c-validate-manual-test-cases-cli,
-     each under references/). Edit all three; scripts/selftest.mjs case 0 sha256-compares every mirrored file. -->
+     (link-qc-3-generate-manual-test-cases ↔ link-qc-4-validate-manual-test-cases-cli,
+     each under references/). Edit both; scripts/selftest.mjs case 0 sha256-compares every mirrored file. -->
 # The review page — `TC-REVIEW-{feature}.html` is RENDERED, never hand-written
 
-Load at the delivery step of skill 3 and at the write-back step of skill 3b or 3c.
+Load at the delivery step of skill 3 and at the write-back step of skill 4.
 
 **Never hand-write this page. Run the script.** `scripts/render-tc-review.mjs` turns
 `TEST-CASES-{feature}.md` (+ `TEST-DATA-{feature}.md`, + the Arabic strings sidecar, + the reviewer's
@@ -44,7 +44,7 @@ Read the payload, never the HTML: `gate`, `gateReason`, `counts`, `mismatches[]`
 | Gate | Cause | What you do |
 |---|---|---|
 | `PASS` | header consistent, vocabulary valid, (Arabic) every key translated | deliver the page |
-| `MISMATCH` | a header line disagrees with the tables (`mismatches[]`), and/or Arabic keys are missing or stale | the page IS written (with a warning strip / preview banner). **Fix the header lines in the markdown** (skill 3) or the counts you patched (3b), re-render. An Arabic page with `arabicComplete: false` is a **preview** — say so; never call it the Arabic deliverable |
+| `MISMATCH` | a header line disagrees with the tables (`mismatches[]`), and/or Arabic keys are missing or stale | the page IS written (with a warning strip / preview banner). **Fix the header lines in the markdown** (skill 3) or the counts you patched (skill 4), re-render. An Arabic page with `arabicComplete: false` is a **preview** — say so; never call it the Arabic deliverable |
 | `BLOCKED` | something would make the page wrong: out-of-vocabulary `Type` / `Validation` / test-data status (the five words `READY` / `MISSING` / `IMPOSSIBLE` / `UNKNOWN` / `NOT CREATABLE`), a table row with the wrong cell count, a TC without `Type` / `Steps` / `Expected Result`, a TC whose test layer is `unknown` (`layer-unknown`: `[API]` / `[DB]` lines without a backend action step, or an unmarked Expected line in a TC with no UI step), a password-shaped literal in a step, an expected-result line or a reviewer comment (incl. a `Bearer` / JWT / `scheme://user:pass@` literal — a `[A/E/D{n}]` token or a `$name` after `token:` / `api-key:` is a reference, never a secret), a placeholder the model cannot fill, a hand-edited page without `--force` | nothing is written. Fix the markdown (`errors[]` names the line) and re-render. Never bypass by writing HTML yourself |
 | `NOT_RUN` | no `--tc`, or the file does not exist | fix the path |
 
@@ -83,15 +83,15 @@ requirements).
 | Element | Shape the renderer expects |
 |---|---|
 | Title | `# Test Cases — {feature}` |
-| Header lines | `**Key:** value`, one per line, before the first `##`. Compared with the tables: `Total test cases`, `Smoke TCs`, `Automation candidates`, `MCP validation` (six numbers in the frozen order), `Manual-only scenarios`, `Requirement coverage (weighted)`, `App validation progress`. Also read: `Status`, `Scope`, `Generated`, `Entry case`, `Implementation status`, `Requirement IDs covered`, `Review page language`, and the validator stamp inside `MCP validation` (`— by 3b on {date}, env {name}, scope {mode}[, re-run {n}]`; skill 3c writes `— by 3c on … , tool cli`). The payload reports it as `document.stamp` (`by`, `date`, `env`, `scope`, `rerun`, `tool`) and the page says "validated by 3b on" or "validated by 3c on" accordingly |
+| Header lines | `**Key:** value`, one per line, before the first `##`. Compared with the tables: `Total test cases`, `Smoke TCs`, `Automation candidates`, `MCP validation` (six numbers in the frozen order), `Manual-only scenarios`, `Requirement coverage (weighted)`, `App validation progress`. Also read: `Status`, `Scope`, `Generated`, `Entry case`, `Implementation status`, `Requirement IDs covered`, `Review page language`, and the validator stamp inside `MCP validation` (skill 4 writes `— by 4 on {date}, env {name}[, re-run {n}], tool cli`; a legacy `— by 3b on …` stamp of the retired skill 3b is still read). The payload reports it as `document.stamp` (`by`, `date`, `env`, `scope`, `rerun`, `tool`) and the page says "validated by 4 on" (or "validated by 3b on" for a legacy stamp) accordingly |
 | Summary table | columns by name: `ID`, `Type`, `Locale`, `Requirement`, `Stage`, `Smoke`, `Automation Candidate`, `Data effect`, `Shared data`, `Tags` (optional), `Validation`, `Description` |
-| TC section | `### {TC-ID} — {Description}` then one `- **{Field}:** value` bullet per field; `Preconditions` and `Steps` as 2-space-indented ordered sub-lists; the optional `Tags` field (comma list or `—`) after `Shared data`; an optional `- **AI Oracle:**` sub-list after `Data Oracle` (Intent · Must contain · Must not contain · Language · Max length · Repeats / Pass threshold) is rendered as a list under the Data oracle with keys `tc.{id}.ai.{n}` — the renderer displays it and never judges it; a step, precondition or expected result starting with `[HUMAN]` is a human step; a Steps / Expected Result line starting with `[API]` / `[DB]` is a backend line and an `Expected Result` may carry a 2-space-indented `- ` sub-list (one assertion per line, keys `tc.{id}.expected.{n}`, rendered as a list under the inline value); the TC's test layer (`ui` · `hybrid` · `api` · `db` · `api+db` · `unknown`) is derived from those lines exactly like `tc-hash.mjs tcLayer` (skills 4 / 5) and never read from a field; `[A{n}]` / `[E{n}]` / `[D{n}]` tokens reference TEST-DATA rows; an optional `<!-- tc-evidence … -->` comment right after the block (`validated-on`, `env`, `build`, `scope`, `content-sha256`, `req-sha256`, `open-questions`, `checked-in-run` — one `key: value` per line; the run-metadata keys `tool` (`mcp` / `cli`; absent = written by 3b before 3c existed) and `outcome-check` are parsed into `document.evidence[]` and never rendered) |
+| TC section | `### {TC-ID} — {Description}` then one `- **{Field}:** value` bullet per field; `Preconditions` and `Steps` as 2-space-indented ordered sub-lists; the optional `Tags` field (comma list or `—`) after `Shared data`; an optional `- **AI Oracle:**` sub-list after `Data Oracle` (Intent · Must contain · Must not contain · Language · Max length · Repeats / Pass threshold) is rendered as a list under the Data oracle with keys `tc.{id}.ai.{n}` — the renderer displays it and never judges it; a step, precondition or expected result starting with `[HUMAN]` is a human step; a Steps / Expected Result line starting with `[API]` / `[DB]` is a backend line and an `Expected Result` may carry a 2-space-indented `- ` sub-list (one assertion per line, keys `tc.{id}.expected.{n}`, rendered as a list under the inline value); the TC's test layer (`ui` · `hybrid` · `api` · `db` · `api+db` · `unknown`) is derived from those lines exactly like `tc-hash.mjs tcLayer` (skill 5) and never read from a field; `[A{n}]` / `[E{n}]` / `[D{n}]` tokens reference TEST-DATA rows; an optional `<!-- tc-evidence … -->` comment right after the block (`validated-on`, `env`, `build`, `scope`, `content-sha256`, `req-sha256`, `open-questions`, `checked-in-run` — one `key: value` per line; the run-metadata keys `tool` (`mcp` / `cli`; absent = a legacy stamp of the retired skill 3b) and `outcome-check` are parsed into `document.evidence[]` and never rendered) |
 | Enhancement log | `TC-ID · Validation · What changed · Why (what the app showed)` + optional `Run` |
 | Coverage tables | traceability and coverage-score rows: `AC · REQ-ID · TC-IDs · Status · Missing`; statuses `Fully Covered` / `Partially Covered` / `Not Covered` |
 | Manual-only | `Category · TC-ID · Scenario · Why manual · Priority` (High / Medium / Low) |
 | Potential bug | `### PB-{n} — {title}` + `Test case`, `Steps to reproduce` (sub-list or `1. … 2. …` inline), `Expected result`, `Actual result` + `<!-- pb-meta: first-seen: …; last-checked: …; env: …; build: …; status: open \| resolved {date} \| not-checked-this-run[; screenshot: {path}] -->` (`screenshot` is metadata → `document.potentialBugs[]`, never rendered) |
 | Open question | `### Q-{n} — {title}` + `Affected TCs`, `Gap`, `Why it matters`, `Evidence`, `Recommended`, `Alternatives`, `Pending`, `Status` |
-| Reviewer comment (optional) | `- **Reviewer comment:** {text}` in a TC, PB or Q block, written by the reviewer. Shown in that item's comment box; never translated, never a design field (skills 4 / 5 ignore it, and it is not in the TC hash). Its lifecycle lives in the comments file (§7b) |
+| Reviewer comment (optional) | `- **Reviewer comment:** {text}` in a TC, PB or Q block, written by the reviewer. Shown in that item's comment box; never translated, never a design field (skill 5 and the publisher ignore it, and it is not in the TC hash). Its lifecycle lives in the comments file (§7b) |
 | Empty optional value | `—` (never blank, never omitted) |
 
 `TEST-DATA-{feature}.md`: the header counts, the `## 0. Environment` table (`ID · What · Value ·
@@ -168,8 +168,8 @@ contract was frozen may lack `Scope`, `Generated`, `Stage`, `App validation prog
 anchors (its tables may sit under `###` inside a `## Self-review`), evidence stamps, `## Potential
 Bugs` or `## Open Questions`. Each accommodation is listed in `compatibility[]` and the page still
 renders; nothing is written back to the markdown (the source is read-only to the script in every
-mode). Only a renamed or missing **frozen field inside a TC** blocks, because it breaks skills 4
-and 5 too. **Neither skill rewrites an old document into the new shape on its own**: add the new
+mode). Only a renamed or missing **frozen field inside a TC** blocks, because it breaks skill 5
+and publishing too. **Neither skill rewrites an old document into the new shape on its own**: add the new
 header lines and sections only when you are already rewriting that document for another reason,
 and say so in the final message.
 
@@ -177,7 +177,7 @@ and say so in the final message.
 
 Fixed chrome (headings, badge words, column headers, tile labels, captions, footer) ships inside
 the script in both languages. Per-story content is translated once and **persisted** in
-`TC-REVIEW-STRINGS-{feature}.ar.json` in the story folder (skills 4 and 5 ignore it). Keys are
+`TC-REVIEW-STRINGS-{feature}.ar.json` in the story folder (skill 5 and the publisher ignore it). Keys are
 derived mechanically (`tc.{TC-ID}.step.{n}`, `tc.{TC-ID}.expected`, `coverage.{n}.ac`,
 `data.{Dn}.name`, `pb.{PB-id}.actual`, `q.{Q-id}.gap`, `finding.{bucket}.{n}`, …); values with no
 lowercase word (IDs, dates, TC lists, `COVERED`) are never keys and stay Latin.
@@ -244,12 +244,12 @@ comments".
 - **Response:** {what the skill did}
 ```
 
-**How a skill handles a comment.** Skills 3 `--revision`, 3b and 3c read the open entries at
+**How a skill handles a comment.** Skills 3 `--revision` and skill 4 read the open entries at
 intake. Act on each under the skill's own rules. Then change only that entry's `- **Status:**`
 value to `applied {date}`, `answered {date}` or `declined {date}`, add `- **Response:** {one plain
 sentence}` under it, and recompute the `**Comments:**` header. Never edit or delete the heading or
 the reviewer's text, never reorder or drop an entry, and never add a comment of your own. A comment
-asking for a change the skill may not make (a design field in 3b / 3c, an approved document without
+asking for a change the skill may not make (a design field in skill 4, an approved document without
 authorization) is `answered` with the route (`skill 3 --revision`), never applied silently. An
 unclear comment becomes an open question (`open-questions.md`) and stays `open`. The same rules
 apply to comment text pasted in chat. Only a confirmed answer reaches the learning file.
@@ -334,4 +334,4 @@ chrome), case 31 (section ids, contents panel, typed sort headers, no external r
 capture / `Test layers` warnings, the secret shapes) and
 the mirror cases must all pass) and regenerate the goldens only for a deliberate change (see
 `scripts/fixtures/MIRROR.md`). The renderer, its harness, its fixtures, both templates and this file
-are mirrored in three skill folders (3, 3b, 3c); copy after every edit. The shell also goes to skill 5.
+are mirrored in two skill folders (3, 4); copy after every edit. The shell also goes to skill 5.

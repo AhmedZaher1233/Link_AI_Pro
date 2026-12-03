@@ -14,7 +14,7 @@
 // cap when the ledger is rolled back: one command at a time, PID-judged, swept without a table), skill 9 beside skill 5
 // (session holds under the same ceiling, a lease accepted for its run file, contention in both directions), CONFIRMED
 // release (20: orphans of ended processes, PID reuse, the environment token, no table → held, never freed by a PID check),
-// session holds of skills 3c / 5b / 9 beside skill 5 (21: one hold per session, confirmed close, abandoned sessions) and,
+// session holds of skills 4 / 5b / 9 beside skill 5 (21: one hold per session, confirmed close, abandoned sessions) and,
 // on the REAL process table with owned local processes, cancellation and clean-up (22: orphaned, held, reclaimed — only
 // the run's own; a look-alike survives).
 //
@@ -785,13 +785,13 @@ await test('20 confirmed release: orphans of ended processes, PID reuse, environ
   eq(p, 'forceRelease (user-run) frees it', [fr.released, fr.forced, entryOf(dd, u.token)], [true, true, null]);
 });
 
-/* 21 — SESSION HOLDS for playwright-cli (skills 3c, 5b and 9) beside skill 5 under ONE ceiling (2): one hold per session
+/* 21 — SESSION HOLDS for playwright-cli (skills 4, 5b and 9) beside skill 5 under ONE ceiling (2): one hold per session
    name (acquiring it again reuses it — never counted twice; another live owner's session is refused), the mixed holds and
    a run-stage reservation never exceed the ceiling, a hold is released only when a table shows its daemon (cliDaemon.js
    <session>) and browser ended, an abandoned hold whose session still runs stays held (orphaned) until it ends, a hold
    whose owner lives but whose session closed without a release is freed after the grace (a never-opened one after the
    longer open grace), a similar session name never matches, the CLI (acquire --session, track, release --wait). */
-await test('21 session holds: 3c / 5b / 9 / skill 5 under one ceiling, one hold per session, confirmed release, abandoned sessions (gap 6)', async (p) => {
+await test('21 session holds: skills 4 / 5b / 9 / skill 5 under one ceiling, one hold per session, confirmed release, abandoned sessions (gap 6)', async (p) => {
   const d = mk('holds');
   fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ machineMaxWorkers: 2 }));   // Auto is host-dependent: bound at 2 for fixed counts
   const alive = new Set([6100, 6200, 6300]);
@@ -805,7 +805,7 @@ await test('21 session holds: 3c / 5b / 9 / skill 5 under one ceiling, one hold 
   const h5b = await hold(6200, 'skill5b-run', 'qa5b-US1-A1');
   const h9 = await hold(6300, 'skill9-run', 'qa9-US1-A1');
   const cmd = await cap.reserve({ dir: d, units: 1, owner: { runId: 'R5' }, exists, lock: LOCK });
-  eq(p, '3c + 5b fill the ceiling; 9 and a skill 5 command wait', [h3c.ok, h5b.ok, h9.ok, h9.code, cmd.ok, used()], [true, true, false, 'busy', false, 2]);
+  eq(p, 'skill 4 + 5b fill the ceiling; 9 and a skill 5 command wait', [h3c.ok, h5b.ok, h9.ok, h9.code, cmd.ok, used()], [true, true, false, 'busy', false, 2]);
   eq(p, 'recorded as a confirmed session hold', [entryOf(d, h3c.token).session, entryOf(d, h3c.token).confirm, entryOf(d, h3c.token).kind], ['qa3c-US1-A1', 'table', 'session-hold']);
   const again = await hold(6100, 'skill3c-run-2', 'qa3c-US1-A1');
   eq(p, 'the same session again → its hold reused, never counted twice', [again.ok, again.reused, again.token === h3c.token, used()], [true, true, true, 2]);

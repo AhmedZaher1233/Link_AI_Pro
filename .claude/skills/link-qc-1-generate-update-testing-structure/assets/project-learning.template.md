@@ -1,5 +1,5 @@
 # Project Learning — {project name}
-<!-- Shared knowledge base for all QA skills (skills 1-11, 3b, 3c, 5b and 5c). Read before asking; update after learning.
+<!-- Shared knowledge base for all QA skills (skills 1-11, 5b and 5L). Read before asking; update after learning.
      One tagged line per fact, plain English. Never store credentials, tokens or secrets here.
      Specs and steering documents always win over this file. -->
 
@@ -46,17 +46,12 @@
 <!-- design-time facts: spec sources per module, implementation status as stated by the tester, tag convention ([type: env]); never the review-page language (a per-run choice) -->
 #### Questions and Answers
 
-### Validation Model (skill 3b)
+### CLI Validation Model (skill 4)
 #### Knowledge
-<!-- base URL per environment (never a credential), common flows walked live (name + date), screens confirmed locale-independent, where the app shows its build number -->
+<!-- base URL per environment (never a credential), common flows walked live through playwright-cli (name + date), screens confirmed locale-independent, where the app shows its build number, the login method used per environment (attended / secrets file — a name, never a value) -->
 #### Questions and Answers
 
-### CLI Validation Model (skill 3c)
-#### Knowledge
-<!-- same facts observed through playwright-cli; the login method used per environment (attended / secrets file — a name, never a value); cross-validator answers -->
-#### Questions and Answers
-
-### Publish Model (skill 4)
+### Publish Model (Azure DevOps)
 #### Knowledge
 <!-- Azure DevOps hosting (cloud / self-hosted — which MCP server, org or org URL, project; the self-hosted server has no test plan / suite tools), process-template quirks (accepted AutomationStatus values, custom fields), tagging convention, suite placement decision -->
 #### Questions and Answers

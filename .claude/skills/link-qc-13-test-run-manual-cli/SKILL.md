@@ -2,40 +2,17 @@
 name: link-qc-13-test-run-manual-cli
 model: claude-opus-5
 description: >
-  Manual Test Run through the Playwright command line (playwright-cli) — the manual twin of
-  link-qc-5-test-run-automation. Takes skill 3's test case document (Status: APPROVED proceeds at
-  once; an unapproved document is never a dead end — ONE question: approve it now, in which case
-  the skill sets Status: APPROVED in the document for you, run it unapproved, or stop; --approve /
-  --unapproved answer in advance) plus its TEST-DATA file, probes that playwright-cli is installed (absent →
-  BLOCKED with the /sync-skills --tools hint — it never installs anything and never uses an MCP
-  server), asks ONCE for the application base URL, the username per role, the LOGIN METHOD per
-  role (attended login in a headed browser, or a secrets file whose secret NAMES are typed — a
-  password is never typed in chat or on a command line), environment notes and whether this run
-  may create / modify / delete data, PREPARES missing test data itself instead of skipping (an
-  existing automation helper, a UI journey, an endpoint read from the application's source code
-  or a database write — the last two only after an explicit "yes"; verified on its oracle, the
-  values the system stamped read back, kept unless the QC asks to clean up; "not creatable" with
-  evidence instead of "data missing"), then EXECUTES EVERY test case in full and separately in the
-  RUNNING application — a real test run, not discovery: no common-flow short-cut, no sampling, no
-  scope question — smoke first behind the 30% smoke gate (no self-heal: an application-error
-  majority stops the run), then positive, then negative, with a live progress line per TC. Each TC
-  ends PASS / FAIL / INCOMPLETE / SKIP / NOT_RUN or "PARTIAL — human step pending" (a [HUMAN]
-  step is never executed) or "PARTIAL — api/db step pending" ([API] / [DB] lines are out of tool), PASS only after the Expected Result was positively observed, with an
-  assertion-point screenshot per TC and a failure image on failure. Tests an AI chatbot / assistant
-  whose reply differs every run: a TC carrying skill 3's optional "AI Oracle" field is sent its
-  prompt, the reply TEXT is read (never a screenshot), the deterministic hard checks run first
-  (must contain / must not contain / language / length / no error / no secret echo), then Claude
-  judges the rubric (intent, grounding, no hallucinated capability, scope / refusal, injection
-  resistance, tone, consistency across repeats) per repeat against the TC's pass threshold; every
-  reply is stored verbatim beside its screenshot; an undecidable rubric becomes a question and
-  INCOMPLETE, never a guessed verdict. Writes ONLY skill 5's run report set — TEST-RUN-REPORT /
-  BUG-REPORT markdown, the .runs phase file and the RENDERED HTML page through the same renderer
-  — into skill 5's story folder with the same phase counter and bug numbering; never writes into
-  the TC document, TEST-DATA, the review page or ADO-MAP. Publishing (skill 4) is not required
-  and never asked for. Trigger on: "run the test cases manually with playwright-cli", "manual test
-  run", "execute the manual TCs with the cli", "run the approved test cases in the browser",
-  "test the chatbot", "test the AI assistant", "run the AI test cases", "manual run report",
-  "re-run the manual run", "read my comments on the manual run".
+  Manual test run through playwright-cli — the manual twin of skill 5. Takes skill 3's TEST-CASES
+  document (APPROVED proceeds; otherwise ONE question: approve now, run unapproved or stop) and its
+  TEST-DATA file; no playwright-cli → BLOCKED (never installs, never uses MCP). Asks ONCE for the
+  base URL, usernames, login method per role (attended or secret NAMES — never a password) and
+  whether data may change; prepares missing test data; executes EVERY TC in full — smoke behind the
+  30% gate, then positive, then negative. PASS only after the Expected Result was observed; [HUMAN]
+  / [API] / [DB] steps end PARTIAL. Judges AI-assistant replies by a TC's AI Oracle. Writes only
+  skill 5's run report set. Trigger on: "run the test cases manually with playwright-cli", "manual
+  test run", "execute the manual TCs with the cli", "run the approved test cases in the browser",
+  "test the chatbot", "test the AI assistant", "run the AI test cases", "manual run report", "re-run
+  the manual run", "read my comments on the manual run".
 argument-hint: "[<TEST-CASES path> | <feature> | <user-story-id> | <SPEC folder>] [--approve | --unapproved] [--audit] [--env <name>]"
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *render-run-report.mjs*), Bash(node *selftest-run-report.mjs*), Bash(node *selftest-manual-run.mjs*), Bash(node *capacity.mjs*), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *)
 ---
@@ -56,8 +33,8 @@ into the same run report set `link-qc-5-test-run-automation` writes — nothing 
 You are the **manual twin of skill 5**: same entry rule (`Status: APPROVED` proceeds; anything
 else is the one approval question), same report
 folder, same report shapes, same renderer, same phase counter and bug numbering — executed by
-you through `playwright-cli` instead of by generated Playwright code. Skills 4, 5 and 5b are
-unlocked independently; none of them is a gate for the others. You are the one skill in the suite
+you through `playwright-cli` instead of by generated Playwright code. Skills 5 and 5b are
+unlocked independently; neither is a gate for the other. You are the one skill in the suite
 that tests an **AI assistant** whose reply differs every run (`references/ai-response-rules.md`).
 
 ## Non-negotiable invariants
@@ -73,7 +50,7 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
    answer A / B in advance; a non-interactive run with neither is BLOCKED naming both flags. The
    choice is per run — never written to the learning file, never reused. You never flip a status
    silently, never to anything but `APPROVED`, and never on a document that is not a skill-3 TC
-   document (`references/intake.md` §2). Skill 4's gate is untouched by B.
+   document (`references/intake.md` §2).
 2. **The TC document is read-only (the single exception: its `Status:` line under invariant 1 A)
    — so are TEST-DATA, the review page, the strings sidecar and `ADO-MAP.md`.** A wrong step, a wrong label or a wrong expectation is a `### Deviations`
    bullet (with a `Q-{n}` when the expectation is unclear) routed to skill 3 `--revision`; never
@@ -122,7 +99,7 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
 9. **Never MCP, never installs, never switches tool.** Probe `playwright-cli` first
    (`references/browser-cli.md` §1); absent → BLOCKED with the hint "run `/sync-skills --tools`
    or `/link-qc-1-generate-update-testing-structure repair`" — before any application ask. No
-   `npm`, no `install`, no Playwright MCP (skill 3b's tool), no Azure DevOps or Docx MCP. A mid-run
+   `npm`, no `install`, no Playwright MCP, no Azure DevOps or Docx MCP. A mid-run
    tool failure follows `references/browser-cli.md` §9.
 10. **Data changes only when authorized for this run, always reconciled.** The combined ask
     includes "may this run create / modify / delete data on {env}?". A TC whose `Data effect` is
@@ -179,7 +156,7 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
 | # | Step | Load |
 |---|------|------|
 | 1 | **Intake** — locate the document(s) (path / feature / story id / SPEC folder), apply the entry rule (`APPROVED` proceeds; otherwise the ONE approval question — approve now / run without approval / stop), read TEST-DATA read-only, resolve the profile; state `{results_root}`, `{screenshots_root}`, the progress-log path and phase `N`. | `references/intake.md` §1-2 |
-| 2 | **Learning file + previous answers** — Index + tag grep (`[type: env]`, `[type: data]`, `## Common Flows`, `## UI Knowledge`), the model sections' Q&A (5b, 5, 3c, 3b, 3). | `references/learning-file.md`, `references/open-questions.md` §1 |
+| 2 | **Learning file + previous answers** — Index + tag grep (`[type: env]`, `[type: data]`, `## Common Flows`, `## UI Knowledge`), the model sections' Q&A (5b, 5, 4, 3). | `references/learning-file.md`, `references/open-questions.md` §1 |
 | 3 | **Probe playwright-cli FIRST** — absent → BLOCKED. Then ONE combined ask: base URL — the `[E1]` row (unless recorded), the username of each referenced account still `unknown`, login method per account (attended / secrets-file names), implementation status (only when the header says not yet checked), environment notes, data changes allowed (yes / no, naming the data-changing TCs) — WAIT. Record every answer except anything secret. | `references/browser-cli.md` §1, `references/intake.md` §3 |
 | 4 | **Parse the set** — stage per TC, smoke set, AI set (`AI Oracle` present; repeats and threshold per TC), human-step set, data-changing set, data items referenced, open `Q-*` of the document (read-only hints), the reviewer's open comments on the REPORT (`REVIEW-COMMENTS-{feature}.md` beside it) — hints for the run, never a state. | `references/run-plan.md` §1 |
 | 5 | **Implementation gate** — one targeted entry-point look + the answer; not-implemented parts → their TCs `SKIP — pending implementation`, never a defect. | `references/execution-rules.md` §1 |
@@ -190,7 +167,7 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
 | 9 | **Smoke gate** — fail% over the smoke set; ≤ 30 % continue; > 30 % classify, `app_bug` majority → `FAILED-STOPPED` (remaining TCs `NOT_RUN`, Outcome `SMOKE GATE FAILED`), otherwise continue with the reason. No heal, no re-run. | `references/run-plan.md` §4 |
 | 10 | **Positive stage, then negative stage** — same rules; AI TCs per the AI rules (send, wait for a stable reply, read the text, hard checks, rubric, threshold, `reply.md` per repeat); data-changing TCs per the authorization, cleanup after the screenshot. | `references/execution-rules.md`, `references/ai-response-rules.md`, `references/run-plan.md` §5 |
 | 11 | **Reconcile and close** — revert every record a data-changing TC changed where a way exists; ONE keep / clean-up question for the records this run prepared (default keep), clean up only what the user named, list what is left; close every run session; delete the run's snapshot files. | `references/execution-rules.md` §5, `references/test-data-preparation.md` §4, `references/browser-cli.md` §8 |
-| 12 | **Self-review → write → render → deliver** — the fourteen checks; then the run file (final status), the phase section + header + run-history row of `TEST-RUN-REPORT-{feature}.md`, the bug entries / Status / History of `BUG-REPORT-{feature}.md`, the renderer with `--write` (gate PASS), both harnesses, the reviewer's comments handled (Status / Response only), the learning file, the final message + structured return. | `references/self-review.md`, `references/run-report-manual.md`, `references/learning-file.md` |
+| 12 | **Self-review → write → render → deliver** — the fourteen checks; then the run file (final status), the phase section + header + run-history row of `TEST-RUN-REPORT-{feature}.md`, the bug entries / Status / History of `BUG-REPORT-{feature}.md`, the renderer with `--write` (gate PASS), both harnesses, the reviewer's comments handled (Status / Response only), the learning file, the Azure bug ledger compared read-only (`ADO-BUG-MAP.md`: not in Azure / close pending / reopen pending → skill 8 or the Workbench), the final message + structured return. | `references/self-review.md`, `references/run-report-manual.md` (§5a for the ledger), `references/learning-file.md` |
 
 Load a reference only when its step runs. A default run needs `intake.md`, `browser-cli.md`,
 `learning-file.md`, `run-plan.md`, `execution-rules.md`, `test-data-preparation.md` (when an item
@@ -240,8 +217,10 @@ failures` / `Open questions` / `Test-data readiness` / `Deviations` sub-sections
 treats your phase as an ordinary earlier phase (it counts for `N`, is named by `Previous phase`,
 is skipped by its coverage delta); skills 7 / 8 / 9 read the latest phase and the bug file
 whichever skill wrote them, and skill 9's retest may update the latest phase in place (rows of the
-TCs it retested through playwright-cli, variant `retest-cli--{lang}--r1`). You never write `automated_tc_sha256`, never touch `ADO-MAP.md`,
-never set a TC's `Validation` state.
+TCs it retested through playwright-cli, variant `retest-cli--{lang}--r1`). You never write `automated_tc_sha256`, never touch `ADO-MAP.md`
+or `ADO-BUG-MAP.md` (skill 8's ledger — read only, `references/run-report-manual.md` §5a), never
+file, close or reopen an Azure bug yourself (skill 8 does, so the ledger and the identity line stay
+right), never set a TC's `Validation` state.
 
 ## Reference index
 
@@ -251,7 +230,7 @@ never set a TC's `Validation` state.
 | `references/browser-cli.md` | playwright-cli: availability probe, `qa5b-` sessions per account, login A / B, step → command map incl. the chatbot rows, reading the page, stale refs, evidence + screenshots + `reply.md`, hygiene, mid-run failure | steps 3, 8-11 |
 | `references/run-plan.md` | set analysis, plan line, progress line, the smoke gate without heal, AI repeats as variants, re-runs | steps 4, 7, 9 |
 | `references/execution-rules.md` | implementation gate, per-TC execution, the outcome rule and the status / classification table, test data, data changes + reconciliation, failure rule, bug entry rule | steps 5, 6, 8, 10, 11 |
-| `references/test-data-preparation.md` | the twelve preparation principles + consent by way (shared with 3b, 3c, 5), the inventory of record, the five statuses incl. `NOT CREATABLE`, the nine preparation steps (discover → temporary seed → verify → stamped values → delete → keep / clean up), the two questions, the readiness decisions and where they are recorded, worked example | steps 6, 6b, 11 |
+| `references/test-data-preparation.md` | the twelve preparation principles + consent by way (shared with skills 4, 5), the inventory of record, the five statuses incl. `NOT CREATABLE`, the nine preparation steps (discover → temporary seed → verify → stamped values → delete → keep / clean up), the two questions, the readiness decisions and where they are recorded, worked example | steps 6, 6b, 11 |
 | `references/ai-response-rules.md` | the AI testing rules: reading the reply, hard checks, rubric, verdict and threshold, repeats, `reply.md`, bug voice, what never happens | step 10 |
 | `references/run-report-manual.md` | what a manual phase writes into skill 5's report set: commands, gate, folder, `### Run` bullets, Stages / Results, bug file, run file subset, provenance and comments | steps 7, 12 |
 | `references/open-questions.md` | search-first rule, the `Q-{n}` shape, where a question lives here (the phase, never the document), never-act-unanswered | any ask |
@@ -285,6 +264,7 @@ never set a TC's `Validation` state.
 | … | k / n | all passed / {check} failed on r{k} | met / {criterion} not met on r{k} / cannot judge → Q-{n} | PASS / FAIL (app_bug | ai_rubric_failure) / INCOMPLETE | {variant folders} |
 
 **Bugs:** {new BUG-ids with TC + title} · retested {ids: resolved / open} · not checked {ids}
+**Azure bugs:** {in step with ADO-BUG-MAP.md | not in Azure {ids} · close pending {ids} · reopen pending {ids} · ledger behind {ids} — next: skill 8 (md → Azure) or the Workbench's Upload bugs | no ADO-BUG-MAP.md — not synced (skill 8 when needed)}
 **Data changes:** {authorized | not authorized} · {n} made ({t} by TCs · {p} preparations) · {n} cleaned up · {n} kept · {n} left ({identities})
 **Test data:** ready {n} · prepared {p} (api {a} · ui {u} · db {d}) · skipped {s} (data_missing {x} · not creatable {y} · QC declined {z}) · stamped values substituted: {n} · left behind: {identities | none}
 **Skips:** {TC-ID — reason, …} | none

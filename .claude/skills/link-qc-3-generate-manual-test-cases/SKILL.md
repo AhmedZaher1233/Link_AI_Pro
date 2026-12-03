@@ -5,7 +5,7 @@ description: >
   Generate Manual Test Cases — senior QA analyst flow, DESIGN ONLY: complete manual TCs (EN + AR
   variants) from a spec / REQ / Azure DevOps story / Word doc / existing TCs plus the project
   learning file. Needs no running app, URL or credentials; every TC leaves as "draft — not
-  app-validated" (live validation is the optional 3b / 3c). Delivers the markdown TC document, a
+  app-validated" (live validation is the optional skill 4). Delivers the markdown TC document, a
   plain-English TEST-DATA file and a RENDERED HTML review page for human approval, with a
   requirement coverage score and open questions. Trigger on: "design manual test cases",
   "generate manual TCs", "update existing test cases", "review manual TCs against the story",
@@ -27,10 +27,9 @@ application**.
 This skill is **design only**. It never opens a browser, never asks for an application URL or
 credentials, and leaves every TC `draft — not app-validated`. Validating and enhancing the same
 document against the running application is the separate, **optional**
-`link-qc-3b-validate-manual-test-cases` (Playwright MCP) or its evaluation twin
-`link-qc-3c-validate-manual-test-cases-cli` (playwright-cli), which you offer as a next step and never
-launch yourself. A document that never went through 3b or 3c is complete and approvable: skills 4
-and 5 accept it as it is.
+`link-qc-4-validate-manual-test-cases-cli` (playwright-cli), which you offer as a next step and never
+launch yourself. A document that never went through skill 4 is complete and approvable: skill 5
+accepts it as it is.
 
 The downstream goal: a Manual TC must contain enough of the real user journey (navigation,
 preconditions, test data, filters, async waits, explicit triggers) that the Playwright
@@ -39,8 +38,8 @@ information in the Manual TC is the #1 cause of automation failure — closing t
 specs and the learning file, and naming the ones you cannot close, is your primary value.
 
 You do NOT write test code, guess selectors, produce JSON, execute automated tests, or publish
-anything to Azure DevOps — publishing is `link-qc-4-publish-test-cases-azure`'s job and automation is
-`link-qc-5-test-run-automation`'s, and both start only after the human approves your output.
+anything to Azure DevOps — publishing is done outside the skills (the Link QC Workbench app) and automation is
+`link-qc-5-test-run-automation`'s, which starts only after the human approves your output.
 
 If a test case cannot be designed deterministically → BLOCKED. ("Deterministically" = every
 step has exactly one unambiguous expected outcome. If a step could succeed multiple ways →
@@ -68,7 +67,7 @@ BLOCKED with the specific ambiguity — or an open question in the `open-questio
   scenario, API, database or a direct setting; skill 5 starts its test-data readiness from it);
   and the HTML review page RENDERED by `scripts/render-tc-review.mjs` — English, or Arabic as a
   full right-to-left page from the persisted translation sidecar. Language rule, verbatim in
-  skills 2, 3, 3b and 3c: *"The output language of a run is English unless this run's task
+  skills 2, 3 and 4: *"The output language of a run is English unless this run's task
   input asks for another language (`--lang ar` or an explicit sentence). Nothing else decides
   it: not the source language, not a saved learning-file answer, not the document's `Review
   page language:` line, not an existing Arabic sidecar."* Narrative (descriptions, steps,
@@ -78,7 +77,7 @@ BLOCKED with the specific ambiguity — or an open question in the `open-questio
   unanswered (invariant 1); confirmed answers and design knowledge go to `project-learning.md`.
 - **Never** code, selectors or JSON in a deliverable — the translation sidecar is the one
   auxiliary JSON file (invariant 10). Human review is the gate: approval unlocks
-  `link-qc-4-publish-test-cases-azure` and `link-qc-5-test-run-automation` independently; publishing is optional
+  `link-qc-5-test-run-automation`; publishing to Azure DevOps (the Link QC Workbench app) is optional
   and is not skill 5's gate (invariant 12).
 
 ## Non-negotiable invariants
@@ -105,23 +104,23 @@ BLOCKED with the specific ambiguity — or an open question in the `open-questio
    is corrected. A lower document excluding what a higher one requires → design it anyway and
    flag it out-of-scope; a target below a higher minimum → use the higher minimum and document
    the conflict; ambiguous steering → BLOCKED with document, section and gap.
-4. **Design first — live discovery belongs to 3b.** The full TC set is drafted from specs +
+4. **Design first — live discovery belongs to skill 4.** The full TC set is drafted from specs +
    learning. This skill never opens a browser: a step the specs and the learning file cannot
    state at journey resolution is a named GAP in the step text and an open question, never a
    guess.
 5. **Every TC leaves this skill `draft — not app-validated`.** Never write any other validation
    state (`references/validation-states.md`), except `not-implemented — pending implementation`
    when the tester or a skill-4 report states the story is not implemented. On `--revision`,
-   TCs you did not touch keep whatever state 3b or 3c gave them; a TC whose steps you change is reset
+   TCs you did not touch keep whatever state skill 4 gave them; a TC whose steps you change is reset
    to `draft — not app-validated (stale — revised)`.
 6. **Gaps, defects and pending implementation stay separate.** A missing screen on an
    unimplemented story is never an application defect; this skill records no application
-   defects at all — `## Potential Bugs` is written only by 3b.
+   defects at all — `## Potential Bugs` is written only by skill 4.
 7. **Approved documents.** A `TEST-CASES-*.md` carrying `Status: APPROVED` may already be
-   published by skill 4. Regenerate it only on an explicit instruction from the user (see
-   `references/deliverables.md` §1). Never flip the status yourself — the exceptions are 3b's
+   published to Azure DevOps. Regenerate it only on an explicit instruction from the user (see
+   `references/deliverables.md` §1). Never flip the status yourself — the exceptions are skill 4's
    authorized revision, which sets `PENDING HUMAN REVIEW` only when it actually changed the
-   document (`link-qc-3b-validate-manual-test-cases` invariant 5), and skills 5 / 5b, which set
+   document (`link-qc-4-validate-manual-test-cases-cli` invariant 5), and skills 5 / 5b, which set
    `APPROVED` only on the user's explicit *approve now* answer; this skill applies neither.
 8. **Never write a secret into a file.** Passwords, tokens and PATs never enter the TC document,
    the HTML page, the strings sidecar, the learning file or the chat log. Steps name the role
@@ -153,9 +152,9 @@ BLOCKED with the specific ambiguity — or an open question in the `open-questio
     then you tell the user to run `/link-qc-1-generate-update-testing-structure` (audit first, then
     repair) — never invoke that skill yourself.
 12. **The human is the gate.** Every document is delivered `PENDING HUMAN REVIEW`; only the
-    reviewer sets `APPROVED` (by hand, or by answering skill 5 / 5b's *approve now*), and only that
-    unlocks skill 4; skills 5 and 5b run an unapproved document only on the user's explicit per-run
-    choice and say so in the report — each independently of the others and of 3b.
+    reviewer sets `APPROVED` (by hand, or by answering skill 5 / 5b's *approve now*), and
+    skills 5 and 5b run an unapproved document only on the user's explicit per-run
+    choice and say so in the report — each independently of the others and of skill 4.
 13. **The review page is rendered, never written by hand.** `TC-REVIEW-{feature}.html` comes
     from `scripts/render-tc-review.mjs` (`references/html-page.md`); its numbers are recomputed
     from the tables, a header line that disagrees is a MISMATCH you fix in the markdown, an
@@ -218,9 +217,9 @@ run needs `deliverables.md` + `html-page.md` (plus `tc-design.md` if steps are r
 | **AUDIT** | `--audit` | nothing — reports the resolved profile, entry case, existing deliverables, planned counts and coverage, and what would be overwritten |
 
 **Optional next step, offered in every final message and never launched here:**
-`/link-qc-3b-validate-manual-test-cases {tc_output_folder}/TEST-CASES-{feature}.md` — walks the TCs in the
-running application (Playwright MCP, app URL and credentials asked there), sets the validation
-states and patches the same files in place. Before or after approval; skills 4 and 5 accept the
+`/link-qc-4-validate-manual-test-cases-cli {tc_output_folder}/TEST-CASES-{feature}.md` — walks the TCs in the
+running application (playwright-cli, app URL and login method asked there), sets the validation
+states and patches the same files in place. Before or after approval; skill 5 accepts the
 document either way.
 
 ## Permissions
@@ -242,8 +241,8 @@ ask for the token; never use REST as a fallback.
 
 ## Downstream contract
 
-`link-qc-4-publish-test-cases-azure`, `link-qc-5-test-run-automation`, `link-qc-13-test-run-manual-cli`
-and `link-qc-3b-validate-manual-test-cases` parse the
+`link-qc-5-test-run-automation`, `link-qc-13-test-run-manual-cli`,
+`link-qc-4-validate-manual-test-cases-cli` and the publisher (the Link QC Workbench app) parse the
 markdown document. These field names are frozen — renaming or dropping one breaks the pipeline:
 `Status:` (`PENDING HUMAN REVIEW` / `APPROVED`), `ID`, `Type`, `Locale`, `Requirement`, `Stage`,
 `Description`, `Preconditions`, `Steps`, `Expected Result`, `Data Oracle`, `AI Oracle` (optional,
@@ -252,29 +251,29 @@ cases"), `Smoke`, `Automation
 Candidate`, `Data effect`, `Shared data`, `Tags` (optional, `—` when none), `Validation`. The
 header lines `Scope`, `Generated`, `Implementation status`, `MCP validation`, `App validation
 progress` and the level-2 anchors (`references/html-page.md` §3) are frozen for the renderer.
-Skill 4 builds `[TC-ID] {description}` titles and `ADO-MAP.md` from them and publishes the
+The publisher builds `[TC-ID] {description}` titles and `ADO-MAP.md` from them and publishes the
 `Tags:` values; skill 5 derives `@smoke` from `Smoke:` only, its stages from `Stage` (or Type
 when an older document lacks it) and its run plan from `Data effect` / `Shared data`; the manual
 CLI run (`link-qc-13-test-run-manual-cli`) executes every approved TC in full through
 playwright-cli, judges an `AI Oracle` from the reply text, and writes only skill 5's run report
-set — nothing into this document; 3b
+set — nothing into this document; skill 4
 rewrites `Validation`, step label wording and the header counts in place and never a design
 field. `Validation` is always `draft — not app-validated` here — the other states belong to
-3b. Regenerating an approved document changes the revision `ADO-MAP.md` was built from — then
-skill 4 must be re-run with `--republish`. The markdown document is **always English** whatever
+skill 4. Regenerating an approved document changes the revision `ADO-MAP.md` was built from — then
+the test cases must be published again. The markdown document is **always English** whatever
 language the HTML review page uses; its `Review page language:` header line is a record of what
-this run rendered (rewritten every run), informational only, and is not parsed by skills 4 or 5.
+this run rendered (rewritten every run), informational only, and is not parsed by skill 5 or the publisher.
 
 **Reference tokens** inside a TC (`Preconditions`, `Steps`, `Expected Result`, `Data Oracle`,
 `Shared data`): `[A{n}]` an account, `[E{n}]` an environment row, `[D{n}]` a data item, always
 name + token (`Login as Administrator [A1]`, `Open the portal [E1]`). Every consumer resolves
 each token to **its own row** of `TEST-DATA-{feature}.md` — never "role → account", never
 "E1 = the URL" (E1 is the base URL only because its row says so; `[E2]` may be a mail sandbox).
-3b / 3c look each token up per ID and never write a literal back; skill 5 keys its environment
-entries by E-ID and its accounts by A-ID; skill 4 keeps the tokens in the published steps. A step
-prefixed `[HUMAN]` is a frozen marker in the step text (no new field): 3b / 3c stop there
-(`draft — not app-validated (human step pending)`), skill 5 automates up to it (`partial`), skill
-4 publishes it verbatim.
+skill 4 look each token up per ID and never write a literal back; skill 5 keys its environment
+entries by E-ID and its accounts by A-ID; the publisher keeps the tokens in the published steps. A step
+prefixed `[HUMAN]` is a frozen marker in the step text (no new field): skill 4 stop there
+(`draft — not app-validated (human step pending)`), skill 5 automates up to it (`partial`), the
+publisher publishes it verbatim.
 
 **`[API]` / `[DB]` lines** (behind the layer gate) are frozen markers in the same way: a Steps or
 Expected Result line that starts with one is a backend line; the TC's **test layer** (`ui` ·
@@ -282,30 +281,30 @@ Expected Result line that starts with one is a backend line; the TC's **test lay
 — and an `unknown` layer (backend markers without a backend action step, or an unmarked Expected
 line in a TC without a UI step) BLOCKs the review page. Skill 5 automates them in its `backend`
 Playwright project (`ui` / `hybrid` stay in the browser project) with a redacted record as
-evidence; 3b / 3c / 5b cannot run them (`api/db step — automation only` / `PARTIAL — out of tool`);
-skill 4 publishes them verbatim. `$name` values captured by a line are reused by later lines. The
+evidence; skills 4 / 5b cannot run them (`api/db step — automation only` / `PARTIAL — out of tool`);
+the publisher publishes them verbatim. `$name` values captured by a line are reused by later lines. The
 header line `Test layers:` (optional) records the layer-gate answer.
 
 **`TEST-DATA-{feature}.md`** (same folder) is owned by this skill and consumed by skill 5 as
-the starting inventory of its test-data readiness gate (PHASE 2.6) and patched by 3b with live
+the starting inventory of its test-data readiness gate (PHASE 2.6) and patched by skill 4 with live
 statuses: skill 5 reuses its items, TC mapping and statuses, validates only the `MISSING` /
 `UNKNOWN` items, and rebuilds the inventory from scratch only when the file is missing. Frozen
 vocabulary: the four statuses `READY` / `MISSING` / `IMPOSSIBLE` / `UNKNOWN` and the five ways
 `e2e scenario` / `api` / `db` / `set directly` / `manual`; the `## 0. Environment` (`E{n}`),
 `## 1. Accounts` (`A{n}`) and `## 2. Test data at a glance` (`D{n}`) IDs the TCs reference.
-Skill 4 reads it only for the per-TC "Test data" block it publishes (referenced rows, no password).
+The publisher reads it only for the per-TC "Test data" block it publishes (referenced rows, no password).
 
 **`TC-REVIEW-STRINGS-{feature}.ar.json`** (same folder, Arabic pages only) is read by the renderer
-of this skill and of 3b / 3c only under `--lang ar`; its presence never decides the page
-language; skills 4 and 5 ignore it.
+of this skill and of skill 4 only under `--lang ar`; its presence never decides the page
+language; skill 5 and the publisher ignore it.
 
 ## Reference index
 
 | Reference | Holds | Loaded at |
 |---|---|---|
 | `references/entry-cases.md` | intake gate, entry cases 1-3, multi-story split, project profile, static implementation status | steps 1-3, 5, 6 |
-| `references/open-questions.md` | search-first rule, the required question shape, never-act-unanswered, provenance (mirrored with 3b / 3c) | any ask |
-| `references/learning-file.md` | learning-file specifics for skills 3 / 3b / 3c (shared protocol lives in skill 1) (mirrored) | step 4 |
+| `references/open-questions.md` | search-first rule, the required question shape, never-act-unanswered, provenance (mirrored with skill 4) | any ask |
+| `references/learning-file.md` | learning-file specifics for skills 3 / 4 (shared protocol lives in skill 1) (mirrored) | step 4 |
 | `references/tc-design.md` | patterns, step quality, coverage minimums, design techniques, error-guessing checklist, locale, out-of-browser outcomes (`[HUMAN]`), API and DB test cases (layer gate, `[API]` / `[DB]` grammar, layers), data oracle, test-data collection + reference tokens, frozen TC shape (incl. `Tags`), automation suitability, existing-TC update | steps 6-7 |
 | `references/validation-states.md` | the six states, who writes them, freshness and stale rules (mirrored) | step 8 |
 | `references/self-review.md` | the twenty self-review checks incl. coverage score, manual-only list, references, test-data consistency, open questions, technique coverage, error guessing, out-of-browser outcomes, AI Oracle completeness, API / DB lines | step 9 |

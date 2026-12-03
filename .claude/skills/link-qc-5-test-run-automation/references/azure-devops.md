@@ -7,7 +7,7 @@ Test Cases** for the linkage check, and at **Preparing Final Report** for the cl
 ## PHASE 1 — AZURE DEVOPS LINKAGE (optional, detection only)
 
 <ado_linkage>
-This phase DETECTS whether skill 4 published the story; it never requires it (`<input_gate>`).
+This phase DETECTS whether the story was published (an `ADO-MAP.md` written by the publisher — the Link QC Workbench app); it never requires it (`<input_gate>`).
 
 Detect `ado_mode` — all three must hold for `linked`:
 
@@ -44,7 +44,7 @@ Under `ado_mode = linked`, using `{tc_output_folder}/ADO-MAP.md` — columns
 `| TC-ID | ADO Work Item ID | published_tc_sha256 | automated_tc_sha256 | Automation candidate |
 AutomationStatus | Tags (introduced) | Suite |`. **This skill owns exactly two of them**:
 `automated_tc_sha256` and `AutomationStatus` (the `Automated` value only). `published_tc_sha256`
-and `Tags (introduced)` are skill 4's, `Suite` is skill 4's `--suite-only`; none of them is ever
+and `Tags (introduced)` are the publisher's, and so is `Suite`; none of them is ever
 touched here, and a legacy map without the hash columns gets them added, never rewritten:
 
 0. **Compute the canonical hash of every TC that earned `Automated`** — ran `full` coverage (no
@@ -55,16 +55,16 @@ touched here, and a legacy map without the hash columns gets them added, never r
    ```
    and write each `hashes[TC-ID]` into that TC's `automated_tc_sha256`. The hash is semantic
    (behaviour fields + the role / data shape the TC references — `references/run-report.md` names
-   the script; the contract is the file's header): skill 4 keeps `Automated` on a later publish
+   the script; the contract is the file's header): the publisher keeps `Automated` on a later publish
    only while it still equals `canonical(current TC)`, so a changed step or data shape flips the
    Azure status to a conflict instead of overstating it. **A `PARTIAL` TC never gets a hash and
    never `Automated`** (nor does a FAIL, INCOMPLETE, SKIP, NOT_RUN or `@unverified-assumption`
-   TC); its cell stays `—`. `tc-hash.mjs` is a byte-identical copy of skill 4's (MIRROR banner) —
+   TC); its cell stays `—`. `tc-hash.mjs` here is the canonical TC hash (`tc-hash/1`) —
    run `node …/scripts/selftest-tc-hash.mjs` once per run before writing a hash; a failing harness
    means no hash is written and the column is reported `NOT_RUN`.
 1. For every TC whose automation now exists and has a result of record this phase:
    - **Resolve the template's automation flag ONCE per project** (`automation_flag`):
-     learning file `[type: env]` line → skill 4's `tc_template_quirks` → inspect the
+     learning file `[type: env]` line → the learning file's `tc_template_quirks` (`### Publish Model (Azure DevOps)`) → inspect the
      Test Case work item type's fields (`_apis/wit/workitemtypes/Test Case/fields` — on the
      self-hosted server there is no MCP tool for that: one REST `GET` through the shell with
      `Authorization: Basic` from `$env:AZURE_DEVOPS_PAT_B64` read by name, never printed; or

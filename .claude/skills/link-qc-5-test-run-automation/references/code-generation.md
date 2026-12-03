@@ -25,7 +25,7 @@ outcome word is **`PARTIAL — human step pending`** (`references/run-report.md`
 becomes `Automated` in Azure DevOps and never gets an `automated_tc_sha256` (PHASE 5). The four
 axes stay separate: design coverage (the TC exists in full — skill 3), automation candidacy (YES
 / NO — the document), execution coverage (`full` / `partial (human step: n)` / `manual — not
-automated` — this skill) and validation status (3b / 3c).
+automated` — this skill) and validation status (skill 4).
 
 **First-draft card — write it so Checkpoint A has nothing to repair** (guidance only; the gates still
 decide, `compliance-checkpoints.md` §2 and `validator.md` stay the rules):

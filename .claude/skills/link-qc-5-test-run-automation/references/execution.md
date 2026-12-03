@@ -89,7 +89,7 @@ this is the exception, not the routine.
 - **Ledger off is never "uncoordinated"** (`--no-ledger`, `QA_LEDGER=off` — the rollback switch — or no
   process listing on this machine; the payload's `ledger.mode` says `exclusive` and why): every command then
   runs under an EXCLUSIVE reservation in the same ledger file — it waits until no other Playwright command
-  (another run, the playwright-cli browsers of skills 3c / 5b / 9, a probe) is live on the machine, and nothing else
+  (another run, the playwright-cli browsers of skills 4 / 5b / 9, a probe) is live on the machine, and nothing else
   starts while it runs; its workers stay at or below the ceiling. Ownership stays on: the command runs under
   `ledger-exec.mjs` and its reservation is released only when a fresh table confirms its tree ended. When no table
   can be read the finished command stays HELD (`ledger.reservations[].confirmed: none`, a warning naming its token)
@@ -104,6 +104,10 @@ this is the exception, not the routine.
 - **What it means for the run's acceptance:** a required TC left `NOT_RUN` by an admission timeout, host
   pressure, a deferral, the lease or missing coordination makes the run NOT ACCEPTED (`<run_acceptance>`) until
   it runs.
+- **Outside the ledger and the lease:** an Azure Pipelines agent service on this machine (skill 15) that runs the
+  automation pipeline (skill 16) starts Playwright under another account — its browsers are not counted against the
+  ceiling and it holds no lease. Nothing here can see or stop it: prefer a dedicated agent machine, tell the user not to
+  queue the pipeline against the environment of a local run, and record a known overlap in `### Deviations`.
 </capacity_and_lease>
 
 <live_progress>

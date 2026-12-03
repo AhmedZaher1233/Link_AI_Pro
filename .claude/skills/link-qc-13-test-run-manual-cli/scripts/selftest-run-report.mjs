@@ -559,11 +559,11 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
   check('25 one shell per page: one style, one script, one viewer, one comment box per item', p, { boxes: want });
 }
 
-/* 26 — MIRROR: assets/report-shell.template.html and the renderer kit are byte-identical with skills 3 / 3b / 3c (and the other run-report folder, 5 ↔ 5b) where installed. */
+/* 26 — MIRROR: assets/report-shell.template.html and the renderer kit are byte-identical with skills 3 / 4 (and the other run-report folder, 5 ↔ 5b) where installed. */
 {
   const skillDir = path.resolve(here, '..');
-  const sibs = ['link-qc-3-generate-manual-test-cases', 'link-qc-3b-validate-manual-test-cases', 'link-qc-3c-validate-manual-test-cases-cli', ...RUN_REPORT_SKILLS].filter((s) => s !== path.basename(skillDir)).map((s) => path.join(skillDir, '..', s)).filter((d) => fs.existsSync(d));
-  if (!sibs.length) cases.push({ case: '26 shell mirror with skills 3 / 3b / 3c', ok: true, skipped: true, problems: [], detail: 'no sibling installed — nothing to compare' });
+  const sibs = ['link-qc-3-generate-manual-test-cases', 'link-qc-4-validate-manual-test-cases-cli', ...RUN_REPORT_SKILLS].filter((s) => s !== path.basename(skillDir)).map((s) => path.join(skillDir, '..', s)).filter((d) => fs.existsSync(d));
+  if (!sibs.length) cases.push({ case: '26 shell mirror with skills 3 / 4', ok: true, skipped: true, problems: [], detail: 'no sibling installed — nothing to compare' });
   else {
     const p = [];
     const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
@@ -575,7 +575,7 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
       const rf = fs.existsSync(path.join(d, 'scripts', 'render-tc-review.mjs')) ? 'render-tc-review.mjs' : 'render-run-report.mjs';
       const k = kit(path.join(d, 'scripts', rf)); if (mine && k !== mine) p.push(n + ': renderer kit differs');
     }
-    check('26 shell mirror with skills 3 / 3b / 3c', p, { siblings: sibs.map((d) => path.basename(d)) });
+    check('26 shell mirror with skills 3 / 4', p, { siblings: sibs.map((d) => path.basename(d)) });
   }
 }
 

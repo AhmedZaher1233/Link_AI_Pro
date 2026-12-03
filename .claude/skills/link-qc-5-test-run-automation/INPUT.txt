@@ -1,5 +1,5 @@
 SKILL: link-qc-5-test-run-automation
-VERSION: 3.0.0 (SKILL.md front-matter metadata.version — /sync-skills shows installed → available)
+VERSION: 3.4.3 (SKILL.md front-matter metadata.version — /sync-skills shows installed → available)
 WHAT IT DOES: Takes skill 3's TC document → generates Playwright automation (POM
 mandatory) → passes a pre-run COMPLIANCE CHECKPOINT → measures static coverage → resolves
 test-data readiness with you → runs
@@ -10,10 +10,10 @@ any test that has no verdict yet), merging them into the first run's results →
 BUG-REPORT-{feature}.md, folds the run's machine data into .runs/phase-N.json and renders both
 markdown files into one HTML page with a script → passes a post-run COMPLIANCE CHECKPOINT
 on the final code → and, ONLY if the story is already
-published to Azure DevOps, closes the loop there (the template's automation flag on the work
-items skill 4 created).
-It does NOT beautify or publish TCs — that is link-qc-4-publish-test-cases-azure, a SEPARATE and
-OPTIONAL skill. You are never asked to run it.
+published to Azure DevOps, closes the loop there (the template's automation flag on the
+published work items).
+It does NOT beautify or publish TCs — publishing is a SEPARATE and OPTIONAL step outside this
+skill (the Link QC Workbench app). You are never asked to do it.
 
 ============================================================
 INPUT — WHAT YOU MUST PROVIDE
@@ -37,7 +37,7 @@ REQUIRED:
                                    lookup needed. It only names the report/log/screenshot
                                    folders, so a free-text label is fine.
 
-AZURE DEVOPS IS OPTIONAL (auto-detected, never asked): if skill 4 already published these TCs
+AZURE DEVOPS IS OPTIONAL (auto-detected, never asked): if these TCs are already published
   ({Story}/ADO-MAP.md + TEST-CASES-*-beautified.md matching the approved document's hash), the
   run closes the loop in DevOps at the end. If not — or the map is stale, or ADO is
   unreachable — the run is simply LOCAL: everything else happens exactly the same, and you are
@@ -236,7 +236,7 @@ PROGRESS YOU SEE: messages name what the skill is doing, never a phase number �
 OPEN QUESTIONS: an APPROVED document that still reads ambiguously in places is NOT dropped and
   NOT blocked. The skill generates the code for everything else FIRST, then asks you about each
   ambiguity — a vague expected result ("shows the correct order"), an element the source does
-  not settle, a "Needs human review" note from skill 4, a TBD — one question at a time, with
+  not settle, a "Needs human review" note in the beautified copy, a TBD — one question at a time, with
   2-4 options it actually found (what the code does, what a sibling TC says) and a
   recommendation, so you just pick. The parked TCs are then generated from your answers.
   Anything you do not answer is automated on the best-evidenced reading and clearly marked
@@ -374,7 +374,7 @@ OUTPUT — WHAT YOU GET
                 Automation candidate | AutomationStatus | Tags (introduced) | Suite) updated in
                 exactly two columns — AutomationStatus and automated_tc_sha256, the semantic
                 hash from scripts/tc-hash.mjs written only for a TC that ran full coverage with
-                PASS after Checkpoint B PASS (never for a PARTIAL TC); skill 4 keeps Automated on
+                PASS after Checkpoint B PASS (never for a PARTIAL TC); the publisher keeps Automated on
                 a later publish only while that hash still matches the TC. Not published → this
                 output simply does not appear.
   Compliance gate record (in the final report): Checkpoint A + Checkpoint B, each with its
@@ -389,6 +389,6 @@ OUTPUT — WHAT YOU GET
 
 WHEN TO RUN: after skill 3 produced the TC document — ideally once a human reviewed it and set
 Status: APPROVED; an unapproved document only costs you the one approval question. Publishing to Azure
-DevOps (skill 4) is a separate, optional step — run it before or after this skill, or not
-at all. Live validation of the TCs (skill 3b, or its CLI twin 3c) is optional too: an all-"draft" document is
+DevOps is a separate, optional step — before or after this skill, or not
+at all. Live validation of the TCs (skill 4) is optional too: an all-"draft" document is
 accepted as it is.

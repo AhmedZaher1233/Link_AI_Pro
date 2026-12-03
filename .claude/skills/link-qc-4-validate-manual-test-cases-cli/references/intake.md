@@ -31,9 +31,9 @@ Read the header block (`html-page.md` §3) and the frozen anchors, then classify
 | Header / shape | State | What you do |
 |---|---|---|
 | `Status: PENDING HUMAN REVIEW` | pending | proceed; patch in place |
-| `Status: APPROVED` | approved | **READ-ONLY by default** (SKILL.md invariant 5): validate and report what would change. Patching needs the revision authorization — `--authorize-revision`, or a "yes" to the single ask in §3 (which lists the concrete changes you expect: states, wording, PB entries, data statuses). After an authorized patch that changed something → `Status: PENDING HUMAN REVIEW`; nothing changed → untouched. `ADO-MAP.md` present → the final message says skill 4 `--republish`; absent → no republish talk |
-| any TC stamp carries `tool: mcp` or no `tool` key (written by skill 3b) | validated by the other validator | no question: after the freshness pass, note current vs stale (`patch-rules.md` §1b), re-validate every such TC this run and replace its stamp on observation; the header line (`by 3b on …`) is corroboration only |
-| `MCP validation:` line carries `by 3c on {date}` | already validated by this skill | **RE-VALIDATE** mode: freshness pass first (`patch-rules.md` §1) for the report; the walk set is still every TC (no re-run skip set — `discovery-plan.md` §5); stamp gets `re-run {n}` |
+| `Status: APPROVED` | approved | **READ-ONLY by default** (SKILL.md invariant 5): validate and report what would change. Patching needs the revision authorization — `--authorize-revision`, or a "yes" to the single ask in §3 (which lists the concrete changes you expect: states, wording, PB entries, data statuses). After an authorized patch that changed something → `Status: PENDING HUMAN REVIEW`; nothing changed → untouched. `ADO-MAP.md` present → the final message says the test cases need publishing again; absent → no republish talk |
+| any TC stamp carries `tool: mcp` or no `tool` key (written by the retired skill 3b) | legacy evidence | no question: after the freshness pass, note current vs stale (`patch-rules.md` §1b), re-validate every such TC this run and replace its stamp on observation; the header line (`by 3b on …`) is corroboration only |
+| `MCP validation:` line carries `by 4 on {date}` | already validated by this skill | **RE-VALIDATE** mode: freshness pass first (`patch-rules.md` §1) for the report; the walk set is still every TC (no re-run skip set — `discovery-plan.md` §5); stamp gets `re-run {n}` |
 | No `Scope` / `Generated` / `Stage` / frozen anchors (renderer `compatibility[]` lists them) | legacy shape | proceed — it renders and it is patchable. Do NOT rewrite it into the new shape on your own; when you patch it anyway (authorized, or pending) add only the lines and sections your patch needs (`App validation progress`, `## Enhancement Log`, `## Potential Bugs`, `## Open Questions`, evidence stamps) and say so |
 | Frozen fields missing inside a TC (`Type`, `Steps`, `Expected Result`), or not a skill-3 document at all | invalid | BLOCKED — "not a skill-3 TC document"; never repair it |
 | `Implementation status:` says `not yet checked live` | status unknown | the combined ask includes the implementation question; §1 of `walk-rules.md` establishes it live either way |
@@ -60,7 +60,7 @@ and stating what you reuse:
 
 | Item | Ask when | Never |
 |---|---|---|
-| Application base URL — the `[E1]` row of `TEST-DATA` §0 | not recorded as `[type: env]` for the target environment (the row says `unknown — asked by 3b/3c`), or the user names another environment; the answer fills that row's `Value` / `Status`. Any other `[E{n}]` row still `unknown` (mail sandbox, SMS test provider…) is asked in the same message — each is its own service, never "the URL" | auto-detected; written into a TC as a literal |
+| Application base URL — the `[E1]` row of `TEST-DATA` §0 | not recorded as `[type: env]` for the target environment (the row says `unknown — asked by skill 4`), or the user names another environment; the answer fills that row's `Value` / `Status`. Any other `[E{n}]` row still `unknown` (mail sandbox, SMS test provider…) is asked in the same message — each is its own service, never "the URL" | auto-detected; written into a TC as a literal |
 | Username per account the TCs reference (`[A{n}]` — role and username from `TEST-DATA` §1) | only for a row whose username is `unknown`; the answer fills that row | written into a step — the TC keeps `Login as {role} [A{n}]` |
 | **Login method per account** — A) attended: you open a visible browser for that account and the user logs in themselves; B) secrets file: skill 1's `set-playwright-secrets` script was run with names that follow the account ID (`A1_USER` / `A1_PASSWORD` for `[A1]`) and you type only those NAMES (`browser-cli.md` §3) | always, per referenced account; state the recorded method for this environment as the recommendation when the learning file has one | a password — not in chat, not on a command line, not in a file; the run never receives one |
 | Implementation status (implemented / partially / not implemented / not sure) | the header says `not yet checked live` and no skill-4 report answers it | trusted over the live look — both are recorded |
@@ -71,12 +71,12 @@ and stating what you reuse:
 | How to get a data item (its way) | never at intake — items evidence cannot decide are asked ONCE after the walk as a batched open question (`test-data-resolution.md` §5); a creation screen seen during the walk settles many of them | a per-item question during the walk; a second intake message |
 | Revision authorization (approved document, changes expected) | `Status: APPROVED` and no `--authorize-revision`; list the concrete changes you expect | re-asked in the same run |
 | Scope | never — this skill has no scope gate; every TC is walked (`discovery-plan.md`) | a scope question, a recommendation, a narrowing |
-| Re-validate 3b's evidence | never — every TC carrying 3b evidence is re-validated (`patch-rules.md` §1b) | a keep / skip question |
+| Re-validate legacy 3b evidence | never — every TC carrying a stamp of the retired skill 3b is re-validated (`patch-rules.md` §1b) | a keep / skip question |
 
 Record every answer except anything secret before opening a browser: base URL → the `[E1]` row
 of `TEST-DATA` §0 and the learning file `[type: env]` (project-wide); other environment rows and
 usernames → their `TEST-DATA` rows; login method used on this environment → `### CLI Validation Model
-(skill 3c)` (a name, never a value); implementation status → header + return; environment notes →
+(skill 4)` (a name, never a value); implementation status → header + return; environment notes →
 header stamp (`env {name}`) and learning file when project-wide; the data-changes answer and the
 authorization → the run only.
 

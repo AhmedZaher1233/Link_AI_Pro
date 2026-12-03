@@ -151,7 +151,7 @@ never new code in the repository, never a password on a command line, never a pr
 modified, never on production (`test-data-preparation.md` principles). `TEST-DATA-{feature}.md` is
 never written: a gap, a fact discovered live or a status that should change goes to the readiness
 table and, when project-wide and confirmed, to the learning file (`learning-file.md`); the final
-message tells the user which rows 3b / 3c or skill 3 `--revision` should update.
+message tells the user which rows skill 4 or skill 3 `--revision` should update.
 
 ## 5. Data-changing TCs — executed when authorized, always reconciled
 

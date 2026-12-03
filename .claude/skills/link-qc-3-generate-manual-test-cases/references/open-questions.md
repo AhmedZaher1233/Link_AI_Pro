@@ -1,10 +1,10 @@
 <!-- MIRROR — byte-identical copies live in the sibling skill folders
-     (link-qc-3-generate-manual-test-cases ↔ link-qc-3b-validate-manual-test-cases ↔ link-qc-3c-validate-manual-test-cases-cli, each under references/). Edit all three;
+     (link-qc-3-generate-manual-test-cases ↔ link-qc-4-validate-manual-test-cases-cli, each under references/). Edit both;
      scripts/selftest.mjs case 0 sha256-compares every mirrored file. -->
 # Open questions — search first, ask in one shape, never act on an unanswered recommendation
 
 Load whenever something is missing, ambiguous or contradictory and a human answer would change
-what you write. Applies to skill 3 (design), skill 3b (live validation through Playwright MCP) and skill 3c (live validation through playwright-cli) alike.
+what you write. Applies to skill 3 (design) and skill 4 (live validation through playwright-cli) alike.
 
 ## 1. Search before asking
 
@@ -12,7 +12,7 @@ what you write. Applies to skill 3 (design), skill 3b (live validation through P
    `Similar to` entries → grep the tags (`\[module: X\]`, `\[page: Y\]`, `\[type: env\]`,
    `\[type: qa\]`) and read only the matching lines.
 2. **Previous answers:** grep `#### Questions and Answers` under **all of** `### Manual TC Model
-   (skill 3)`, `### Validation Model (skill 3b)` and `### CLI Validation Model (skill 3c)` — and skill 2's section for language and
+   (skill 3)` and `### CLI Validation Model (skill 4)` (plus a legacy `### Validation Model (skill 3b)` section, if the file still has one) — and skill 2's section for language and
    spec-source answers.
 3. **This document:** an existing `## Open Questions` entry (`Q-{n}`) with `Status: answered` is an
    answer; one with `Status: open` is re-asked, never re-invented under a new id.
@@ -50,7 +50,7 @@ entry with `Status: answered {date}` and the answer appended (`- **Answer:** …
 
 - There is no "proceed on the assumption" path. Work that does not depend on the answer continues;
   every TC that does depend on it **stays in the state it was already in** (skill 3: not designed
-  or designed with the gap named in the step; 3b / 3c: not validated, `Validation` untouched) and is
+  or designed with the gap named in the step; skill 4: not validated, `Validation` untouched) and is
   listed under `## Open Findings for the Human Reviewer → Unclear requirements` against its
   `Q-{n}`.
 - Independent stories in a multi-story run finish normally; the blocked ones are listed.
@@ -60,7 +60,7 @@ entry with `Status: answered {date}` and the answer appended (`- **Answer:** …
 ## 4. Provenance — what reaches the learning file
 
 - Only a **confirmed** answer (given by the user, or an existing entry they reused) is written:
-  `- [module: X] [type: qa] **Q (skill 3 | skill 3b | skill 3c, {YYYY-MM-DD}):** {question} — **A:** {answer} (confirmed by user {date})`
+  `- [module: X] [type: qa] **Q (skill 3 | skill 4, {YYYY-MM-DD}):** {question} — **A:** {answer} (confirmed by user {date})`
   under this skill's `#### Questions and Answers`; project-wide answers (base URL per
   environment, roles, module names, implementation status, review-page language) also under
   `## Project Knowledge`.
@@ -69,7 +69,7 @@ entry with `Status: answered {date}` and the answer appended (`- **Answer:** …
 - A confirmed answer that contradicts an older entry replaces it (never two conflicting lines).
 - Credentials are never a question written anywhere; the base URL is stored only as `[type: env]`.
 
-## 5. Freshness (3b and 3c)
+## 5. Freshness (skill 4)
 
 A question's status at the time of an observation is part of the TC's evidence stamp
 (`open-questions: Q-1, Q-3`). An answer that arrives later and could change the confirmed steps or

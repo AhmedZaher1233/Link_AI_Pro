@@ -1,0 +1,1 @@
+{ "schemaVersion": 1, "paths": { "automationRoot": "Testing/Automation" }, "framework": { "runner": "playwright", "configFile": "playwright.config.ts" } }

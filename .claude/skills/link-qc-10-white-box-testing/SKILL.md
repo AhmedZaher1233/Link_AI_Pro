@@ -55,7 +55,7 @@ file overrides neither). Behaviour knowledge stays in `Testing/project-learning.
 </qa_manifest>
 
 <project_learning_file>
-**Project Learning File protocol — shared by skills 1-11, 3b and 3c (read first, ask second, write back).**
+**Project Learning File protocol — shared by skills 1-11 (read first, ask second, write back).**
 
 `Testing/project-learning.md` is the plain-English knowledge base for ALL QA skills
 (created by `link-qc-1-generate-update-testing-structure`). This skill's section is

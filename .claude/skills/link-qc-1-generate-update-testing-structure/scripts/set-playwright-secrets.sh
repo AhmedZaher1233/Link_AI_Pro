@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Creates the OPTIONAL browser secrets file used by skills link-qc-3c-validate-manual-test-cases-cli and
+# Creates the OPTIONAL browser secrets file used by skills link-qc-4-validate-manual-test-cases-cli and
 # link-qc-13-test-run-manual-cli and link-qc-9-retesting (and by any Playwright MCP backend) on macOS / Linux, so a validation or
 # manual run can log in without a password ever being typed in chat or on a command line.
 #

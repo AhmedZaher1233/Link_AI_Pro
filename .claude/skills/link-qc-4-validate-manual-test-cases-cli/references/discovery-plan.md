@@ -2,7 +2,7 @@
 
 This skill has **no scope gate**. Every TC in the document is in scope on every run: each common
 flow is walked once, every TC's unique tail is walked, and nothing is skipped because an earlier
-run (by this skill or by 3b) already looked at it. No scope question is ever asked, nothing is
+run already looked at it. No scope question is ever asked, nothing is
 recommended, nothing is "left unvalidated by choice". The only TCs that end a run unobserved are
 the ones the application itself keeps out of reach: `not-implemented` (`walk-rules.md` §1),
 `draft (data changes not authorized)` (`walk-rules.md` §3a), `draft (data missing — D{n})` /
@@ -52,11 +52,11 @@ Read every TC (`tc-format-contract.md`) and build the **discovery plan**:
 ## 2. Flags — accepted, never a question
 
 - `--full` / `--scope full` / "validate everything": already the only behaviour; accepted without
-  comment (3b takes the same flag, so the comparison protocol can pass it to both).
+  comment.
 - `--scope shared` / `--scope <TC-ID,…>`: **not supported by this skill.** State in one line that
   this skill always walks every TC, then walk every TC. Never narrow, never ask.
 - A sentence in the task naming a subset ("just TC-ORD-03") is answered the same way: one line,
-  then the full walk. The user who wants a narrowed live check runs skill 3b.
+  then the full walk.
 
 ## 3. State the plan in one line, then walk
 
@@ -80,14 +80,14 @@ item whose listing screen the walk reaches; the coverage tables are never recomp
 itself (SKILL.md invariant 6). Evidence stamps always carry `scope: full-tail`; the header stamp
 always says `scope full`.
 
-## 5. Re-runs (document already stamped by this skill or by 3b)
+## 5. Re-runs (document already stamped by this skill or by the retired 3b)
 
 The freshness pass (`patch-rules.md` §1) still runs — it decides which earlier states are
 **reported** as stale and which stamps are reset — but it excludes nothing: every TC is walked
 again, every observed TC gets a fresh stamp, `validated` / `enhanced` with fresh evidence
-included. Evidence written by 3b is re-validated and replaced on observation (`patch-rules.md`
-§1b); there is no "kept from 3b" set. The header stamp becomes
-`— by 3c on {date}, env {name}, scope full, re-run {n}, tool cli`.
+included. Legacy evidence written by the retired skill 3b is re-validated and replaced on observation
+(`patch-rules.md` §1b); nothing is kept from it. The header stamp becomes
+`— by 4 on {date}, env {name}, scope full, re-run {n}, tool cli`.
 
 ## 6. Progress line
 

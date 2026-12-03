@@ -9,7 +9,7 @@ whitelist, the evidence rules — is restated in `references/results-and-evidenc
 `BUG-REPORT-{feature}.md` (the defects) plus the machine data in `.runs/phase-N.json` and the
 reviewer's `REVIEW-COMMENTS-{feature}.md` into `TEST-RUN-REPORT-{feature}.html`, from
 `assets/run-report.template.html` (the body partial) inside `assets/report-shell.template.html`,
-the one general report page shared byte-for-byte with skills 3, 3b and 3c. It recomputes every
+the one general report page shared byte-for-byte with skills 3 and 4. It recomputes every
 number from the tables, refuses to invent one, marks what it cannot supply with `—`, links every
 screenshot by relative path with a "View screenshot" viewer (never base64), and stamps the page
 with a provenance comment (report / bugs / runs / comments sha256 + a self-hash) so a hand-edited page is
@@ -218,6 +218,33 @@ exists with `## Bugs` and `none`. The renderer BLOCKs on a missing required fiel
 Status / Severity, and reports `bug-ref-missing` / `bug-phase-unknown` / `bug-count` mismatches
 when the two files disagree.
 
+## 5a. The Azure bug ledger — `ADO-BUG-MAP.md` (read, never written)
+
+`ADO-BUG-MAP.md` in the story's TestCases folder (beside `ADO-MAP.md`) is skill 8's ledger, also
+written by the Link QC Workbench. This skill never writes it and never files, closes or reopens an
+Azure bug itself — the `<ado_closeout>` touches test cases and the story only. At **Preparing Final
+Report**, after the bug file is written, compare the two when the ledger exists, row by (`Source`,
+`Bug ID`):
+
+| Bug file says | Ledger row says | Report as |
+|---|---|---|
+| `open` | no row, or no `ADO Work Item ID` | **not in Azure** |
+| `resolved (phase N)` set this phase | `ADO state` not Resolved / Closed / Done / Removed | **close pending in Azure** |
+| `open` again this phase | `ADO state` Resolved / Closed / Done | **reopen pending in Azure** |
+| any status | `Local status` differs from it | ledger behind the bug file |
+
+The result goes on the `**Azure bugs:**` line of the final return (`references/structured-returns.md`)
+with the next step: skill 8 (md → Azure) or the Workbench's *Upload bugs*. Both search the story for
+each bug's identity line before a create, so neither duplicates a bug the other filed. No ledger →
+`no ADO-BUG-MAP.md — not synced (skill 8 when needed)`.
+
+When the user asks in the session to file, close or reopen bugs in Azure, do it through skill 8 —
+never a direct Azure DevOps write. A bug filed outside skill 8 has no identity line and no ledger
+row, so the next upload creates a second copy of it. If it was done anyway, the work-item IDs go
+into the ledger (skill 8 repairs the map, or the rows are added by hand — `Bug ID · Source · ADO
+Work Item ID · Story ID · Local status · ADO state · Last sync · Note`) before any upload, and the
+final return says so.
+
 ## 5b. The tracker — `TC-STATUS-TRACKER-{feature}.md` (read-only data source)
 
 The tracker lives beside `ADO-BUG-MAP.md` in the story's **TestCases** folder, never in the reports
@@ -380,7 +407,7 @@ display order only — never a value.
 ## 10. Templates — the body partial and the report shell
 
 Maintainers only. Two passes: `assets/run-report.template.html` (the body partial) inside
-`assets/report-shell.template.html` — the one general page, byte-identical with skills 3, 3b, 3c and 5b
+`assets/report-shell.template.html` — the one general page, byte-identical with skills 3, 4 and 5b
 together with the renderer's "report-shell kit" block. A placeholder left unfilled BLOCKs the render.
 After any template or renderer change run `node scripts/selftest-run-report.mjs --pretty` and regenerate
 the goldens only for a deliberate change (`scripts/fixtures/run-report/README.md`); a shell change is

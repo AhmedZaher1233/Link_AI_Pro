@@ -8,17 +8,14 @@ the application's source code, or the database — each under the consent its wa
 it on its oracle before any dependent is walked, and closes the test-data questions that evidence
 turned into facts. It never adds a §2 column or a way name (`e2e scenario` / `api` / `db` /
 `set directly` / `manual`); the status words are `READY` / `MISSING` / `IMPOSSIBLE` / `UNKNOWN`
-(skill 3's) plus `NOT CREATABLE`, written only by 3b / 3c; skill 3 still owns the item list and the
-`Data item` / `Must look like` / `Used by TCs` cells (skills 4 and 5 hash them); skill 5 reads the
+(skill 3's) plus `NOT CREATABLE`, written only by skill 4; skill 3 still owns the item list and the
+`Data item` / `Must look like` / `Used by TCs` cells (the TC hash covers them); skill 5 reads the
 result as the starting inventory of its readiness gate. The one read-only look per item and the
 advanced-facts rule stay in `patch-rules.md` §3 — this file is what happens **after** the look.
 
-The two `SHARED-3B-3C` blocks below are byte-identical in
-`link-qc-3b-validate-manual-test-cases/references/test-data-resolution.md`; the twelve
-principles and the consent table also appear word for word in skill 5's PHASE 2.6 and skill 5b's
+The twelve principles and the consent table below also appear word for word in skill 5's PHASE 2.6 and skill 5b's
 `references/test-data-preparation.md`. Edit every copy together.
 
-<!-- SHARED-3B-3C BEGIN principles -->
 ## P. Test-data preparation — the twelve principles
 
 `{env}` is the target environment, `{item}` a data item (`D{n}`), `{entity}` the record type it
@@ -89,7 +86,6 @@ needs, `{automation_root}` the automation project (`paths.automationRoot` of
 | `api` — an endpoint read from the application's source code (no helper) | step 3 | **explicit "yes" per item**, asked ONCE with every other such item after discovery: the endpoint in plain words, the request summary, the authentication through the project's existing secret mechanism, the TCs it unblocks | same |
 | `db` — a project database helper, or a connection variable the QC names | step 5 | **separate explicit "yes"** naming the item; own records only, read back | same |
 | nothing found · `NOT CREATABLE` · the QC declined | — | skip with the precise reason (`no way found` · `not creatable — {evidence}` · `QC declined`) | — |
-<!-- SHARED-3B-3C END principles -->
 
 ## 1. Evidence sources — what each may prove
 
@@ -170,8 +166,7 @@ dependents stay `draft — not app-validated (data missing — D{n})`:
    run never invents a value**; a missing value is a fact question for the batched ask (§5);
 5. at least one dependent TC's unique tail will be observed this run (a preparation that serves
    nobody is not run; the way is still written);
-6. the mode is not COMPARISON (`cli-vs-mcp-comparison.md` §1 — the two runs must share the
-   application state; the run lists what it *would* prepare); in READ-ONLY mode (approved
+6. in READ-ONLY mode (approved
    document, no authorization) a clean-up way must exist, because a left-behind record could not
    be written anywhere.
 
@@ -239,7 +234,6 @@ is **deferred to the post-walk decision**, the one exception to "revert after th
 Result was checked" (`walk-rules.md` §3a). A creating TC that itself needs a missing item is
 resolved first, in dependency order; a cycle is a `Q-{n}`, nothing is prepared.
 
-<!-- SHARED-3B-3C BEGIN write-rules -->
 **Delivered status.** The §2 `Status` cell holds exactly one word; the preparation note lives in
 §3:
 
@@ -255,7 +249,6 @@ resolved first, in dependency order; a cycle is a `Q-{n}`, nothing is prepared.
 A TC walked on prepared data is validated like any other; its evidence stamp carries
 `data: prepared this run ({way})` (`tc-format-contract.md`). A stamped-value substitution is a
 step-wording finding for skill 3, never a silent rewrite of the Expected Result.
-<!-- SHARED-3B-3C END write-rules -->
 
 ## 5. Question closure — by evidence, or stays open; the ONE post-walk ask
 
@@ -312,7 +305,7 @@ facts → `[type: env]` lines:
 - [module: Orders] [type: env] The order list shows every order to every role; the permission rule is applied by the API only (code, checked 2026-10-13) — the screen is not the rule
 ```
 
-A user-confirmed way → also the Q&A line of `### CLI Validation Model (skill 3c)`. Never an
+A user-confirmed way → also the Q&A line of `### CLI Validation Model (skill 4)`. Never an
 evidence closure in the Q&A section (it is reserved for confirmed user answers); never
 `MISSING` / `UNKNOWN` / `IMPOSSIBLE` as a fact line; never a value the user did not give; never a
 path, endpoint, table, helper or fixture name.

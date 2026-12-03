@@ -1,0 +1,13 @@
+{
+  "$comment": "Committed, PR-reviewed approvals for POTENTIALLY UNSAFE test files only. 'unsafe' and 'unverified' files can never be approved. contentHash comes from production-safety-scan.mjs --out (tests[].contentHash) and covers the test file plus every file it imports; any change invalidates the approval. Start with an empty list.",
+  "approvals": [
+    {
+      "testFile": "tests/Notes/notes.spec.ts",
+      "contentHash": "<sha256 from the scan output>",
+      "approvedClassification": "potentially-unsafe",
+      "strategy": "Writes only to the dedicated QA sandbox tenant; records are tagged and purged by the nightly cleanup job.",
+      "approvedBy": "qa.lead@example.com",
+      "approvedOn": "2026-11-08"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# Toolchain — Node.js, NPM, Playwright, type definitions (skill 5), playwright-cli (skills 3c, 5b and 9), Python + Pillow (link-qc-6-ui-testing)
+# Toolchain — Node.js, NPM, Playwright, type definitions (skill 5), playwright-cli (skills 4, 5b and 9), Python + Pillow (link-qc-6-ui-testing)
 
 Load only when `validate-setup.mjs` reports `Node.js`, `NPM`, `Playwright`, `Playwright cfg`, `Automation types`,
 `Playwright CLI` or `Python + Pillow` as FAIL/WARN and the mode allows repair (B, C, new
@@ -48,29 +48,29 @@ project). In Mode A the rows are reported as-is with "would be fixed by B".
   one and has no row for it. The connection string lives only in a QC-named environment variable (`QA_DB_URL` /
   `QA_DB_{NAME}_URL`) — never in `.env`, `.mcp.json` or the learning file.
 
-## playwright-cli — the browser tool of skills 3c, 5b and 9 only (optional)
+## playwright-cli — the browser tool of skills 4, 5b and 9 only (optional)
 
 * What it is: Microsoft's `@playwright/cli` (`playwright-cli`), a command-line browser driver
-  that `link-qc-3c-validate-manual-test-cases-cli`, `link-qc-13-test-run-manual-cli` and `link-qc-9-retesting`
-  (for bugs without an automated TC) use instead of the Playwright MCP server. Skill 3b and every other skill never need it — its absence is a WARN, never a FAIL, and never a reason
+  that `link-qc-4-validate-manual-test-cases-cli`, `link-qc-13-test-run-manual-cli` and `link-qc-9-retesting`
+  (for bugs without an automated TC) use instead of the Playwright MCP server. Every other skill never needs it — its absence is a WARN, never a FAIL, and never a reason
   to hold up anything else.
 * Detected by `playwright-cli --version` (global, what sync installs) or
   `npx --no-install playwright-cli --version` (a project-local copy); the browser by a chromium
   build in the Playwright browsers cache (`%LOCALAPPDATA%\ms-playwright`, `~/.cache/ms-playwright`,
-  `PLAYWRIGHT_BROWSERS_PATH`) — a cache check only; the first `open` of 3c or 5b is the real one.
+  `PLAYWRIGHT_BROWSERS_PATH`) — a cache check only; the first `open` of skill 4 or 5b is the real one.
 * Install (Mode B/C/new, only after the user answered **yes** to "install playwright-cli for skills
-  3c, 5b and 9?" — record the answer as a `[type: qa]` line so it is never re-asked): run
+  4, 5b and 9?" — record the answer as a `[type: qa]` line so it is never re-asked): run
   `sync-qa-skills.mjs --apply --tools` (`skills-sync.md`), or the same steps by hand under the
   normal permission flow: `npm install -g @playwright/cli@latest`, then
   `playwright-cli install-browser`, then add the line `.playwright-cli/` to `.gitignore`
   (playwright-cli writes page snapshots there; they must never be committed). Global on purpose:
   the tool is a per-machine daemon with a user-level browser cache, and a project without a
-  `package.json` must still be able to run 3c, 5b and 9. Never run `playwright-cli install --skills` — the
+  `package.json` must still be able to run skills 4, 5b and 9. Never run `playwright-cli install --skills` — the
   vendor's own agent skill is not part of this suite; if a project already has it, it shows as
   LOCAL-ONLY in the sync report and is harmless.
-* Answered **no** → leave the WARN rows as they are and say that 3c and 5b will BLOCK (and skill 9's
+* Answered **no** → leave the WARN rows as they are and say that skills 4 and 5b will BLOCK (and skill 9's
   non-automated bugs stay NOT_RUN) until `/sync-skills --tools` runs; nothing else changes.
-* Optional secrets file for unattended 3c / 5b / 9 logins: the user runs
+* Optional secrets file for unattended skills 4 / 5b / 9 logins: the user runs
   `scripts/set-playwright-secrets.ps1` / `.sh` in their own terminal (`mcp-setup.md` §2b). You
   only check that the variable and the file exist — never their content.
 
@@ -137,6 +137,10 @@ raises a limit**; it reports, and on request shows the user what to write.
 * **Run protections of an existing project** (finite timeouts, active stall protection, the helpers, `retries: 0`,
   visible local browsers) are reconciled by skill 5 itself before every run (`config-inventory.mjs reconcile`) —
   skill 1 only checks that the shared config exists.
+* **A pipeline agent on a tester's machine** (installed by skill 15, running skill 16's pipeline) is a Windows service under
+  another account: its browsers are outside this ceiling and outside the environment lease. Skill 1 reports nothing about
+  it; the rule is skill 16's (`references/suite-automation.md` §6): prefer a dedicated agent machine, and never queue the
+  pipeline while a local run uses the same environment.
 * Check live: `node .claude/skills/link-qc-5-test-run-automation/scripts/capacity.mjs config` (the resolved ceiling
   and the template) and `… capacity.mjs status` (reservations, session holds, leases).
 * Separate from the Claude Code permission allow rules some optimisations would add (B17 of skill 5's optimisation

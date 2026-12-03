@@ -25,7 +25,7 @@ not to the model section.
   reset control); they never replace issuing the TC's own steps — every step is executed anyway
   (`execution-rules.md` §2).
 - Before asking anything, grep `#### Questions and Answers` of this skill's section and of
-  skills 5, 3c, 3b and 3 for the question's keywords — then follow `open-questions.md` §1.
+  skills 5, 4 and 3 for the question's keywords — then follow `open-questions.md` §1.
 - Anything already answered is NOT re-asked. State what you are reusing so the user can override.
   A `[similar: …]` module's entries count as a recommendation requiring confirmation, not a fact.
 

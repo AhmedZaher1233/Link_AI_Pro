@@ -12,7 +12,7 @@ then Claude judges the rubric per repeat against the TC's threshold; every reply
 verbatim. Writes ONLY skill 5's run report set (TEST-RUN-REPORT / BUG-REPORT markdown, the .runs
 phase file, the rendered HTML page) into skill 5's story folder with the same phase counter and
 bug numbering. It NEVER writes into the TC document, TEST-DATA, the review page or ADO-MAP.
-Publishing (skill 4) is not required and never asked for.
+Publishing to Azure DevOps is not required and never asked for.
 
 ============================================================
 INPUT — WHAT YOU MUST PROVIDE
@@ -63,8 +63,7 @@ PREREQUISITES (installed for you — the skill never installs anything itself):
 OPTIONAL FLAGS:
   (no scope flag)                There is no scope gate and no sampling: every TC of the document
                                  is executed on every run. A narrowing flag or sentence gets one
-                                 line ("this skill runs every TC") and the full run. For a
-                                 narrowed live check use skill 3b.
+                                 line ("this skill runs every TC") and the full run.
   --approve | --unapproved       Answer the approval question in advance: --approve sets
                                  "Status: APPROVED" in the document, --unapproved runs it as it
                                  is. A non-interactive run on an unapproved document without
@@ -129,7 +128,7 @@ NOT ASKED (by design):
   - Revision authorization                 — never needed: the TC document is never written.
   - Heal / retry                           — never: a failure is a failure; a second attempt
                                              exists only after an environment failure.
-  - Publishing to Azure DevOps             — never: that is skill 4, independent of this run.
+  - Publishing to Azure DevOps             — never: it is done outside the skills, independent of this run.
 
 IF ANYTHING ELSE IS UNCLEAR: the skill searches the learning file and previous answers first, then
 asks with the gap, the affected TCs, the evidence, a recommended answer and its reason, the

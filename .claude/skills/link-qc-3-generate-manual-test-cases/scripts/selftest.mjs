@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // MIRROR — byte-identical copies live in the sibling skill folders
-// (link-qc-3-generate-manual-test-cases ↔ link-qc-3b-validate-manual-test-cases ↔ link-qc-3c-validate-manual-test-cases-cli,
-// each under scripts/). Edit all three; case 0 checks every sibling that is present.
+// (link-qc-3-generate-manual-test-cases ↔ link-qc-4-validate-manual-test-cases-cli,
+// each under scripts/). Edit both; case 0 checks every sibling that is present.
 //
 // selftest.mjs — regression harness for render-tc-review.mjs.
 //
@@ -36,7 +36,7 @@ const TRACKER_MISMATCH = fx('tracker', 'TC-STATUS-TRACKER-kpi-filter.mismatch.md
 /** Mirrored paths — identical in every mirror skill folder. Keep in step with CLAUDE.md "Mirrored files". */
 export const MIRRORED = ['references/learning-file.md', 'references/html-page.md', 'references/validation-states.md', 'references/open-questions.md', 'assets/tc-review.template.html', 'assets/report-shell.template.html', 'scripts/render-tc-review.mjs', 'scripts/selftest.mjs', 'scripts/fixtures'];
 /** The skill folders that carry the mirrored files. `/sync-skills` copies one folder at a time, so any subset may be installed. */
-export const MIRROR_SKILLS = ['link-qc-3-generate-manual-test-cases', 'link-qc-3b-validate-manual-test-cases', 'link-qc-3c-validate-manual-test-cases-cli'];
+export const MIRROR_SKILLS = ['link-qc-3-generate-manual-test-cases', 'link-qc-4-validate-manual-test-cases-cli'];
 
 const cases = []; const fail = [];
 function check(name, problems, detail) { cases.push({ case: name, ok: problems.length === 0, problems, detail }); if (problems.length) fail.push({ case: name, problems }); }
@@ -402,18 +402,27 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
   check('19 deterministic output with a verifiable self-hash', p, {});
 }
 
-/* 20 — run metadata: a 3c header stamp with ", tool cli", the tool / outcome-check stamp keys and the pb-meta screenshot key are parsed, never rendered; a 3b stamp without them parses as before. */
+/* 20 — run metadata: a skill 4 header stamp with ", tool cli", the tool / outcome-check stamp keys and the pb-meta screenshot key are parsed, never rendered; a legacy 3b stamp (retired skill) without them parses as before. */
 {
   const t = tmpCopy((s) => s
-    .replace('— by 3b on 2026-09-25, env staging, scope full', '— by 3c on 2026-09-25, env staging, scope full, re-run 1, tool cli')
+    .replace('— by 3b on 2026-09-25, env staging, scope full', '— by 4 on 2026-09-25, env staging, scope full, re-run 1, tool cli')
     .replace('scope: full-tail\n', 'scope: full-tail\ntool: cli\noutcome-check: banner "36 rows" seen after Apply\n')
     .replace('build: 4.12.0; status: open -->', 'build: 4.12.0; status: open; screenshot: evidence/PB-1-2026-09-25.png -->'));
   try {
     const r = render({ tcPath: t.tc, root: t.dir });
     const st = r.payload.document.stamp; const p = [];
     if (r.payload.gate !== 'PASS') p.push('gate ' + r.payload.gate + ': ' + r.payload.gateReason);
-    if (!st || st.by !== '3c' || st.tool !== 'cli' || st.rerun !== 1 || st.scope !== 'full' || st.env !== 'staging') p.push('3c stamp not parsed: ' + JSON.stringify(st));
-    if (!/validated by 3c on <span class="ltr">2026-09-25<\/span>/.test(r.html || '')) p.push('3c header stamp not rendered with the 3c chrome string');
+    if (!st || st.by !== '4' || st.tool !== 'cli' || st.rerun !== 1 || st.scope !== 'full' || st.env !== 'staging') p.push('skill 4 stamp not parsed: ' + JSON.stringify(st));
+    if (!/validated by skill 4 on <span class="ltr">2026-09-25<\/span>/.test(r.html || '')) p.push('skill 4 header stamp not rendered with the skill 4 chrome string');
+    { // the same skill stamped `by 3c` under its earlier number: still parsed, same chrome string
+      const old = tmpCopy((s) => s.replace('— by 3b on 2026-09-25, env staging, scope full', '— by 3c on 2026-09-25, env staging, scope full, re-run 1, tool cli'));
+      try {
+        const ro = render({ tcPath: old.tc, root: old.dir });
+        const so = ro.payload.document.stamp;
+        if (!so || so.by !== '3c' || so.tool !== 'cli') p.push('earlier `by 3c` stamp not parsed: ' + JSON.stringify(so));
+        if (!/validated by skill 4 on <span class="ltr">2026-09-25<\/span>/.test(ro.html || '')) p.push('earlier `by 3c` stamp not rendered with the skill 4 chrome string');
+      } finally { old.cleanup(); }
+    }
     const ev = r.payload.document.evidence.find((e) => e.id === 'TC-KPI-01');
     if (!ev || ev.tool !== 'cli' || !/36 rows/.test(ev.outcomeCheck || '')) p.push('tool / outcome-check stamp keys not surfaced: ' + JSON.stringify(ev));
     const other = r.payload.document.evidence.find((e) => e.id === 'TC-KPI-01b');
@@ -662,7 +671,7 @@ for (const s5name of ['link-qc-5-test-run-automation', 'link-qc-13-test-run-manu
   check('28 AI Oracle sub-list parsed, keyed, rendered; [D{n}] checked; absent on the plain sample', p, {});
 }
 
-/* 29 — the fifth test-data status NOT CREATABLE (written by 3b / 3c) is accepted, counted and badged; any other word still BLOCKs. */
+/* 29 — the fifth test-data status NOT CREATABLE (written by skill 4) is accepted, counted and badged; any other word still BLOCKs. */
 {
   const p = [];
   const base = render({ tcPath: SAMPLE, root: here });

@@ -178,8 +178,8 @@ count. Extend the existing reports; do not replace them.
 
 The approved document marks each TC `validated` / `enhanced` / `inferred` / `discrepancy` /
 `not-implemented` / `draft`. Every state but `draft` comes from the optional
-`link-qc-3b-validate-manual-test-cases` or `link-qc-3c-validate-manual-test-cases-cli` (the stamp key
-`tool: mcp | cli` says which); a document that never went through either is all `draft`, which is
+`link-qc-4-validate-manual-test-cases-cli` (stamp key `tool: cli`; `tool: mcp` or no key = a legacy stamp of
+the retired skill 3b); a document that never went through it is all `draft`, which is
 normal and never a reason to ask for it. Those labels were true when they were written (the evidence
 stamps say when and on which build) and **may now be stale**.
 

@@ -4,7 +4,7 @@
 one Bash call per action, a named session that keeps cookies and pages between calls, page
 snapshots written to `.playwright-cli/*.yml`, targeted reads (`find`, element `snapshot`, `eval`).
 There is no tool schema to load and no page tree forced into the context — the same mechanics as
-skill 3c. Everything below is about issuing commands; what to execute, how to judge it and what
+skill 4. Everything below is about issuing commands; what to execute, how to judge it and what
 each outcome is called is `execution-rules.md`. Every command is pre-approved only as
 `playwright-cli …` or `npx --no-install playwright-cli …` (SKILL.md front-matter); `--help
 [command]` is the reference when a flag below does not exist in the installed version — never

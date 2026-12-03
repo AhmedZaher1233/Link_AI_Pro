@@ -1,0 +1,15 @@
+{
+  "$comment": "Every variable the automation reads. Keys = the name the tests expect (from .env + process.env usage + custom readers such as read('NAME')). 'source' = the Azure DevOps variable name per environment (omit when identical). 'secret' = must be a secret variable; it is explicitly mapped into the test task. 'required: false' = has a default in code. 'constants' = fixed NON-secret run settings (never credentials). Names only - never put values here.",
+  "variables": {
+    "BASE_URL":       { "secret": false },
+    "E1_URL":         { "secret": false },
+    "A1_USER":        { "secret": false },
+    "A1_PASSWORD":    { "secret": true },
+    "API_TOKEN":      { "secret": true, "source": { "Testing": "TESTING_API_TOKEN", "Staging": "STAGING_API_TOKEN", "Production": "PROD_API_TOKEN" } },
+    "OPTIONAL_FLAG":  { "secret": false, "required": false }
+  },
+  "constants": {
+    "PW_HEADLESS": "1",
+    "PW_SCREENSHOTS": "failed"
+  }
+}

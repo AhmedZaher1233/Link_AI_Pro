@@ -5,7 +5,7 @@
 | Document | Write? |
 |---|---|
 | `Status: PENDING HUMAN REVIEW` | yes — patch in place |
-| `Status: APPROVED`, `--authorize-revision` given or authorized earlier in this run | yes — patch in place; if the patch changed anything, set `Status: PENDING HUMAN REVIEW`, say so, and add the `--republish` note only when `ADO-MAP.md` exists |
+| `Status: APPROVED`, `--authorize-revision` given or authorized earlier in this run | yes — patch in place; if the patch changed anything, set `Status: PENDING HUMAN REVIEW`, say so, and add the publish-again note only when `ADO-MAP.md` exists |
 | `Status: APPROVED`, no authorization yet, changes expected | ask ONCE (`intake.md` §3 shape) with the concrete list: which TCs change state, which steps get reworded, which PB / Q entries and data statuses would be written. "Yes" → patch. "No" or no answer → **READ-ONLY**: deliver the observation report (`## TEST CASES VALIDATED (read-only)`), write nothing, approval and `ADO-MAP.md` intact |
 | `Status: APPROVED`, nothing would change (every walked TC matched, no new PB / data fact) | no write needed; approval untouched; say so |
 
@@ -37,28 +37,28 @@ by this run's observation.
 `checked-in-run` records the last run that looked at the TC, so "not re-checked this run" and
 "never checked" stay distinguishable on the page and in the log.
 
-## 1b. Cross-validator handling — 3b's evidence is re-validated, never asked about, never dropped
+## 1b. Legacy evidence — stamps of the retired skill 3b are re-validated, never asked about, never dropped
 
-Two validators write the same states: 3b (Playwright MCP) and 3c (playwright-cli). Skill 3b asks
-the user whether to keep or re-validate evidence written by 3c; this skill does not ask — it has
-no scope gate and walks every TC, so the answer is always "re-validate all". This step runs after
+Older documents may carry evidence written by the retired skill 3b (Playwright MCP). This skill
+does not ask about it — it has no scope gate and walks every TC, so the answer is always
+"re-validate all". This step runs after
 the freshness pass (§1) and before the first browser command:
 
 1. **Per TC, not per header.** For every TC read its own `<!-- tc-evidence -->` stamp. Author:
-   `tool: cli` → 3c; `tool: mcp` → 3b; no `tool` key → 3b (written before 3c existed). The
-   header stamp (`by 3b` / `by 3c`) is corroboration only — never the decider.
+   `tool: cli` → skill 4; `tool: mcp` or no `tool` key → the retired skill 3b. The
+   header stamp (`by 3b` / `by 4`) is corroboration only — never the decider.
 2. **Note** the TCs whose stamp belongs to 3b, split into **current** (every §1 freshness point
    matched) and **stale** (§1 already reset them to `draft — not app-validated (stale —
    {reason})`). Say it in one line: `{n} TCs carry 3b evidence ({c} current, {s} stale) — all
    re-validated this run`.
 3. **Effects.** Every such TC is walked like the rest; on observation this skill's stamp replaces
-   3b's (the old stamp is not kept) and one enhancement-log row records `re-validated by 3c;
+   3b's (the old stamp is not kept) and one enhancement-log row records `re-validated by skill 4;
    previous evidence 3b {date}`. A 3b-stamped TC the application keeps out of reach this run
    (`walk-rules.md` §7) ends `draft — not app-validated ({reason})` with the 3b stamp removed —
    **a case not observed this run never counts as currently validated**, whoever observed it
    before. The structured return lists the TC-IDs under `**3b evidence at intake:**`.
 4. Nothing is kept from 3b, nothing is skipped, no question is asked and none is expected in the
-   task — an explicit "compare 3b and 3c" or "validate again" changes nothing here.
+   task — an explicit "validate again" changes nothing here.
 
 ## 2. `TEST-CASES-{feature}.md` — patch in place (`tc-format-contract.md`)
 
@@ -74,7 +74,7 @@ the freshness pass (§1) and before the first browser command:
    `draft — not app-validated (human step pending)` and its stamp carries `outcome-check: human
    step pending` (`walk-rules.md` §6a).
 2. **Header**: `Implementation status` with its source (`probe {date} · answer · report {path}`),
-   `MCP validation` six counts + `— by 3c on {YYYY-MM-DD}, env {name}, scope full[, re-run {n}],
+   `MCP validation` six counts + `— by 4 on {YYYY-MM-DD}, env {name}, scope full[, re-run {n}],
    tool cli`, `App validation progress: {observed}/{N} TCs observed live ({pct}%)`
    (observed = `validated` + `enhanced` + `discrepancy`, non-stale). Every count equals the
    tables — the renderer checks.
@@ -131,7 +131,7 @@ use the item — never create, edit or delete anything to find out):
 | exact values, counts or identifiers the item really has | §2 `Must look like` + §3 `Exact values needed` (and the TC's Data Oracle stays — a mismatch is a `Q-{n}` or a PB, never an edit) |
 | a state the item must be in that the design did not name | same |
 | an additional account / role the screens require | §1 Accounts row with the next free `A{n}` ID (username only), mapped to the TCs; the inserted step references it as `{role} [A{n}]` |
-| the base URL or another environment value you asked for at intake (§0 row was `unknown — asked by 3b/3c`) | that row's `Value` + `Status: READY` — the TC keeps `[E{n}]`; a service the walk needed that had no row (a mail sandbox reached for an OTP) gets a new `E{n}` row, never a literal in a step |
+| the base URL or another environment value you asked for at intake (§0 row was `unknown — asked by skill 4`) | that row's `Value` + `Status: READY` — the TC keeps `[E{n}]`; a service the walk needed that had no row (a mail sandbox reached for an OTP) gets a new `E{n}` row, never a literal in a step |
 | a creation screen / setting that makes an `e2e scenario` or `set directly` way available | §5 row `available — seen live {date}`; never `api` / `db` from observation (those need confirmation, `tc-design.md` rules) — an API-documentation page or an import / seed screen seen live makes that way `to be confirmed — {what was seen}` with a recommendation, never available (`test-data-resolution.md` §1) |
 | an item that cannot be reached or created in this environment | §4 Problems row; status `IMPOSSIBLE` (skill 3's word) only after the ways were considered; status `NOT CREATABLE` when evidence proves the state cannot exist on this environment (`test-data-resolution.md` principle 9 — the Problems row names the evidence) |
 | a problem row now solved (item exists) | row marked `closed {date}` |
@@ -141,8 +141,8 @@ available wins), the priority, the §3 bullets `How we handle it` / `Decided fro
 this run` / `Stamped values`, the §5 recommended way and availability cells, and the §6 closures
 by evidence. The delivered status follows the table of `test-data-resolution.md` §4 — a
 prepared item **kept** (default) is `READY`, a prepared item the QC had **removed** is `MISSING`
-with the recreate note; `NOT CREATABLE` carries its evidence. These TEST-DATA write rules are
-identical in skill 3b (`3b/references/test-data-resolution.md`, the `SHARED-3B-3C` blocks).
+with the recreate note; `NOT CREATABLE` carries its evidence. These TEST-DATA write rules live in
+`test-data-resolution.md` §6.
 
 Then recompute the header counts (`ready · missing · impossible · unknown · not creatable`) and
 set `Environment: {env} checked {date}`. Items confirmed `READY` that the learning file did not
@@ -177,7 +177,7 @@ facts, screens confirmed locale-independent, where the build number shows, `READ
 (element identifiers explained in words), confirmed data ways and evidence-closed data facts
 (`[type: data]`, `test-data-resolution.md` §5) → shared sections; the login method used on this
 environment (attended / secrets file — a name, never a value) and confirmed answers →
-`### CLI Validation Model (skill 3c) → #### Questions and Answers` with `(confirmed by user {date})`.
+`### CLI Validation Model (skill 4) → #### Questions and Answers` with `(confirmed by user {date})`.
 Never a credential, never a secret name paired with a value, never an unanswered recommendation,
 never an evidence closure written as a user answer.
 
@@ -195,6 +195,16 @@ never an evidence closure written as a user answer.
 4. States before → after (six counts) and App validation progress; the coverage score,
    unchanged (or changed because of a recorded gap / authorized update — say which).
 5. Potential bugs: open / resolved this run / not checked this run, each with its PB id and TC.
+5b. Azure bugs — `ADO-BUG-MAP.md` beside the document (skill 8's ledger, also written by the Link
+    QC Workbench; a PB row's `Source` is this document) is read, never written. When it exists,
+    compare it with the `## Potential Bugs` entries by (`Source`, `Bug ID`): an `open` PB with no
+    row or no work-item ID → **not in Azure**; a PB resolved this run whose `ADO state` is not
+    Resolved / Closed / Done → **close pending**; a PB open again whose `ADO state` is done →
+    **reopen pending**; a differing `Local status` → ledger behind. Name the next step: skill 8
+    (md → Azure) or the Workbench's *Upload bugs*. You never file, close or reopen an Azure bug —
+    when the user asks, that is skill 8: a bug filed any other way has no identity line and no
+    ledger row, so the next upload files it twice; if it was done anyway, its work-item ID goes
+    into the ledger before any upload.
 6. `inferred` cards need the reviewer's extra care; `discrepancy` cards point at their PB.
 7. Test data before → after (ready / missing / impossible / unknown / not creatable), the
    advanced facts added, the ways decided (by evidence / by the user / undecided), the items
@@ -208,9 +218,9 @@ never an evidence closure written as a user answer.
     gitignore warning when `.playwright-cli/` is not ignored.
 8. Open questions repeated with the recommended answer and what stays pending, plus the ones
    closed by evidence this run (each with its evidence).
-9. Approved document that changed → now `PENDING HUMAN REVIEW`, re-review needed; `--republish`
+9. Approved document that changed → now `PENDING HUMAN REVIEW`, re-review needed; a publish-again note
    only when `ADO-MAP.md` exists. Unchanged → still approved.
-10. Next: approve (or re-approve) → skills 4 (optional) and 5, independently; coverage gaps →
+10. Next: approve (or re-approve) → skill 5 (publishing to Azure DevOps is optional); coverage gaps →
     skill 3 `--revision`; a new build → re-run this skill (stale evidence is re-queued).
 
 ## 7. Structured returns
@@ -230,6 +240,7 @@ never an evidence closure written as a user answer.
 **Requirement coverage:** {x}% — unchanged {| recomputed because {gap / authorized update}}
 **Common flows walked:** {list}
 **Potential bugs:** {n} open ({PB-ids}) · {n} resolved this run · {n} not checked this run · screenshots under evidence/
+**Azure bugs:** {in step with ADO-BUG-MAP.md | not in Azure {PB-ids} · close pending {PB-ids} · reopen pending {PB-ids} · ledger behind {PB-ids} — next: skill 8 (md → Azure) or the Workbench's Upload bugs | no ADO-BUG-MAP.md — not synced (skill 8 when needed)}
 **Test data:** ready {a}→{b} · missing {a}→{b} · impossible {a}→{b} · unknown {a}→{b} · not creatable {a}→{b} · advanced facts added: {n} · ways decided: {e} by evidence · {u} by user · {q} undecided ({Q-ids}) · prepared this run: {p} (kept {k} · removed {c}) · stamped values substituted: {n}
 **Open questions:** {N} open — {Q-ids with the recommended answer, or "none"} · {c} closed by evidence this run
 **Files patched:** TEST-CASES {TC-IDs + header} · TEST-DATA {items} · page re-rendered ({English | Arabic}, gate {PASS | preview}{; Arabic sidecar on disk — pass --lang ar to render it}) · summary {columns | n/a} — or "none (read-only)"
@@ -241,7 +252,7 @@ never an evidence closure written as a user answer.
 ```markdown
 ## VALIDATION AUDIT (no files written)
 
-**Document:** {path} — Status {…} · {stamped by 3b on {date} | never validated} · shape {new | legacy}
+**Document:** {path} — Status {…} · {stamped by 4 on {date} | never validated} · shape {new | legacy}
 **playwright-cli:** {version (global | project-local) | absent → BLOCKED}
 **Set:** {T} TCs · {N} executable · {F} common flows · risk: {signals}
 **Plan:** all {N} executable TCs would be walked (no scope gate) · {n} not-implemented · {d} data-changing (walked only with the run's "yes")
@@ -256,7 +267,7 @@ never an evidence closure written as a user answer.
 - [ ] ONE combined ask (URL only if not recorded, username + login method per role, implementation status only if unknown, env notes, data-changes permission, authorization only if approved and needed); every question in the `open-questions.md` shape; no unanswered recommendation acted on
 - [ ] No password in chat, on any command line, or in any file; secrets typed by NAME only, attended login otherwise; the substitution probe ran before relying on the secrets file
 - [ ] Document located and classified (pending / approved / re-validate / legacy / invalid); `tc_output_folder` stated once and unchanged
-- [ ] Approved document: read-only unless authorized; `Status` flipped only when something actually changed; `--republish` mentioned only when `ADO-MAP.md` exists
+- [ ] Approved document: read-only unless authorized; `Status` flipped only when something actually changed; publishing again mentioned only when `ADO-MAP.md` exists
 - [ ] Implementation status established live (probe + answer + report) and recorded with evidence; not-implemented TCs never marked validated, enhanced or as defects
 - [ ] Freshness pass run on every stamped TC; stale TCs reset with the reason and reported; nothing skipped on the strength of fresh evidence; history kept
 - [ ] 3b evidence noted per TC (current vs stale at intake), every such TC re-validated and its stamp replaced on observation, listed in the return; no question asked, nothing kept from 3b, nothing silently dropped

@@ -76,9 +76,7 @@ leading `:`" line exists.
   not use it.
 - Never print, log, echo or store the token — not its value, not its length, not a prefix.
 - Never fall back to REST, `curl`, `Invoke-WebRequest` or a PAT read from the environment to
-  work around a failing MCP call. (Skill 4's documented suite-placement REST step is a
-  separate, planned feature that reads the variable by name only — it is never an auth-failure
-  fallback, and an auth failure there follows this guide too.)
+  work around a failing MCP call.
 - Never hardcode the token in `.mcp.json`, `settings.json`, `settings.local.json` or any other
   file — those files are tracked in git. `validate-setup.mjs` reports an inline token as FAIL.
 

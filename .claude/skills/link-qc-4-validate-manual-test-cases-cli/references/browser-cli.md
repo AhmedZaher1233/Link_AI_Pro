@@ -87,13 +87,12 @@ failure (report it, never guess another name).
 **Probe on the first login:** login failed → `{pw} -s=… eval "el => el.value === 'A{n}_PASSWORD'"
 <password-ref>` (compares the field to the literal key name; it never reads the value out). `true`
 → substitution is not supported by the installed version: stop using B for the run, say so, offer
-A for that account (ONE question), and note the finding under Environment blockers so the comparison
-report can record it. `false` → the credentials themselves were rejected: report, re-ask once
+A for that account (ONE question), and note the finding under Environment blockers. `false` → the credentials themselves were rejected: report, re-ask once
 (`walk-rules.md` §7). Never retry a secret name blindly, never ask for the password in chat, never
 write a value anywhere.
 
 Whatever the method: the learning file may record "login method used on {env}: attended |
-secrets file" — a name, never a value — under `### CLI Validation Model (skill 3c)`.
+secrets file" — a name, never a value — under `### CLI Validation Model (skill 4)`.
 
 ## 4. Manual step → command map
 
@@ -186,12 +185,10 @@ A command that fails for a tool reason (daemon gone, browser crashed, "no sessio
 exactly like an unreachable app (`walk-rules.md` §7): report what failed, re-open the session
 once, re-ask once if login is needed again, and on a second failure write back the honest partial
 result, close the sessions and return BLOCKED with the unwalked TC-IDs. You never switch to the
-Playwright MCP server mid-run or at all — a run is one tool from start to end, so its results can
-be compared with 3b's.
+Playwright MCP server mid-run or at all — a run is one tool from start to end.
 
 ## 10. When the MCP server would still be needed
 
-Empty at delivery. A concrete capability the CLI could not provide during the comparison
-(`cli-vs-mcp-comparison.md`) is recorded here — what was needed, which TC, what the CLI did
-instead — so the decision about the default validator rests on evidence. A gap is never closed by
+Empty at delivery. A concrete capability the CLI could not provide is recorded here — what was
+needed, which TC, what the CLI did instead. A gap is never closed by
 weakening a check (an unobservable expected result stays `draft`, never `validated`).

@@ -45,7 +45,7 @@ This project already has a testing structure. What should I do?
      manifest update. Lists exactly what B would change.
 
   B) REPAIR — update skills and add what is missing (keep the structure as it is)
-     Sync skills 1-14, 3b, 3c, 5c, 3-lite and 3c-lite + the sync-skills command from the source repo, install any missing
+     Sync skills 1-16, 3L, 4L and 5L + the sync-skills command from the source repo, install any missing
      steering layer, folder, MCP entry or learning-file section, normalize non-canonical
      steering file names, migrate an uppercase .claude/Skills folder, write the manifest,
      then health-check. Existing folders, tests, pages, configs, steering content and
@@ -69,7 +69,7 @@ Reply A, B or C.
 | Testing/ folders | verify | create **missing** only | create after the move plan is confirmed |
 | Steering docs | verify | install missing layers, rename non-canonical, seed README | same, plus relocate from non-standard dirs (confirmed) |
 | Node / NPM / Playwright | verify | install/repair **missing** pieces | same |
-| playwright-cli (skills 3c, 5b and 9 only) | verify; `sync --check` lists the planned `--tools` actions | ask once "install playwright-cli for skills 3c, 5b and 9? (yes/no)" (recorded, never re-asked); yes → `sync --apply --tools` / `toolchain.md`; no → WARN rows stay, 3b unaffected | same |
+| playwright-cli (skills 4, 5b and 9 only) | verify; `sync --check` lists the planned `--tools` actions | ask once "install playwright-cli for skills 4, 5b and 9? (yes/no)" (recorded, never re-asked); yes → `sync --apply --tools` / `toolchain.md`; no → WARN rows stay, 3b unaffected | same |
 | `.mcp.json` | validate (incl. Azure DevOps hosting vs entry, and on cloud projects the `azure-devops-attachments` entry + launcher present and current) | add **missing** entries only — the `azure-devops` entry as the cloud or self-hosted block per the detected hosting (`mcp-setup.md` §1b); on a cloud project also the `azure-devops-attachments` entry and `.claude/mcp-launchers/azure-devops-attachments.cjs` copied from skill 1's assets, never asked (`mcp-setup.md` §2d; an outdated launcher copy is not valid content and is replaced); an existing entry with the wrong package for the host is reported, rewritten only after the user confirms | same |
 | Uppercase `.claude/Skills` | WARN | migrate to `.claude/skills` | same |
 | Learning file | verify | create if missing; add missing sections; rename legacy heading; write Setup Model lines | same, plus migration entry |

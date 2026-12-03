@@ -47,7 +47,7 @@
 // inside every reserve() and by a sweep without a table. Disabling the ledger therefore never permits an uncoordinated
 // launch; an unusable coordination directory or ledger file refuses the launch instead.
 // Session holds (`hold acquire | track | release`): a long-lived reservation for a browser this machine runs OUTSIDE
-// run-stage (the playwright-cli sessions of skills 3c, 5b and 9) — owned by the Claude Code process like a lease, ONE per
+// run-stage (the playwright-cli sessions of skills 4, 5b and 9) — owned by the Claude Code process like a lease, ONE per
 // session name (acquiring the same session again reuses its hold — a browser is never counted twice), released only when a
 // table confirms the session's daemon and browser have ended. An abandoned hold (its owner gone) stays held while its
 // session runs; a hold whose owner lives but whose session was closed without a release is freed after HOLD_CLOSED_GRACE_MS
@@ -1620,7 +1620,7 @@ export async function releaseLease({ dir = resolveCapacityDir(), envId, runId, q
 
 /* ---------------- session holds ---------------- */
 
-// A reservation for a browser this machine runs outside run-stage (the playwright-cli sessions of skills 3c, 5b and 9):
+// A reservation for a browser this machine runs outside run-stage (the playwright-cli sessions of skills 4, 5b and 9):
 // `units` Playwright slots under the same ceiling, owned by the Claude Code process (owner {pid, start}), ONE per session
 // name — acquiring a session that already has a live hold reuses it (the browser is counted once; a hold whose owner is
 // gone is adopted by the new owner), released only on a table that shows the session ended (releaseHold), or freed after
@@ -1729,7 +1729,7 @@ const HELP = {
     'The machine ceiling is AUTO: computed from the host\'s total memory / CPU and the headed per-worker demand, the same on every run of this machine, never above config.json machineMaxWorkers (absent / "auto" → ' + AUTO_MAX + ', a safety upper bound — not the worker count chosen); unusable readings → ' + AUTO_FALLBACK + '. QA_MAX_WORKERS, the project limit and --workers only lower it; current load is decided at every reservation (memory / CPU after everything committed, host pressure). Every run shares ONE recorded value (ledger `ceiling`), lowered but never raised while anything runs.',
     'lease acquire runs at intake, BEFORE the readiness probe and any test-data preparation; lease release at close-out (after teardown, clean-up and the background quiet period — --quiet-ms keeps it reserved that long).',
     'reclaim terminates only orphaned process trees this ledger recorded (pid + start time) or that carry a recorded browser profile marker; --dry-run lists them.',
-    'hold acquire reserves one Playwright slot per playwright-cli session (skills 3c, 5b and 9) BEFORE its open, under the same ceiling, owned by the Claude Code process; the same --session again reuses its hold (never counted twice). With QA_LEDGER=off it is EXCLUSIVE (granted only when nothing else runs). hold track after the open records the session\'s daemon and browser; hold release after the close frees it only when a process table shows the session ended (--wait polls for it).',
+    'hold acquire reserves one Playwright slot per playwright-cli session (skills 4, 5b and 9) BEFORE its open, under the same ceiling, owned by the Claude Code process; the same --session again reuses its hold (never counted twice). With QA_LEDGER=off it is EXCLUSIVE (granted only when nothing else runs). hold track after the open records the session\'s daemon and browser; hold release after the close frees it only when a process table shows the session ended (--wait polls for it).',
     'QA_LEDGER=off never means "uncoordinated": run-stage then runs every command under an EXCLUSIVE reservation (one Playwright command at a time on the machine, ≤ the ceiling); an unusable coordination directory refuses the launch.',
     'Exclusive commands, probes and session holds are released only on a process table that shows none of their processes (incl. a detached or re-parented browser) alive; with no table they stay held — sweep frees them once a table confirms it. release --token <t> --force (user-run, after checking by hand) frees one without confirmation.',
     '--run-id on lease acquire: the run id the lease is recorded under (default: the run file\'s run_id, else a hash of its path); run-stage accepts a lease for its run file under any run id.',

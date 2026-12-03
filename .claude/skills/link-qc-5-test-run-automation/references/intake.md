@@ -30,7 +30,7 @@ Required inputs — missing from the task input AND the learning file → ASK th
      **B) Run without approval** — the document stays exactly as it is; proceed; the report's
      `Source document` header line and the phase's `### Deviations` carry
      `Status: {value} — run without approval (user decision, {date})`, and so does the final
-     message. Skill 4's own gate is untouched (an unapproved document still cannot be published).
+     message.
      **C) Stop** → BLOCKED, naming the value found.
      Recommend A when the user says the review is done, otherwise B. `--approve` answers A and
      `--unapproved` answers B in advance (never re-asked); a pipeline run with neither is BLOCKED
@@ -40,11 +40,11 @@ Required inputs — missing from the task input AND the learning file → ASK th
      missing → BLOCKED, never repaired).
    **This is the ONLY document gate.** Publishing to Azure DevOps is NOT a prerequisite —
    see `ado_mode` below. Never block on it, never ask the user to publish or upload,
-   never suggest running `link-qc-4-publish-test-cases-azure`, and never beautify or publish here.
+   never suggest publishing first, and never beautify or publish here.
    **Validation states are informational, not a gate.** A document whose TCs are all
-   `draft — not app-validated` (skill 3 design-only; the optional `link-qc-3b-validate-manual-test-cases`
-   or `link-qc-3c-validate-manual-test-cases-cli` never ran) is accepted as it is — never ask the user to
-   run 3b or 3c first.
+   `draft — not app-validated` (skill 3 design-only; the optional
+   `link-qc-4-validate-manual-test-cases-cli` never ran) is accepted as it is — never ask the user to
+   run skill 4 first.
 2. **User Story ID or name** — resolved WITHOUT Azure, in this order:
    task input → the approved TC document's frontmatter (`User Story` / `us_id`) →
    the `tc_output_folder` leaf name `US-{id}-{name}` → **ask the user**.
@@ -138,7 +138,7 @@ Resolve:
 |---|---|---|
 | `automation_root` | `qa-manifest.json` `paths.automationRoot`, else the folder of the shared config `config-inventory.mjs` resolves (`shared`, `sharedSource` — skill installations and their fixtures are never searched; `ambiguous[]` → ask which, never pick) — an EXISTING Playwright project is reused, never duplicated. No existing project → `Testing/Automation/` per the `generate-testing-structure` layout | `Testing/Automation/` (new project) |
 | `ado_mode` | per `<input_gate>` — never asked, never blocking | `local` |
-| `ado_org` / `ado_project` | task input → derive from `git remote` → `ADO-MAP.md` header written by skill 4 (its `hosting:` field says cloud or self-hosted; the self-hosted server — `@tiberriver256/mcp-server-azure-devops` — exposes `get_work_item` / `update_work_item` / `manage_work_item_link` and no test plan / suite tools) | only needed under `ado_mode = linked`; unresolvable → `local` — **never asked** |
+| `ado_org` / `ado_project` | task input → derive from `git remote` → `ADO-MAP.md` header written by the publisher (its `hosting:` field says cloud or self-hosted; the self-hosted server — `@tiberriver256/mcp-server-azure-devops` — exposes `get_work_item` / `update_work_item` / `manage_work_item_link` and no test plan / suite tools) | only needed under `ado_mode = linked`; unresolvable → `local` — **never asked** |
 | `run_command` | from the automation project's config + docs | `cd {automation_root} && npx playwright test {file} --project={browser_project}` |
 | `browser_project` | the playwright.config project that runs UI specs | `chromium` (registered via `testMatch`) |
 | `env_layer` | the automation project's env module (per-environment presets + `process.env` overrides) | `{automation_root}/utils/env.ts` — created if absent; reads `.env`, never hardcodes URLs or credentials |
@@ -146,8 +146,8 @@ Resolve:
 | `tc_output_folder` | folder containing the approved TC doc — per the structure this is `Testing/Manual_Test/TestCases/[SPEC-{spec-name}/]{UserStoryName}/` (skill 3 nests stories that came from a spec file, or whose REQ sits under `Requirements/SPEC-*/`, under a `SPEC-*` folder) | same; given only a story ID, locate the doc with glob `Testing/Manual_Test/TestCases/**/US-{id}-*/TEST-CASES-*.md` (legacy docs may still sit in `docs/test-design/{feature}/`) |
 | `spec_level` | derived ONCE from the resolved `tc_output_folder`: `SPEC-{x}/` when that path contains `/SPEC-{x}/`, otherwise empty — the same rule skill 3 uses. Every results / logs / screenshots root below carries it, so run artifacts mirror the TC folder | empty (story with no `SPEC-*` parent keeps flat paths) |
 | `source_tc_doc` | the approved input — **PHASE 2 automates from this** | `{tc_output_folder}/TEST-CASES-{feature}.md` (or legacy `{stem}-readable.md`) |
-| `beautified_tc_doc` | **OPTIONAL** — produced by skill 4 when it ran; **read-only here, never regenerated**; absent under `ado_mode = local` | `{tc_output_folder}/{stem}-beautified.md` |
-| `ado_map` | **OPTIONAL** — produced by skill 4 when it ran; decides `ado_mode` (PHASE 1) and feeds PHASE 5; absent → `local`, no prompt | `{tc_output_folder}/ADO-MAP.md` |
+| `beautified_tc_doc` | **OPTIONAL** — produced by the publisher when the story was published; **read-only here, never regenerated**; absent under `ado_mode = local` | `{tc_output_folder}/{stem}-beautified.md` |
+| `ado_map` | **OPTIONAL** — produced by the publisher when the story was published; decides `ado_mode` (PHASE 1) and feeds PHASE 5; absent → `local`, no prompt | `{tc_output_folder}/ADO-MAP.md` |
 | `results_root` | `{automation_root}/reports/{spec_level}{user_story_name}/` | same |
 | `legacy_results_root` | `{automation_root}/reports/US-{UserStoryID}/` and `{automation_root}/reports/{spec_level}US-{UserStoryID}/` (either or both, when they exist from runs before the `{user_story_name}` leaf) plus any legacy `phase-N.*` / `merged-results.json` / `run-plan.json` / `open-questions.json` / `data-readiness.json` / `stages/` / `coverage-dashboard.html` / `coverage-previous.json` at the top level of `{results_root}` itself — read-only history (phase numbering, `Earlier phases` line, coverage delta — see `<result_organization>`) | none |
 | `logs_root` | `{automation_root}/automation-logs/{spec_level}{user_story_name}/` | same |
@@ -209,7 +209,7 @@ Steering priority: the resolution rules in docs/steering/README.md, then CLAUDE.
 </project_profile>
 
 <project_learning_file>
-**Project Learning File protocol — shared by skills 1-11, 3b and 3c (read first, ask second, write back).**
+**Project Learning File protocol — shared by skills 1-11 (read first, ask second, write back).**
 
 `Testing/project-learning.md` is the plain-English knowledge base for ALL QA skills
 (created by `link-qc-1-generate-update-testing-structure`). This skill's section is

@@ -6,6 +6,143 @@ their next `/sync-skills`, so every entry under *Unreleased* is a release once i
 
 ## [Unreleased]
 
+### Two new skills — 15 the self-hosted pipeline agent, 16 the Classic pipeline for the automation
+
+User decision, 2026-12-03. Both are optional, beside the chain and gate nothing. The sync set is nineteen folders; `/sync-skills`
+(and skill 1 Mode B / C / new) downloads both.
+
+- **link-qc-15-azure-self-hosted-agent-setup 1.0.0 (new):** the Windows machine Claude Code runs on becomes an Azure DevOps
+  self-hosted pipeline agent — machine check, PAT discovery, pool list / create, verified download (SHA-256 + signature),
+  Windows service, online check, troubleshooting, removal, setup report outside the project. PowerShell 5.1; a confirmation
+  before every change. Reads the suite's PAT: `AZURE_DEVOPS_PAT`, `AZURE_DEVOPS_PAT_B64` and the `.mcp.json` `azure-devops`
+  entry (the attachments entry skipped); `ConvertFrom-EncodedPat` accepts skill 1's stored `base64(":" + PAT)` form; a missing
+  PAT → skill 1's `set-azure-devops-pat` first. Extra PAT scope: Agent Pools (Read & manage).
+- **link-qc-16-azure-classic-playwright-pipeline 1.0.0 (new):** creates / validates / maintains an Azure DevOps CLASSIC build
+  pipeline for the Playwright automation — variable group per environment, TestModule, first run without retries, reruns of
+  failed tests behind a threshold, Tests tab + HTML report artifact, Production gate per run; commits `{automation root}/ci/`.
+  `scripts/lib/pat.mjs` reads the suite's PAT on cloud and self-hosted entries (`toRawPat` — the stored encoded form is no
+  longer encoded twice; org from `AZURE_DEVOPS_ORG_URL` on a self-hosted server; `--api-version` passed through).
+  `references/suite-automation.md` is the CI profile of skill 5's automation: `PW_HEADLESS=1`, Chrome on the agent, ONE shared
+  config, stages `@setup` → `@run:parallel` → each `@run:serial-{group}`, `E{n}` / `A{n}` variable names, runner `PW_*`
+  variables never mapped (`inspect-repo.mjs` `runnerEnv`), data-changing `[API]` / `[DB]` tests never in a pipeline,
+  passed-after-rerun = a finding. New harness `scripts/selftest.mjs` (10 cases, no network; case 9 keeps the `ci/` scripts readable by skill 5's code scanner —
+  quotes inside their regex literals are written `"` / `'` / ```, scan output unchanged). No project, organization, pool or
+  variable-group name is a default; examples and fixtures are placeholders only.
+- **Both call Azure DevOps by REST with the PAT** — a documented exception (no MCP tool registers an agent or creates a
+  Classic definition). Skills 7-9 stay MCP-only.
+- **link-qc-1 (setup / sync):** `SKILLS` + both names (`19/19 skill folders`); `/sync-skills` wording "1-16, 3L, 4L and 5L";
+  `testing-layout.md` — optional `Automation/ci/` row (written by skill 16, never by setup) and both skills beside the chain;
+  `toolchain.md` — an agent on a tester's machine is outside the worker ceiling and the lease; `mcp-setup.md` — the extra PAT
+  scopes. No `SKILL_RENAMES` entry (neither was released under another name), no learning-file section, no manifest key.
+- **link-qc-5 3.4.3 (PATCH):** wording only — "Pipeline" mode is not an Azure DevOps pipeline (skill 16); `ci/modules.json`
+  is a reference the config inventory finds and is rewritten to the shared config on consolidation; a pipeline agent on the
+  machine is outside the ledger and the lease. `INPUT.txt` version line brought in step. No flag, script, schema or gate changed.
+- **link-qc-5L:** environment values and credentials stay behind variable names (a pipeline feeds them from variable groups).
+- **link-qc-7:** a build pipeline's Tests tab is never a source of TC outcomes.
+- **link-qc-9:** `coordination.md` — the same agent-outside-the-lease note.
+- **link-qc-12:** both skills in the pipeline overlay (beside the chain) and two rows in `qa-pipeline.md`.
+- **Docs:** `README.md` (tree, flow, sections 15 / 16), `CLAUDE.md`, `AGENTS.md` (count, layout, scripts section, harness list).
+
+### Publish skill deleted — the validator is skill 4, the lite twins are 3L / 4L / 5L
+
+User decision, 2026-12-03. Entries below this one were written before the renumbering and keep the names in force
+then: "3c" = skill 4, "3c-lite" = 4L, "3-lite" = 3L, "5c" = 5L, and "skill 4" there = the deleted publish skill.
+
+- **Deleted:** `link-qc-4-publish-test-cases-azure` (SKILL.md, INPUT.txt, references, `ado-sync-plan.mjs`,
+  `selftest-ado-sync.mjs`, its `tc-hash.mjs` copy and fixtures). Publishing Test Cases to Azure DevOps is done by the
+  Link QC Workbench app only; the skills call it "the publisher" and only READ `ADO-MAP.md`.
+- **Renamed folders (and front-matter `name`):**
+  `link-qc-3c-validate-manual-test-cases-cli` → `link-qc-4-validate-manual-test-cases-cli`,
+  `link-qc-3c-validate-manual-test-cases-cli-lite` → `link-qc-4L-validate-manual-test-cases-cli-lite`,
+  `link-qc-3-generate-manual-test-cases-lite` → `link-qc-3L-generate-manual-test-cases-lite`,
+  `link-qc-5c-test-run-automation-lite` → `link-qc-5L-test-run-automation-lite`. Rule: a lite twin carries its main
+  skill's number + `L`. The sync set is seventeen folders.
+- **link-qc-1 (setup / sync):** `SKILLS` updated; `SKILL_RENAMES` maps every old folder to its new one and the three
+  publish-skill names to `null` — RETIRED: never downloaded again, removed from a consumer project by the next
+  `/sync-skills --apply` (at once, no replacement needed; `planReplace`, `sync-qa-skills.mjs`, the `validate-setup.mjs`
+  legacy row "retired, no replacement"). Learning headings: `### CLI Validation Model (skill 4)`,
+  `### Publish Model (Azure DevOps)`; the old headings are in `LEARNING_LEGACY_HEADINGS`. `17/17 skill folders`.
+- **link-qc-3 / link-qc-4 (mirrored):** the validator stamps `by 4 on …`; the renderer still reads `by 3c` and
+  `by 3b` stamps (existing documents keep rendering); the page footer no longer names a publish skill; goldens
+  regenerated; self-test case 20 covers the new and the legacy stamp.
+- **link-qc-5 3.4.2 (PATCH):** `scripts/tc-hash.mjs` is now the ONE canonical copy (harness case 13 fails on a second
+  copy); wording only elsewhere — no flag, script, schema or gate changed.
+- **link-qc-2, 6, 7, 8, 9, 11, 12, 13, 3L, 4L, 5L:** references to the publish skill removed or reworded; the Azure MCP
+  troubleshooting guide is mirrored in eight skills (was nine); `qc-contract.md` re-copied to 7 and 9; skill 12's
+  pipeline overlay lost its publish row.
+- **Docs:** `README.md`, `CLAUDE.md`, `AGENTS.md`, `/sync-skills`.
+- **Link QC Workbench app (separate project):** refresh its vendored engines — `tc-hash.mjs` now comes from skill 5,
+  `ado-sync-plan.mjs` is no longer in this repository, and `render-tc-review.mjs` changed.
+
+### Bug-producing skills (13, 5, 5c, 3c, 3c-lite, 6) — the Azure bug ledger is compared at the end of a run
+
+User decision, 2026-12-03. A manual run that found new bugs and resolved others left `ADO-BUG-MAP.md` behind: the
+bugs were then filed and closed in Azure outside skill 8, so the ledger had no rows for the new items (a later
+Workbench upload would have filed them a second time) and still showed `open` for the resolved ones.
+
+- **link-qc-13-test-run-manual-cli:** step 12 compares the bug file with `ADO-BUG-MAP.md`, read only
+  (`references/run-report-manual.md` §5a): **not in Azure** · **close pending** · **reopen pending** · **ledger
+  behind**, reported on a new `**Azure bugs:**` line of the final message with the next step (skill 8 md → Azure, or
+  the Workbench's *Upload bugs*). The downstream contract now also names `ADO-BUG-MAP.md` as never written, and an
+  Azure bug write asked for in the session goes through skill 8 — never a direct Azure DevOps write; when it was done
+  anyway, the work-item IDs go into the ledger before any upload.
+- **link-qc-5-test-run-automation:** the same rule as `references/run-report.md` §5a (the `<ado_closeout>` touches
+  test cases and the story only) and an `Azure bugs` bullet under *Needs attention* in `references/structured-returns.md`.
+- **link-qc-5c-test-run-automation-lite:** the same rule in §9 after the bug format, and an `Azure bugs:` item in the
+  §10 final message.
+- **link-qc-3c-validate-manual-test-cases-cli:** item 5b of `references/patch-rules.md` §6 compares the Potential Bugs
+  (`PB-n`, `Source` = the TC document) with the ledger; an `**Azure bugs:**` line in the structured return; the
+  downstream contract names the ledger as read only.
+- **link-qc-3c-validate-manual-test-cases-cli-lite:** the same for `PB-n` in §5 and the §6 final message.
+- **link-qc-6-ui-testing:** Step 8 adds one `Azure bugs` line for the report's `Bug #n` (`BUG-{nn}` in the ledger) when
+  the page's story has a ledger.
+- Skill 9 already updates Azure through skill 8's recipes and keeps the ledger — unchanged.
+
+### link-qc-3-generate-manual-test-cases-lite — the second language is checked inside the same TC
+
+User decision, 2026-12-03. The lite designer used to write each scenario in the primary language only and add a `b`
+variant for a few language-dependent results, so most TCs — validation and smoke included — never touched the second
+language.
+
+- **link-qc-3-generate-manual-test-cases-lite:** when the spec or the learning file state a second language, every smoke
+  TC, every TC that asserts a displayed text and every other UI TC carries a **language pass** in the same TC
+  (`Locale: en + ar`, primary first): switch the language → re-check the asserted text (text / validation TCs, repeating
+  only the trigger) or the key function (smoke / functional TCs) → switch back to the primary language. One sign-in and
+  one journey prove both languages, so the automation does not run a second test per language. No pass for a TC without
+  a screen (`[API]` / `[DB]` only) or a long-wait `[HUMAN]` TC; a text that appears only after an unrepeatable action is
+  covered once per distinct message in one extra second-language TC (`b`), not one per scenario; a data-driven TC
+  re-checks each distinct message once. The header's `Total test cases` and `Patterns applied / skipped` lines, the
+  coverage rule and the final message report the language pass. Format unchanged — `Locale` is the same field, a
+  merged value is new; skill 3 (full) keeps its one-TC-per-locale rule.
+
+### Skill 3b retired — 3c is the only live validator; skill descriptions shortened
+
+User decision, 2026-12-03. The `link-qc-3b-validate-manual-test-cases` folder was already deleted from the repository;
+every list, mirror, contract and prose reference now follows.
+
+- **Skill 1:** `SKILLS` drops 3b (19 → 18 folders; `QA Skills` 18/18). `SKILL_RENAMES` maps both
+  `3b-validate-manual-test-cases` and `link-qc-3b-validate-manual-test-cases` to `link-qc-3c-validate-manual-test-cases-cli`,
+  so `sync-qa-skills.mjs --apply` removes a consumer's 3b folder once 3c is in place and `validate-setup.mjs` reports it as
+  legacy. `LEARNING_MODEL_SECTIONS` drops `### Validation Model (skill 3b)` (12 → 11); an existing section in a consumer's
+  learning file is left in place and still read by 3c / skill 3. The learning template's 3c section takes over 3b's notes.
+  Prose of `SKILL.md`, `INPUT.txt` and the references updated.
+- **Skills 3 and 3c (mirror):** the mirror set is now two folders (`MIRROR_SKILLS` = 3, 3c; banners say "Edit both").
+  The renderer's chrome strings point to 3c (`val_none`, `s_log_note`, footer, banner — EN and AR); it still parses a
+  legacy `by 3b on …` stamp so older documents render. Goldens regenerated (banner and string changes only).
+- **Skill 3c:** no longer the "evaluation twin of 3b": COMPARISON mode, `references/cli-vs-mcp-comparison.md` and
+  `assets/validation-comparison.template.md` removed; the `comparison/` output folder is gone from the write scope;
+  invariant 17 / step 7b / `patch-rules.md` §1b renamed "Legacy evidence" — a `tool: mcp` or keyless stamp is still
+  re-validated and replaced, never asked about; the `SHARED-3B-3C` markers in `test-data-resolution.md` removed.
+- **Report shell (skills 3, 3c, 5, 13):** banner now lists four folders; goldens of 3, 3c, 5 and 13 regenerated.
+- **Skill 5 (link-qc-5 3.4.1, PATCH):** wording only — references, `INPUT.txt`, the run-report template comment, the
+  renderer's kit comment and the run-report harness's sibling list.
+- **Skills 4, 6, 7, 10, 11, 12, 13, `/sync-skills`:** every "3b / 3c" reference now names 3c; skill 12's overlay drops the
+  3b scope-gate example and table rows.
+- **Descriptions (Agent Skills 1024-character limit):** shortened, trigger phrases kept — skill 2 (4167 → 1020),
+  13 (3253 → 1020), 11 (2162 → 1015), 4 (2081 → 929), 9 (1551 → 805), 5 (1528 → 935), 3c (4046 → 1008). Skill 3-lite's
+  description now names `link-qc-3-generate-manual-test-cases` (it named a non-existent `-exp` folder).
+- **README, CLAUDE.md, AGENTS.md:** 3b sections removed; 3c described as the validator.
+
 ### The two lite skills join the sync set (names and numbers unchanged)
 
 - **Skill 1:** `SKILLS` in `lib.mjs` gains `link-qc-3-generate-manual-test-cases-lite` and

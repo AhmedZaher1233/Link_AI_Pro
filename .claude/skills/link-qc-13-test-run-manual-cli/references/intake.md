@@ -21,7 +21,7 @@ Companion files in the same folder, **read when present, never written** (this s
 nothing into the TC folder — not a state, not a stamp, not a data status): `TEST-DATA-{feature}.md`
 (its `## 0. Environment` / `## 1. Accounts` / `## 2.` rows are what every `[E{n}]` / `[A{n}]` /
 `[D{n}]` token resolves to; missing → the tokens are unresolved, their TCs `SKIP — data_missing`
-— there is no inventory to prepare from —, and the final message says to re-run skill 3), `evidence/` (3b / 3c screenshots — never touched),
+— there is no inventory to prepare from —, and the final message says to re-run skill 3), `evidence/` (skill 4 screenshots — never touched),
 `ADO-MAP.md` (only to name the work-item ids in the final message — never a gate, never edited),
 `TC-REVIEW-STRINGS-{feature}.ar.json` and `REVIEW-COMMENTS-{feature}.md` (ignored).
 
@@ -56,7 +56,7 @@ one is executed only on the user's explicit per-run choice (SKILL.md invariant 1
 | any other `Status` value, or no `Status` line | not approved | the same question, naming the value found (or "no Status line"); choice A rewrites / inserts the single `**Status:** APPROVED` header line |
 | Frozen fields missing inside a TC (`Type`, `Steps`, `Expected Result`), or not a skill-3 document at all | invalid | **BLOCKED** — "not a skill-3 TC document"; never repair it, and never offer *approve now* on it (the shape check comes before the status question) |
 | No `Scope` / `Generated` / `Stage` (renderer `compatibility[]` lists them) | legacy shape | proceed — the stage of each TC is derived from `Type` and `Smoke` (`run-plan.md` §1); say so once in the plan line. Never rewrite the document |
-| TC stamps by 3b / 3c (`tool: mcp` / `tool: cli`, `MCP validation:` header line) | informational | never changed, never freshness-checked; the `Validation` states are context only. A state this run's observation contradicts (`validated` and the TC fails as `app_bug`; `discrepancy` and the TC passes) → one bullet under the phase's `### Deviations`, nothing in the TC document |
+| TC stamps by skill 4 (`tool: mcp` / `tool: cli`, `MCP validation:` header line) | informational | never changed, never freshness-checked; the `Validation` states are context only. A state this run's observation contradicts (`validated` and the TC fails as `app_bug`; `discrepancy` and the TC passes) → one bullet under the phase's `### Deviations`, nothing in the TC document |
 | `Implementation status:` says `not yet checked live` | status unknown | the combined ask includes the implementation question; `execution-rules.md` §1 establishes it live either way |
 | `ADO-MAP.md` present | published | mention the mapping in the final message; it gates nothing and is never edited |
 
@@ -79,7 +79,7 @@ Then ONE message — never a second one for any of these — after searching the
 
 | Item | Ask when | Never |
 |---|---|---|
-| Application base URL — the `[E1]` row of `TEST-DATA` §0 | the row says `unknown — asked by 3b/3c` and no `[type: env]` line names it for the target environment, or the user names another environment. Any other `[E{n}]` row still `unknown` (mail sandbox, SMS test provider…) is asked in the same message — each is its own service, never "the URL" | auto-detected; written into the TC document or `TEST-DATA` |
+| Application base URL — the `[E1]` row of `TEST-DATA` §0 | the row says `unknown — asked by skill 4` and no `[type: env]` line names it for the target environment, or the user names another environment. Any other `[E{n}]` row still `unknown` (mail sandbox, SMS test provider…) is asked in the same message — each is its own service, never "the URL" | auto-detected; written into the TC document or `TEST-DATA` |
 | Username per account the TCs reference (`[A{n}]` — role and username from `TEST-DATA` §1) | only for a row whose username is `unknown`; the answer is used for this run's login | written anywhere but the `### Run` bullets; written into `TEST-DATA` |
 | **Login method per account** — A) attended: you open a visible browser for that account and the user logs in themselves; B) secrets file: skill 1's `set-playwright-secrets` script was run with names that follow the account ID (`A1_USER` / `A1_PASSWORD` for `[A1]`) and you type only those NAMES (`browser-cli.md` §3) | always, per referenced account; state the recorded method for this environment as the recommendation when the learning file has one | a password — not in chat, not on a command line, not in a file; the run never receives one |
 | Implementation status (implemented / partially / not implemented / not sure) | the header says `not yet checked live` and no skill-4 / skill-10 report answers it | trusted over the live look — both are recorded |
@@ -87,7 +87,7 @@ Then ONE message — never a second one for any of these — after searching the
 | **Data changes on {env}** — may this run create / modify / delete data (`execution-rules.md` §5)? | always; name the data-changing TCs (`Data effect` ≠ read-only) and what each would leave behind and how it is cleaned up, and **the `MISSING` items an existing automation helper would create under this same "yes"** (`test-data-preparation.md`); a UI journey preparation needs no answer and is only listed. **Production named in the notes → "no" is stated, not asked** ("production environment → forced to no") and stops every preparation | a mutation on "no"; a mutation on production; a second question about it |
 | Revision authorization | never — this skill never modifies the document (the `Status:` line under §2 A is the single exception, asked separately and earlier) | — |
 | Scope | never — every TC of the approved document is executed, in full, separately (`run-plan.md`) | a scope question, a recommendation, a narrowing |
-| 3b / 3c evidence | never — the stamps are informational (§2) | a keep / skip / re-validate question |
+| skill 4 evidence | never — the stamps are informational (§2) | a keep / skip / re-validate question |
 | How to get a missing data item | never at intake — a `MISSING` item is prepared by the run through the first available way (`test-data-preparation.md` §3); only an endpoint from the application's source code or a database write is asked about, ONCE after discovery and before the stage that needs the item (§4 consent ask) | a per-item question during the run; a second intake message |
 | Keep or clean up the prepared records | never at intake — asked ONCE after the last stage (`test-data-preparation.md` §4); default keep | — |
 
@@ -101,7 +101,7 @@ file; implementation status → `- **Implementation status:** {value} ({source})
 answer → `- **Data changes:** {authorized | not authorized} · …` (`execution-rules.md` §5), the run
 only; the consent and keep / clean-up answers → `- **Data preparation:** e2e {n} · api helper {n}
 · api from source {n} (user yes) · db {n} (user yes) · kept {n} · cleaned up {n}` and the learning
-file (`[type: qa]`, `[type: data]`). A `TEST-DATA` row that stayed `unknown` is named in the final message so 3b / 3c or skill 3
+file (`[type: qa]`, `[type: data]`). A `TEST-DATA` row that stayed `unknown` is named in the final message so skill 4 or skill 3
 `--revision` can fill it.
 
 ## 4. Multi-story input — a SPEC folder or several IDs

@@ -1,5 +1,5 @@
 ---
-name: link-qc-3c-validate-manual-test-cases-cli-lite
+name: link-qc-4L-validate-manual-test-cases-cli-lite
 description: >
   Lite live validation of a manual test-case document through playwright-cli — the optional step
   after skill 3 (lite or exp). In: TEST-CASES-{feature}.md + its TEST-DATA file. Asks ONCE for the
@@ -25,7 +25,7 @@ suite, never add or remove a TC, and never claim what you did not see.
    Not a skill-3 document (frozen fields missing) → BLOCKED.
 2. The spec / REQ the TCs cite — only the acceptance-criterion text, to judge a contradiction.
 3. `Testing/project-learning.md` — `## Index` row, lines tagged with this module, `[type: env]`,
-   `[type: data]`, `[type: trick]`, `## Common Flows`, and the Q&A of skills 3 and 3c. Reuse every
+   `[type: data]`, `[type: trick]`, `## Common Flows`, and the Q&A of skills 3 and 4. Reuse every
    answer (base URL, login method, usernames) and say so.
 
 **Approved document** (`Status: APPROVED`): validate read-only — write nothing, report what would
@@ -133,7 +133,7 @@ Never write `inferred` in lite (it walks every tail). Rules:
   of a TC that ends unobserved.
 - Header: `Implementation status:` {Implemented | Partially implemented | Not implemented |
   Cannot be validated} — probe {date} · {answer}; `MCP validation:` {v} validated / {e} enhanced /
-  0 inferred / {d} discrepancy / {ni} not-implemented / {dr} draft — not app-validated — by 3c on
+  0 inferred / {d} discrepancy / {ni} not-implemented / {dr} draft — not app-validated — by 4 on
   {date}, env {name}, scope full, tool cli; `App validation progress:` {v+e+d}/{N} TCs observed live
   ({pct}%). Never change `Total test cases`, coverage, smoke or automation counts.
 - `## Enhancement Log`: append one row per change — `| TC-ID | state | what changed | why (what
@@ -149,6 +149,13 @@ Never write `inferred` in lite (it walks every tail). Rules:
   <!-- pb-meta: first-seen: {date}; last-checked: {date}; env: {name}; build: {b}; status: open; screenshot: evidence/PB-{n}-{date}.png -->
   ```
   No cause, no analysis. A PB retested and now matching → `status: resolved {date}`; kept as history.
+  **Azure bug ledger — read, never written.** `ADO-BUG-MAP.md` beside the document is skill 8's
+  ledger (the Link QC Workbench writes it too; a PB row's `Source` is this document). When it
+  exists, compare: an `open` PB with no row or no work-item ID → **not in Azure**; a PB resolved
+  this run whose `ADO state` is not Resolved / Closed / Done → **close pending**; a PB open again
+  whose `ADO state` is done → **reopen pending**. Never file, close or reopen an Azure bug yourself
+  — that is skill 8 (or the Workbench's *Upload bugs*); a bug filed any other way has no identity
+  line and no ledger row, so the next upload files it twice.
 - `## Open Questions`: new `Q-{n}` entries; `## Open Findings`: add lines under Requirement /
   coverage gaps, Application defects (`TC-… — see PB-n`), Pending implementation, Environment
   blockers, Unclear requirements. Never remove another skill's lines.
@@ -160,8 +167,8 @@ CREATABLE` with "seen live {date}"; items created this run noted in §3; header 
 
 **Learning file** — under `## Project Knowledge`: `[type: env]` base URL, login method per account
 (a method name, never a value), build location; `[type: data]` how an item can be created; under
-`### CLI Validation Model (skill 3c) → #### Questions and Answers`: each answer the user gave
-(`**Q (skill 3c, {date}):** … — **A:** … (confirmed by user {date})`); `## Automation Tricks`:
+`### CLI Validation Model (skill 4) → #### Questions and Answers`: each answer the user gave
+(`**Q (skill 4, {date}):** … — **A:** … (confirmed by user {date})`); `## Automation Tricks`:
 waits or reveal steps the app needs, in words. Update the `## Index` row.
 
 No URLs, usernames, selectors, locators or code inside the TC document or TEST-DATA steps.
@@ -177,10 +184,12 @@ No URLs, usernames, selectors, locators or code inside the TC document or TEST-D
      say `Automation Candidate: YES` (to correct through skill 3 `--revision`);
    - not observed: every other `draft` TC and its reason;
    - Potential Bugs (PB-id, TC, one line each);
+   - Azure bugs: in step with `ADO-BUG-MAP.md` | not in Azure / close pending / reopen pending
+     {PB-ids} — next: skill 8 or the Workbench's Upload bugs | no `ADO-BUG-MAP.md`;
    - test data before → after; data changes made / undone / left behind;
    - open questions with a recommended answer; coverage gaps for skill 3 `--revision`;
    - "sessions closed · snapshot files removed";
-   - next: review and approve the document → skill 4 (optional) and skill 5.
+   - next: review and approve the document → skill 5.
 
 **BLOCKED** (playwright-cli missing · document not found · not a skill-3 document · app
 unreachable / login failed twice): close the sessions, write back what was honestly observed so

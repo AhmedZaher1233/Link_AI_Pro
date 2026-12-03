@@ -1,7 +1,15 @@
 ---
 name: link-qc-9-retesting
 description: >
-  Link (QC) skill 9. Retest previously logged bugs in the RUNNING application — never through the Playwright MCP: a bug whose test case is automated is re-run from skill 5's Playwright automation code (run-stage.mjs, every variant, isolation check included); every other bug (no automated TC, a UI-audit bug, a manual-run phase) is retested through playwright-cli — the full test case when it has a row in the latest run, otherwise the bug's own reproduction steps. Positively observes the Expected result, captures evidence, then updates the LATEST phase of the run report in place (TC status, stage totals, outcome, pass rate, run file) and the bug report (resolved (phase N) only after an actual pass; open + History on a fail), re-renders the run report page, applies skill 8's md → Azure push inline (verified close, or reopen with [Reopened] + tag + first assignee + mention) and AFTER the state change uploads the retest evidence through the azure-devops-attachments MCP (verified by read-back), plus skill 7's outcome push for the related test case. Incidental new defects are logged in the producer format and created in Azure through skill 8's recipe. Candidates come from skill 8's Azure → md pull (Azure Resolved) or explicit bug IDs. Trigger on: "retest the bug", "re-verify BUG-3", "check whether the developers fixed it", "retest the Azure candidates", "reopen the bug if it still fails", "rerun the automation for the fixed bugs", "update the pass rate after the fix". Runs after skill 8 (azure-to-md) or on explicit bug IDs; not a gate.
+  Link (QC) skill 9. Retest logged bugs in the RUNNING application, never through the Playwright
+  MCP: a bug with an automated TC is re-run from skill 5's automation (run-stage.mjs); every other
+  bug through playwright-cli (the full TC, or the bug's own steps). Observes the Expected result,
+  captures evidence, updates the LATEST run-report phase and the bug report in place (resolved only
+  after an actual pass), re-renders the page, closes or reopens the bug in Azure, then uploads the
+  evidence. Candidates come from skill 8's Azure pull or explicit bug IDs; not a gate. Trigger on:
+  "retest the bug", "re-verify BUG-3", "check whether the developers fixed it", "retest the Azure
+  candidates", "reopen the bug if it still fails", "rerun the automation for the fixed bugs",
+  "update the pass rate after the fix".
 argument-hint: "[BUG-n,… | BUG-REPORT-*.md | UI-Visual-QA-*.md | story ID | --awaiting-retest] [--locales en,ar] [--headless]"
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *run-stage.mjs*), Bash(node *impact.mjs*), Bash(node *render-run-report.mjs*), Bash(node *capacity.mjs*), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *), mcp__azure-devops, mcp__azure-devops-attachments__create_work_item_attachment, mcp__azure-devops-attachments__delete_work_item_attachment
 disable-model-invocation: true

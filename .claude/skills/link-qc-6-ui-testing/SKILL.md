@@ -383,6 +383,16 @@ Questions. Then tell the user the
 repo-relative path as a clickable link, the bug count per severity and the
 evidence folders created; never zip or copy the output elsewhere.
 
+**Azure bugs — the ledger is read, never written.** When the audited page belongs
+to a story whose TestCases folder holds `ADO-BUG-MAP.md` (skill 8's ledger, also
+written by the Link QC Workbench; a UI bug's row has this report as `Source` and
+`BUG-{nn}` for `Bug #{n}`), add one line: bugs of this report with no row → **not
+in Azure**; on a re-audit, a bug gone from the page whose `ADO state` is not done →
+**close pending**; next step skill 8 (md → Azure) or the Workbench's *Upload bugs*.
+No ledger → "not synced (skill 8 when needed)". You never file, close or reopen an
+Azure bug — when the user asks, that is skill 8: a bug filed any other way has no
+identity line and no ledger row, so the next upload files it twice.
+
 ## Step 9 — Answers → bugs, `Learning-UI.md`, `Coverage-Index.md`
 
 Load `references/learning-and-coverage-index.md`. "It should match" → a full bug

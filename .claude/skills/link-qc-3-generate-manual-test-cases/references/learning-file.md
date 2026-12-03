@@ -1,7 +1,7 @@
 <!-- MIRROR — byte-identical copies live in the sibling skill folders
-     (link-qc-3-generate-manual-test-cases ↔ link-qc-3b-validate-manual-test-cases ↔ link-qc-3c-validate-manual-test-cases-cli, each under references/). Edit all three;
+     (link-qc-3-generate-manual-test-cases ↔ link-qc-4-validate-manual-test-cases-cli, each under references/). Edit both;
      scripts/selftest.mjs case 0 sha256-compares every mirrored file. -->
-# Project learning file — skills 3, 3b and 3c — load at the learning-file step
+# Project learning file — skills 3 and 4 — load at the learning-file step
 
 The shared read-first / ask-second / write-back protocol, the tag vocabulary and the file
 skeleton are defined ONCE, in
@@ -10,7 +10,7 @@ skeleton are defined ONCE, in
 Read that file when it is present — it is authoritative. This page holds only what is specific
 to the three TC skills, plus the short fallback below for a project that synced one of them alone.
 
-`{learning_file}` is the plain-English knowledge base shared by ALL QA skills (1-11, 3b, 3c and 5b): what
+`{learning_file}` is the plain-English knowledge base shared by ALL QA skills (1-11 and 5b): what
 the system does (modules, rules, roles), how to reach screens, common flows, UI behaviour, test
 data, EN/AR differences, automation tricks, and answered questions — separated per model. It
 exists to progressively eliminate rediscovery and re-asking across stories.
@@ -20,8 +20,7 @@ exists to progressively eliminate rediscovery and re-asking across stories.
 | Skill | Section | Records |
 |---|---|---|
 | `link-qc-3-generate-manual-test-cases` | `### Manual TC Model (skill 3)` | design-time answers (spec source, implementation status as stated, test interfaces for out-of-browser outcomes), design knowledge |
-| `link-qc-3b-validate-manual-test-cases` | `### Validation Model (skill 3b)` | base URL per environment (`[type: env]`, never a credential), common flows walked live (name + date), screens confirmed locale-independent, build/version location, live answers |
-| `link-qc-3c-validate-manual-test-cases-cli` | `### CLI Validation Model (skill 3c)` | the same facts observed through playwright-cli, plus the login method used per environment (attended / secrets file — names only, never a value); the cross-validator answers |
+| `link-qc-4-validate-manual-test-cases-cli` | `### CLI Validation Model (skill 4)` | base URL per environment (`[type: env]`, never a credential), common flows walked live through playwright-cli (name + date), screens confirmed locale-independent, build/version location, the login method used per environment (attended / secrets file — names only, never a value), live answers. A `### Validation Model (skill 3b)` section left by the retired skill 3b is still read, never written |
 
 All three carry `#### Knowledge` and `#### Questions and Answers`. Shared facts (flows, labels, test
 data, locale differences, tricks) go to the shared sections, not to a model section.
@@ -56,7 +55,7 @@ data, locale differences, tricks) go to the shared sections, not to a model sect
 
 - Every question the user answered this run → one tagged line under this skill's
   `#### Questions and Answers`:
-  `- [module: X] [type: qa] **Q (skill 3 | skill 3b | skill 3c, {YYYY-MM-DD}):** … — **A:** … (confirmed by user {date})`.
+  `- [module: X] [type: qa] **Q (skill 3 | skill 4, {YYYY-MM-DD}):** … — **A:** … (confirmed by user {date})`.
   Project-wide answers (base URL per environment, roles, module names, implementation status)
   are ALSO added to `## Project Knowledge`. **Credentials are NEVER written.** An unanswered
   recommendation is never written. The review-page language is **not** written — it is decided
@@ -71,7 +70,7 @@ data, locale differences, tricks) go to the shared sections, not to a model sect
   skill's `#### Knowledge`. Grep the same tags first; update or dedupe instead of appending twins.
 - Test data: an item confirmed `READY` live that the file did not know → one `[type: data]` line
   under `## Test Data` (`Fixture "{plain name}" — {what exists}; environment {env}; seen live on
-  {date}`). An item a validator (3b / 3c) prepared → one `[type: data]` line naming what exists,
+  {date}`). An item the validator (skill 4) prepared → one `[type: data]` line naming what exists,
   where, its identity, the values the system stamped, how it was created (in words — "through
   the automation project's order helper", "by e2e scenario TC-…", "through the application's
   order-creation endpoint", "in the database"), kept or removed, and the date. Evidence that a
@@ -114,9 +113,8 @@ base, NOT another specification:
 ### Setup Model (skill 1)
 ### Requirements Review Model (skill 2)
 ### Manual TC Model (skill 3)
-### Validation Model (skill 3b)
-### CLI Validation Model (skill 3c)
-### Publish Model (skill 4)
+### CLI Validation Model (skill 4)
+### Publish Model (Azure DevOps)
 ### Automation Model (skill 5)
 ### Manual Run Model (skill 5b)
 ### White-Box Model (skill 10)

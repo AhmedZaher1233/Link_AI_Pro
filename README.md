@@ -1,7 +1,7 @@
 # Link_AI_Pro — QC Skills for Claude Code
 
 A set of Claude Code skills that take a User Story from **requirement review** to **manual test
-cases**, **implementation audit**, **hidden-rule discovery**, **Azure DevOps publishing** and
+cases**, **implementation audit**, **hidden-rule discovery** and
 **Playwright automation**, with every step writing into one shared, plain-English project
 knowledge base.
 
@@ -16,22 +16,18 @@ This repository is the **canonical source**. Any project pulls the skills from h
     link-qc-2-review-requirements/                 review a story / spec, produce the structured REQ file
     link-qc-3-generate-manual-test-cases/          design manual TCs (EN + AR) — design only, no environment; rendered HTML review page; human approval gate
       SKILL.md INPUT.txt references/ (8) scripts/ (render-tc-review, selftest + fixtures) assets/ (2: page body + shared report shell)
-    link-qc-3-generate-manual-test-cases-lite/     OPTIONAL, lightweight twin of 3: manual TCs in one pass from one SKILL.md (no renderer, no HTML page) — same TEST-CASES / TEST-DATA format
+    link-qc-3L-generate-manual-test-cases-lite/     OPTIONAL, lightweight twin of 3: manual TCs in one pass from one SKILL.md (no renderer, no HTML page) — same TEST-CASES / TEST-DATA format
       SKILL.md
-    link-qc-3b-validate-manual-test-cases/         OPTIONAL: walk the TCs live with Playwright MCP, set validation states, potential bugs, test-data facts — patches the same files in place
-      SKILL.md INPUT.txt references/ (10) scripts/ + assets/ mirrored byte-for-byte with skill 3
-    link-qc-3c-validate-manual-test-cases-cli/     OPTIONAL, evaluation twin of 3b through playwright-cli (no MCP): same contracts, attended / secret-name login, data-change authorization, PB screenshots, the 3b-vs-3c comparison protocol
-      SKILL.md INPUT.txt references/ (12) scripts/ + assets/ mirrored byte-for-byte with skills 3 and 3b
-    link-qc-3c-validate-manual-test-cases-cli-lite/ OPTIONAL, lightweight twin of 3c: live validation through playwright-cli from one SKILL.md (no MCP, no scripts) — patches the same files in place
+    link-qc-4-validate-manual-test-cases-cli/     OPTIONAL: walk every TC live through playwright-cli (no MCP), set validation states, potential bugs with screenshots, test-data facts — attended / secret-name login, data-change authorization — patches the same files in place
+      SKILL.md INPUT.txt references/ (12) scripts/ + assets/ mirrored byte-for-byte with skill 3
+    link-qc-4L-validate-manual-test-cases-cli-lite/ OPTIONAL, lightweight twin of skill 4: live validation through playwright-cli from one SKILL.md (no MCP, no scripts) — patches the same files in place
       SKILL.md
-    link-qc-4-publish-test-cases-azure/            beautify the approved TCs and publish them to Azure DevOps with verified tags / automation status (ADO-MAP.md); --suite-only places them in a Test Plan suite later
-      SKILL.md INPUT.txt scripts/ (ado-sync-plan, tc-hash, selftest-ado-sync + fixtures)
     link-qc-5-test-run-automation/                 generate + run Playwright (POM, automation inventory) inside the machine's capacity ledger and an environment lease, two script-decided compliance gates, coverage, drafted → checked → published reports, run acceptance
       SKILL.md (≈200 lines, orchestrator) INPUT.txt references/ (20, loaded per activity — api-db.md only for [API] / [DB] TCs —, + rule-registry.md + expected-differences.md + schemas/) scripts/ (36 + fixtures) assets/ (18)
     link-qc-13-test-run-manual-cli/                OPTIONAL, manual twin of 5 through playwright-cli (no MCP): runs EVERY TC of an approved document in full, smoke gate without heal, AI chatbot TCs judged against their `AI Oracle` rubric, writes skill 5's report set into skill 5's story folder — report only, gates nothing
       SKILL.md INPUT.txt references/ (9) scripts/ (render-run-report, selftest-run-report, scan-lib + fixtures/run-report — mirrors of skill 5's; selftest-manual-run + fixtures/manual-run — 5b-only) assets/ (2: run-report body + report shell, mirrored)
-    link-qc-5c-test-run-automation-lite/           OPTIONAL, lightweight twin of 5: same job and report set in four stages, one script (lite.mjs), script-recorded checkpoints, no subagents — standalone (vendored engine/)
-      SKILL.md INPUT.txt references/ (6 + maintainers/) scripts/ (lite.mjs, selftest-lite.mjs) assets/templates/ engine/
+    link-qc-5L-test-run-automation-lite/           OPTIONAL, lightweight twin of 5: the same job from one SKILL.md (no scripts, no subagents, no HTML page) — markdown run + bug report
+      SKILL.md
     link-qc-6-ui-testing/                          visual UI audit of an implemented screen against its design (Figma MCP / screenshots / reference site) or, with no design, against tokens, consistency, WCAG, RTL — beside the chain
       SKILL.md (≈420 lines) INPUT.txt references/ (10, loaded per step)
     link-qc-7-sync-tc-status-to-azure/             Azure loop: latest TC outcomes → one Test Plan run (cloud test-plan tools; else NOT_RUN)
@@ -44,6 +40,10 @@ This repository is the **canonical source**. Any project pulls the skills from h
       SKILL.md INPUT.txt references/ (qa-pipeline)
     link-qc-14-visualplanner/                      OPTIONAL, plan / spec / PRD → one interactive HTML breakdown (optional Egyptian Arabic, in-page answers + comments) — beside the chain, gates nothing
       SKILL.md INPUT.txt README.md references/ (3) scripts/ (launch, page-tool, selftest) assets/ (review-system)
+    link-qc-15-azure-self-hosted-agent-setup/      OPTIONAL, this Windows machine → an Azure DevOps self-hosted pipeline agent (pool, verified download, Windows service, online check, troubleshoot, remove) — beside the chain
+      SKILL.md INPUT.txt README.md references/ (3) scripts/ (PowerShell: one module + 10 scripts)
+    link-qc-16-azure-classic-playwright-pipeline/  OPTIONAL, an Azure DevOps CLASSIC build pipeline that runs the Playwright automation on an agent pool (variable groups, modules, reruns of failed tests, Tests tab, Production gate) — beside the chain
+      SKILL.md INPUT.txt README.md references/ (6) scripts/ (azdo, check-permissions, inspect-repo, build-definition, selftest + fixtures) assets/ci/ (copied into the project)
     find-skills/                           helper: discover and install skills from skills.sh
   commands/
     sync-skills.md                         /sync-skills — thin wrapper around scripts/sync-qa-skills.mjs
@@ -65,11 +65,11 @@ Every skill folder has a `SKILL.md` (the instructions Claude follows) and an `IN
    curl -fsSL -o .claude/commands/sync-skills.md https://raw.githubusercontent.com/AhmedZaher1233/Link_AI_Pro/main/.claude/commands/sync-skills.md
    ```
 
-2. In Claude Code run `/sync-skills` — it bootstraps the sync script, copies skills 1-14, 3b, 3c, 5c, 3-lite and 3c-lite
+2. In Claude Code run `/sync-skills` — it bootstraps the sync script, copies skills 1-16, 3L, 4L and 5L
    into `.claude/skills/` and updates itself. Reload the session when it tells you to. Add
-   `--tools` only if you want to run skill 3c or 5b (installs `playwright-cli` and its browser) or
-   annotate static design images with link-qc-6-ui-testing (installs Pillow + numpy when Python exists) — 3b and
-   every other skill need none of it.
+   `--tools` only if you want to run skill 4 or 5b (installs `playwright-cli` and its browser) or
+   annotate static design images with link-qc-6-ui-testing (installs Pillow + numpy when Python exists) — every
+   other skill needs none of it.
 3. Run `/link-qc-1-generate-update-testing-structure`. On a fresh project it runs the full setup
    without questions. On a project that already has automation it asks for a mode, or you pass
    one: `audit` (zero writes), `repair`, or `restructure` (confirmed move plan). This skill must
@@ -90,7 +90,7 @@ Every skill folder has a `SKILL.md` (the instructions Claude follows) and an `IN
    the same guide, `references/azure-mcp-troubleshooting.md` (mirrored in each of them): run
    `scripts/check-azure-devops-pat.ps1` (or `.sh`) — it prints booleans only — and apply the one
    fix for the matching row.
-5. Optional, for skills 3c, 5b and 9 only: `scripts/set-playwright-secrets.ps1` (or `.sh`) stores per-role
+5. Optional, for skills 4, 5b and 9 only: `scripts/set-playwright-secrets.ps1` (or `.sh`) stores per-role
    usernames and passwords in a file outside the repository so the CLI validator, the manual CLI run and the CLI retest can log in by
    secret *name*; without it you log in yourself in the browser window they open.
 6. Optional, for link-qc-6-ui-testing only: if you audit against Figma designs, let skill 1 add the `figma` MCP
@@ -118,19 +118,18 @@ Every skill folder has a `SKILL.md` (the instructions Claude follows) and an `IN
               ┆ optional              ▼
               ▼                       │
    ┌ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┐        │
-   ┆ 3b validate live        ┆──► same files patched in place:
-   ┆  (Playwright MCP, scope ┆    validation states + evidence,
-   ┆  gate, potential bugs)  ┆    Potential Bugs, test-data statuses
-   ┆ 3c same, via playwright ┆    (3c: + evidence/ screenshots;
-   ┆  -cli — evaluation twin ┆     one or the other, not both)
+   ┆ 4 validate live         ┆──► same files patched in place:
+   ┆  (playwright-cli, every ┆    validation states + evidence,
+   ┆  TC, potential bugs)    ┆    Potential Bugs, test-data statuses,
+   ┆                         ┆    evidence/ screenshots
    └ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┘        │
                                       │ human sets APPROVED
                                       ▼
-   ┌──────────────────────────┐   ┌──────────────────────────┐   ┌──────────────────────────┐
-   │ 4 publish-test-cases-    │   │ 5 test-run-automation    │   │ 5b test-run-manual-cli   │──► 5: Playwright suite, coverage;
-   │   azure (beautify + ADO, │   │  Checkpoint A → run →    │   │  (manual CLI run → same  │    5 and 5b: TEST-RUN-REPORT,
-   │   --suite-only) optional │   │  Checkpoint B (both PASS)│   │   report set) optional   │    BUG-REPORT, screenshots — one
-   └──────────────────────────┘   └──────────────────────────┘   └──────────────────────────┘    story folder, one phase counter
+   ┌ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┐   ┌──────────────────────────┐   ┌──────────────────────────┐
+   ┆ publish to Azure DevOps ┆   │ 5 test-run-automation    │   │ 5b test-run-manual-cli   │──► 5: Playwright suite, coverage;
+   ┆  (Link QC Workbench app ┆   │  Checkpoint A → run →    │   │  (manual CLI run → same  │    5 and 5b: TEST-RUN-REPORT,
+   ┆  — not a skill) optional┆   │  Checkpoint B (both PASS)│   │   report set) optional   │    BUG-REPORT, screenshots — one
+   └ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┘   └──────────────────────────┘   └──────────────────────────┘    story folder, one phase counter
           ┆ ADO-MAP.md only closes the loop in 5 ▲       │
           └ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┘       ▼  optional Azure loop
                               ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
@@ -140,14 +139,16 @@ Every skill folder has a `SKILL.md` (the instructions Claude follows) and an `IN
                               └──────────────────┘ └──────────────────┘ └──────────────────┘
 
    beside the chain, any time:  6 ui-testing (visual UI audit per screen → Testing/UI-Testing/)
+   after 5, optional (CI):      15 azure-self-hosted-agent-setup (this Windows machine → a pipeline agent)
+                                16 azure-classic-playwright-pipeline (Classic build pipeline → Testing/Automation/ci/)
    closing code audits:         10 white-box-testing (bugs, gaps)   11 discover-business-rules
                                 (code → spec; PO approves → --apply-approved → REQ delta → 2 → 3)
 ```
 
-Approval unlocks skills 4, 5 and 5b **independently**: publishing is optional and is not skill 5's
-or 5b's gate, the manual CLI run (5b) is optional and gates nothing, and live validation (3b, or its
-CLI twin 3c) is optional and is not a gate for anything. Skill 4 refuses an unapproved document;
-skills 5 and 5b do not — on anything but `Status: APPROVED` they ask ONCE (approve now — the skill
+Approval unlocks skills 5 and 5b **independently**: publishing to Azure DevOps is optional, is done outside the skills
+(the Link QC Workbench app) and is not skill 5's
+or 5b's gate, the manual CLI run (5b) is optional and gates nothing, and live validation (skill 4) is optional
+and is not a gate for anything. On anything but `Status: APPROVED` skills 5 and 5b ask ONCE (approve now — the skill
 sets `Status: APPROVED` in the document for you —, run without approval, or stop; `--approve` /
 `--unapproved` answer in advance) and a run without approval is recorded in the report.
 `link-qc-6-ui-testing` sits beside the chain: it audits one implemented screen at a time (any time, any story)
@@ -167,8 +168,8 @@ it NEW or EXISTING before anything is touched; the mode is resolved from that sn
 `scripts/validate-setup.mjs` produces the PASS / WARN / FAIL / NOT_RUN table at the end and
 never reports PASS for a check that did not run. Run modes on an existing project:
 **audit** writes nothing at all and lists what repair would change; **repair** syncs skills
-1-14, 3b, 3c, 5c, 3-lite and 3c-lite, adds missing folders, steering layers, MCP entries and learning-file sections (and,
-only after you say yes, `playwright-cli` for skills 3c, 5b and 9 and Pillow + numpy for link-qc-6-ui-testing), normalizes
+1-16, 3L, 4L and 5L, adds missing folders, steering layers, MCP entries and learning-file sections (and,
+only after you say yes, `playwright-cli` for skills 4, 5b and 9 and Pillow + numpy for link-qc-6-ui-testing), normalizes
 names (steering files, `.claude/Skills` → `.claude/skills`, legacy learning heading) and writes
 the manifest; **restructure** adds a confirmed `git mv` migration to the canonical layout.
 Front-matter: `disable-model-invocation: true`, `model: inherit`, and `allowed-tools` limited
@@ -217,14 +218,13 @@ limits never reduce coverage:** an outcome that leaves the browser (email, SMS, 
 notification, background job) gets a complete TC; the skill first checks which authorized test
 interfaces exist (task input → learning file → one question) and prefixes only a step a person
 must really perform or observe with `[HUMAN]` — candidacy, execution coverage (skill 5) and
-validation status (3b / 3c) stay separate axes. An optional per-TC `Tags` field (e.g. `uat`)
-travels to Azure DevOps through skill 4. A TC that exercises an AI assistant / chatbot carries an
+validation status (skill 4) stay separate axes. An optional per-TC `Tags` field (e.g. `uat`)
+travels to Azure DevOps when the test cases are published. A TC that exercises an AI assistant / chatbot carries an
 optional `AI Oracle` field (after `Data Oracle`: Intent · Must contain · Must not contain · Language ·
 Max length · Repeats / Pass threshold) — the rubric skill 5b judges the reply text against; it enters the
 TC hash only when present and never holds a secret. **A human must set `Status: APPROVED`** — that unlocks
-skills 4 (optional), 5 and 5b (optional) independently (5 and 5b can also set it for you on your
-explicit "approve now", or run the unapproved document and say so in the report). Live validation is the separate, optional skill 3b — or
-its evaluation twin 3c. The optional `Data effect` (one value: `read-only` / `creates` / `modifies` / `deletes`) and
+skills 5 and 5b (optional) independently (5 and 5b can also set it for you on your
+explicit "approve now", or run the unapproved document and say so in the report). Live validation is the separate, optional skill 4. The optional `Data effect` (one value: `read-only` / `creates` / `modifies` / `deletes`) and
 `Shared data` (state several TCs share, the same words in each, `(depends on TC-x)` for an order) are what skill 5's
 parallel planner reads: a `creates` TC adds only its own records, a `modifies` / `deletes` TC names the record by its
 token in the step — precise fields let more TCs run side by side (`tc-design.md` "Data effect and Shared data").
@@ -236,106 +236,52 @@ lists the skipped candidates as open questions). A Steps or Expected line then s
 `[DB] Check that the order record where id = $order has status = "Pending"`); a path or table appears only when the
 approved source names it, otherwise business words and an open question; hosts stay `[E{n}]`, credentials and
 connection strings never appear. The layer of each TC (ui · api · db · api+db · hybrid) is derived from its Steps
-lines and recorded in a `Test layers:` header line; an unclassifiable TC blocks the page. Browser-only runners (3b, 3c,
+lines and recorded in a `Test layers:` header line; an unclassifiable TC blocks the page. Browser-only runners (skill 4,
 5b) never pass a backend line: it is reported out of tool.
 
-### 3b — validate-manual-test-cases (optional)
+### 4 — validate-manual-test-cases-cli (optional)
 Takes an existing TC document (pending or approved) and walks it through the **running
-application** with Playwright MCP — targeted discovery, never a replay: probes the server first
-(absent → BLOCKED), asks once for the base URL, credentials per role, the implementation status
-when the document does not know it and environment notes, runs the implementation-status gate
-(unbuilt parts → `not-implemented — pending implementation`, never defects), a **freshness pass**
-(each earlier validation carries an evidence stamp — date, environment, build, content and
-requirement-text hashes, open questions; any change makes it stale and re-queued) and a **scope
-gate** — FULL (each common flow once + every TC's unique tail), SHARED-FLOWS-ONLY (the shared
-prefixes once, propagated; tails `inferred` at best) or CUSTOM (a TC-ID list). An explicit
-`--scope` / `--full` is respected without asking; otherwise one question with a recommendation
-from case count, risk, roles and unique behaviour (15 cases is a heuristic) that names exactly
-what stays unvalidated. Writes back **in place**: validation states + stamps, corrected labels
-and the reveal / wait / trigger steps the app really needs, an appended enhancement log, concise
-**Potential Bugs** (stable `PB-n` ids, updated on recurrence, resolved only after an actual
-successful retest, history in non-rendered metadata), test-data statuses from one read-only look
-per item plus the advanced facts it finds, and the re-rendered page. It asks once whether the run
-may create / modify / delete data (data-changing TCs run only on "yes", records identified and
-reverted through the UI) and **prepares missing test data itself** for the in-scope TCs
-(`references/test-data-resolution.md`, the same contract as 3c's): the way is decided from
-evidence — the learning file, the automation project's existing helpers found through the
-manifest paths and by search, the application's source code, a creating TC or common flow, a
-database helper — a UI journey is prepared without asking, an existing helper under the
-data-changes "yes", an endpoint read from the source code or a database write only after an
-explicit "yes" asked once; the seed is a temporary script that imports the project's own helpers
-and is deleted afterwards, the item is `READY` only after its oracle confirmed it, values the
-system stamped are read back (each substitution a finding for skill 3), records are kept unless
-the reviewer asks once after the walk to clean up, and a state that provably cannot exist is
-`NOT CREATABLE` with its evidence — never "data missing". Design fields, TC ids and the
-coverage tables are never changed ("validation alone does not change design coverage"). On an
-**approved** document it validates read-only by default; modifying it needs the reviewer's
-revision authorization, and `Status` returns to `PENDING HUMAN REVIEW` only when something
-actually changed (republish is mentioned only when an `ADO-MAP.md` exists). **Not a gate**:
-skills 4 and 5 accept a document that never went through it. When a TC in scope already carries
-evidence written by 3c, the **cross-validator check** asks once — current vs stale — whether to
-re-validate or skip (skipped stale cases never count as validated).
+application** with Microsoft's **`playwright-cli`** (`@playwright/cli`) — targeted discovery,
+never a replay. `playwright-cli` missing → BLOCKED with the `/sync-skills --tools` hint; it never
+installs anything and never uses an MCP server. It asks once for the base URL, the username and
+**login method** per role (**no password ever typed**: you log in yourself in the headed browser
+it opens, or it types the secret *names* from the file `set-playwright-secrets.ps1` created), the
+implementation status when the document does not know it, environment notes and whether the run
+may create / modify / delete data. It runs the implementation-status gate (unbuilt parts →
+`not-implemented — pending implementation`, never defects) and a **freshness pass** (each earlier
+validation carries an evidence stamp — date, environment, build, content and requirement-text
+hashes, open questions; any change makes it stale). **There is no scope gate**: it walks every TC
+on every run (each common flow once + every TC's unique tail, TCs with fresh evidence included) —
+no scope question, no shared-flows-only mode, no custom list, no re-run skip set. Evidence left by
+the retired skill 3b (`tool: mcp` or no `tool` key) is re-validated and replaced instead of asked
+about (the final message lists which TCs carried it).
 
-### 3c — validate-manual-test-cases-cli (optional, evaluation twin of 3b)
-The same validator built on Microsoft's **`playwright-cli`** (`@playwright/cli`) instead of the
-Playwright MCP server, so the two can be compared on identical inputs. Same document contract,
-states, approval rule, freshness pass, open-question shape, Potential Bugs, renderer and Arabic
-handling; two things differ. **3c has no scope gate**: it walks every TC on every run (each
-common flow once + every TC's unique tail, TCs with fresh evidence included) — no scope
-question, no shared-flows-only mode, no custom list, no re-run skip set, and evidence written by
-3b is re-validated and replaced instead of asked about (the final message lists which TCs
-carried it). And the tool: named CLI sessions per role, **no
-password ever typed** (you log in yourself in the headed browser it opens, or it types the
-secret *names* from the file `set-playwright-secrets.ps1` created), a per-run **data-changes
-authorization** for TCs that create / modify / delete (with UI cleanup and a list of every
-record), a **test-data resolution** pass (`references/test-data-resolution.md`, shared
-word-for-word with 3b: decides from the learning file, the automation project's existing helpers,
-the application's source code and what the walk showed how each data item is obtained — fixed
-way order `e2e scenario → api → db → set directly → manual`, item priority High / Medium / Low
-from the TCs that need it — and **prepares a missing item itself** before its dependents: a UI
-journey without asking, an existing helper under that same "yes", an endpoint read from the
-source code or a database write only after an explicit "yes" asked once; a temporary seed that
-imports the project's helpers and is deleted afterwards, verified on the oracle, the values the
-system stamped read back, records kept unless the reviewer asks once after the walk to clean up,
-`NOT CREATABLE` with evidence instead of "data missing"; closes test-data questions that evidence
-turned into facts and asks once, after the walk, for the rest), an
-**outcome rule** (a TC is `validated` only after its expected result was positively
-observed and written to the stamp as `outcome-check` — a command that merely succeeded proves
-nothing), one **screenshot per potential bug** under `evidence/`, and run metadata (`tool: cli`,
-header stamp `by 3c … , tool cli`) so results stay traceable. `playwright-cli` missing → BLOCKED with the
-`/sync-skills --tools` hint; it never installs anything and never falls back to MCP. Every browser session it opens
-takes one hold under the machine's Playwright worker ceiling (skill 5's `capacity.mjs`, BLOCKED when skill 5 is not
-installed), released once the session is confirmed closed. Ships
-`references/cli-vs-mcp-comparison.md`: identical inputs, separate `comparison/` output copies,
-measured tokens / time / states / PBs / compatibility, a twelve-row case matrix — and no
-recommendation: **3b stays the default validator until an explicit decision says otherwise.**
-
-### 4 — publish-test-cases-azure
-Takes the **approved** TC document and **beautifies** it into a separate upload document:
-"Validate that / Check that" titles, every Steps block opening with `Login with <role>` and
-the navigation journey, the nine canonical step verbs, every `as TC-…` delegation expanded
-inline, every step confirmed from page objects, the learning file or the app source
-(Playwright MCP only for a genuine gap), and a hard meaning-preservation gate; `[A{n}]` data
-references and `[HUMAN]` markers survive verbatim. Then it **publishes** that document to Azure
-DevOps as Test Case work items linked to the User Story with Tested-By, idempotently, with
-**owned fields decided by `scripts/ado-sync-plan.mjs`** (MCP does the I/O, the script decides):
-`AutomationStatus` from the TC's `Automation Candidate` (`YES` → `Planned`, `NO` → `Not
-Automated`, field absent → `unknown`, an existing `Automated` kept only while skill 5's
-`automated_tc_sha256` still matches the TC's canonical hash — otherwise a reconciliation
-conflict); tags it introduces (`{feature}`, `smoke`, `automation` / `manual`, `human-step`, the
-TC's `Tags:` values, the project's convention tags) tracked per TC so pre-existing tags are
-preserved and obsolete owned tags removed; a per-TC "Test data" description block (the referenced
-TEST-DATA rows, never a password) that makes the TC executable from Azure alone, plus a
-supplementary snapshot on the story. Every write is **read back** and compared; the outcome is one
-of `PUBLISHED AND VERIFIED` · `PUBLISHED, NOT VERIFIED` · `PUBLISHED WITH MISMATCHES` ·
-`PUBLICATION INCOMPLETE` · `BLOCKED`, never a success claim over a failed or unavailable read-back.
-`ADO-MAP.md` records the TC-ID → work item map, `published_tc_sha256`, `automated_tc_sha256`
-(skill 5's column), the introduced tags and the suite. The approved source document is never modified.
-`--suite-only <suite URL | planId suiteId>` skips beautify + publish and only adds the already-published
-work items of `ADO-MAP.md` to that Test Plan suite (additive; the `Suite` column records it) — the
-suite is where skill 7 later records outcomes. The two bulk reads (remote state before the plan,
-read-back after the writes) may run in a subagent on a cheaper model (pilot) — reads only, accepted
-after the skill's own spot check, otherwise read inline; the plan, the writes and `verify` never move.
+Writes back **in place**: validation states + stamps (`tool: cli`, header stamp `by 4 … , tool
+cli`), corrected labels and the reveal / wait / trigger steps the app really needs, an appended
+enhancement log, concise **Potential Bugs** (stable `PB-n` ids, updated on recurrence, resolved
+only after an actual successful retest, one **screenshot per potential bug** under `evidence/`),
+test-data statuses and the re-rendered page. An **outcome rule** applies: a TC is `validated` only
+after its expected result was positively observed and written to the stamp as `outcome-check` — a
+command that merely succeeded proves nothing. Data-changing TCs run only on the per-run "yes"
+(records identified, reverted through the UI where possible, every record listed). A
+**test-data resolution** pass (`references/test-data-resolution.md`) decides from the learning
+file, the automation project's existing helpers, the application's source code and what the walk
+showed how each data item is obtained — fixed way order `e2e scenario → api → db → set directly →
+manual`, item priority High / Medium / Low from the TCs that need it — and **prepares a missing
+item itself** before its dependents: a UI journey without asking, an existing helper under that
+same "yes", an endpoint read from the source code or a database write only after an explicit
+"yes" asked once; a temporary seed that imports the project's helpers and is deleted afterwards,
+verified on the oracle, the values the system stamped read back, records kept unless the reviewer
+asks once after the walk to clean up, `NOT CREATABLE` with evidence instead of "data missing";
+test-data questions that evidence turned into facts are closed, the rest asked once after the
+walk. Design fields, TC ids and the coverage tables are never changed ("validation alone does not
+change design coverage"). On an **approved** document it validates read-only by default;
+modifying it needs the reviewer's revision authorization, and `Status` returns to `PENDING HUMAN
+REVIEW` only when something actually changed (republish is mentioned only when an `ADO-MAP.md`
+exists). **Not a gate**: skill 5 accepts a document that never went through it. Every
+browser session it opens takes one hold under the machine's Playwright worker ceiling (skill 5's
+`capacity.mjs`, BLOCKED when skill 5 is not installed), released once the session is confirmed
+closed.
 
 ### 5 — test-run-automation
 Its only document rule is `Status: APPROVED`: an approved document proceeds at once; anything else
@@ -343,7 +289,7 @@ is ONE question — **approve now** (the skill rewrites the `Status:` line to `A
 **run without approval** (the document is untouched; the report's `Source document` line, the phase's
 Deviations and the final message say `run without approval (user decision)`) or **stop** (BLOCKED).
 `--approve` / `--unapproved` answer it in advance; a pipeline run with neither is BLOCKED. The choice
-is per run, never remembered. Publishing to Azure DevOps (skill 4) is optional
+is per run, never remembered. Publishing to Azure DevOps is optional
 and never asked for. Before writing any file it takes an **automation inventory** of the whole
 automation root — every page class, whatever skill or agent wrote it — and records one decision
 per screen (`reuse` / `extend` / `create`, each surfaced candidate accepted or rejected with a
@@ -388,7 +334,7 @@ skill-5 or skill-9 run off the same environment. A command's slots are released 
 its whole tree ended — a browser that outlives its command keeps them held until it ends or is stopped; with no table
 the slots stay held and the next command waits. The rollback switch `QA_LEDGER=off` keeps the hard cap: every
 command then runs alone on the machine (exclusive execution, same confirmed release); an unusable coordination
-directory starts nothing. Investigation probes (`scratch.mjs`) and the playwright-cli browsers of skills 3c, 5b and 9
+directory starts nothing. Investigation probes (`scratch.mjs`) and the playwright-cli browsers of skills 4, 5b and 9
 count against the same ceiling (one session hold per browser). A read-only **parallel readiness check**
 (`scripts/parallel-plan.mjs`) derives every TC's data claims and execution units on every run; the default
 scheduler **dispatches** on it — independent tests in batches whose worker count a ramp adapts (start at 4 with no host check, +1 only
@@ -459,7 +405,7 @@ reported result must match its TC's current code fingerprint (a TC a later chang
 never reported from before the change), and a check that did not run
 is never recorded as PASS. Compliance status stays separate from execution status. When the story
 *happens* to be published already, it also closes the loop in DevOps (`Custom.TestAutomated` and
-automated-test metadata on the work items skill 4 created, plus a summary comment); otherwise that
+automated-test metadata on the published work items, plus a summary comment); otherwise that
 phase is skipped silently.
 
 Every run appends a `## Phase N` section to the story's **`TEST-RUN-REPORT-{feature}.md`** (test-case
@@ -478,11 +424,11 @@ every bug and phase takes a reviewer comment the same way; a comment never chang
 on its own. The story folder's top level holds nothing else (plus the reviewer's optional
 `REVIEW-COMMENTS-{feature}.md`); folders from the older layout are read-only history.
 
-**Aggregated report, 4-worker start, fresh start (link-qc-5 3.3 / 5c lite 1.6).** The run report opens with `## Overall`
+**Aggregated report, 4-worker start, fresh start (link-qc-5 3.3 / 5L 1.6).** The run report opens with `## Overall`
 — the latest status of every TC across all phases, with the phase, stage and worker that produced it — and each phase shows
 the workers that actually ran (`yes / smoke ×1 · positive ×4 (ceiling 5)`) plus a `### Workers` table; an expected failure
 (`test.fail()`) is its own `XFAIL` bucket, never a pass. Independent tests start at 4 workers and a memory / CPU reading
-only decides going above that — it never blocks, lowers or pauses a run. `run-data.mjs archive` (5c: `lite archive`,
+only decides going above that — it never blocks, lowers or pauses a run. `run-data.mjs archive` (5L: `lite archive`,
 `init-run --fresh`) moves a story's whole run state into one dated `reports-archive/` folder so the next run is phase 1.
 A TC that fails in two commands in a row is healed automatically when playwright-cli is already installed: one look at
 that flow in Chrome, a fix in test code only, a re-run of the affected TCs — after the stage, before the next one, with
@@ -508,11 +454,11 @@ after the one keep / clean-up answer. Implemented and covered by the harnesses (
 harness, `selftest-api-db.mjs`); not yet runtime-tested in a consumer project.
 
 ### 5b — test-run-manual-cli (manual CLI run, optional)
-The manual twin of skill 5, beside it the way 3b / 3c sit beside 3. It takes skill 3's TC document
+The manual twin of skill 5, beside it the way skill 4 sits beside 3. It takes skill 3's TC document
 (`Status: APPROVED` proceeds; anything else is skill 5's one approval question — approve now / run
-without approval / stop, `--approve` / `--unapproved` — independent of skills 4 and 5) and
+without approval / stop, `--approve` / `--unapproved` — independent of skill 5) and
 executes **every** test case in full and separately through `playwright-cli` — the same tool as
-3c, never the Playwright MCP, never an install of its own (`/sync-skills --tools`), attended login
+skill 4, never the Playwright MCP, never an install of its own (`/sync-skills --tools`), attended login
 in the headed browser or secret names from the user-run secrets file, never a password. Order is
 smoke first behind the 30 % smoke gate — **no self-heal**: an application-error majority stops the
 run and is reported — then positive, then negative. Each TC ends PASS / FAIL / INCOMPLETE / SKIP /
@@ -530,7 +476,7 @@ tells the story's whole run history. It never writes into the TC document: a des
 to skill 3 `--revision`. It is not a gate for anything, asks no learning questions beyond its own
 `### Manual Run Model (skill 5b)` section, and has no MCP server of any kind (`allowed-tools`:
 its three scripts plus `playwright-cli`). **Missing test data is prepared, not skipped**
-(`references/test-data-preparation.md`, the same twelve principles as 3b / 3c / 5): a `MISSING`
+(`references/test-data-preparation.md`, the same twelve principles as skills 4 / 5): a `MISSING`
 item is searched for a way — the learning file, the automation project's helpers, the
 application's source code, a UI journey, a DB helper — and prepared before its TCs run: a UI
 journey without asking, an existing helper under the run's data-changes "yes", an endpoint from
@@ -547,7 +493,7 @@ What it never does: heal, re-run smoke on its own, switch tool mid-run, touch Az
 a password, modify a record it did not create, leave a seed script in the repository, or change a
 TC's design, state or status.
 
-### 5c — test-run-automation-lite (lightweight automation, optional)
+### 5L — test-run-automation-lite (lightweight automation, optional)
 The lightweight twin of skill 5: the same job — an approved TC document → Playwright POM automation → smoke / positive /
 negative behind the 30 % smoke gate → run + bug report in skill 5's story folder — in four stages (Prepare & Generate ·
 Checkpoint A & Test Data · Execute, Analyze & Heal · Checkpoint B & Report) driven by one script, `scripts/lite.mjs`, that
@@ -674,13 +620,43 @@ the learning file, run reports). Explicit invocation only; "stop adhd mode" turn
 the sync set since 2026-09-27 (previously the local helper `i-have-adhd`, which `/sync-skills`
 now replaces). Adapted from [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).
 
+### 15 — azure-self-hosted-agent-setup (pipeline agent on this machine, optional)
+`/link-qc-15-azure-self-hosted-agent-setup` turns the Windows machine Claude Code runs on into an Azure DevOps self-hosted pipeline
+agent: it checks the machine, finds the PAT, lists the agent pools (or creates one), downloads the official Azure Pipelines agent
+and verifies its SHA-256 and signature, registers it as a Windows service, verifies it is online, and writes a setup report
+outside the project. Also: "why is my agent offline", re-register, remove. Windows only, this machine only, a confirmation
+before every change to the machine or to Azure DevOps; it installs no workload tool (Node.js, Chrome — skill 16 lists what the
+pipeline needs). Beside the chain: gates nothing. It uses **the suite's PAT** (skill 1's `set-azure-devops-pat`, both stored
+forms understood) with the extra scope *Agent Pools (Read & manage)* and calls Azure DevOps by REST — no MCP tool registers an
+agent. Needs Claude Code started from an administrator terminal for the install / remove phases.
+
+### 16 — azure-classic-playwright-pipeline (run the automation in Azure DevOps, optional)
+`/link-qc-16-azure-classic-playwright-pipeline` creates, validates and maintains an Azure DevOps **Classic** build pipeline (never
+YAML) that runs the project's existing Playwright automation on an agent pool: one variable group per environment instead of the
+local `.env`, `TestModule` selection, a first run without retries, reruns of only the failed tests behind a failure-rate
+threshold, final results in the Tests tab, the Playwright HTML report as an artifact, and a Production safety gate confirmed
+per run. It commits a small `ci/` folder to the automation root (after your confirmation) and changes no test, config or
+package file. You give the branch, the pool, the environment and its variable group, the module and the retry options —
+nothing is a default. Same PAT and REST rule as skill 15 (extra scopes: Build, Code, Variable Groups, Agent Pools Read, Test
+Management Read — listed in its `INPUT.txt`).
+
+**With skill 5's automation** (`references/suite-automation.md`): the pipeline starts the specs with plain `playwright test`,
+without skill 5's runner, so it sets `PW_HEADLESS=1`, needs Google Chrome on the agent, selects modules on the ONE shared
+config (`paths` / `grep` / `projects`), runs `@setup` first and each `@run:serial-{group}` alone, and takes the `E{n}_URL` /
+`A{n}_USER` / `A{n}_PASSWORD` names from the variable groups. It is **not** the story's run report (`TEST-RUN-REPORT` /
+`BUG-REPORT` still come from skill 5, 5L or 13), **not** Test Plan outcomes (skill 7), data-changing `[API]` / `[DB]` tests do
+not run in it, and a test that passes only after a rerun is reported as a finding for skill 5 / 9. An agent on a tester's own
+machine is outside skill 5's worker ceiling and environment lease — prefer a dedicated agent machine, and do not queue the
+pipeline while a local run uses the same environment.
+
 ### The companion app — Link QC Workbench (not a skill, not in this repository)
 `LinkQC-Upload.exe` is a standalone app for testers: a project's test cases, run reports and bugs as pages, upload to
 Azure DevOps by fixed REST code (no model, no MCP), review comments, a saved PAT and background Claude Code jobs. It was
-"skill 15" in this repository until 2026-11-30 and now lives in its own project, **LinkQC-Workbench**, which holds copies
-of the review-page renderer (skill 3), the run-report renderer (skill 5) and the publish decision scripts (skill 4) and
+"skill 15" in this repository until 2026-11-30 (never released as a skill — the number now belongs to the agent-setup skill above) and now lives in its own project, **LinkQC-Workbench**, which holds copies
+of the review-page renderer (skill 3), the run-report renderer (skill 5), the TC hash (skill 5) and the publish decision script (its own since the publish skill was
+deleted from this repository on 2026-12-03 — the app is now the only publisher: Test Case work items, `ADO-MAP.md`, suite placement) and
 refreshes them from this repository with its `scripts/sync-engines.mjs`. What stays here is the review page's
-**Upload to Azure DevOps** button (skills 3 / 3b / 3c, `html-page.md` §7d): it opens that app through the
+**Upload to Azure DevOps** button (skills 3 / 4, `html-page.md` §7d): it opens that app through the
 `linkqc-upload://` link once the exe has been started on the computer. `/sync-skills` does not install the app.
 
 ### find-skills
@@ -693,20 +669,20 @@ Helper for discovering and installing community skills from <https://skills.sh/>
 
 **QA manifest** — `Testing/qa-manifest.json`, written by skill 1 (repair / restructure / new
 project, never by audit). Machine-readable structure contract: QA paths, steering file paths,
-framework config, documented deviations. Skills 2-11, 3b, 3c and 5b read it first and fall back to detection
+framework config, documented deviations. Skills 2-11 and 5b read it first and fall back to detection
 only when it is missing, telling the user to run skill 1.
 
 **Project learning file** — `Testing/project-learning.md`, created by skill 1 from
 `assets/project-learning.template.md`. One tagged plain-English line per fact
 (`[module: X] [page: Y] [type: rule|qa|data|env|trick|status|bug]`), an `## Index` of modules,
 shared sections (Project Knowledge, Common Flows, UI Knowledge, Test Data, Locale Knowledge,
-Automation Tricks) and twelve model sections (skills 1-11, 3b, 3c and 5b; the Azure-loop skills 7 to 9 share one) with `Knowledge` and
+Automation Tricks) and eleven model sections (skills 1-11 and 5b; the Azure-loop skills 7 to 9 share one) with `Knowledge` and
 `Questions and Answers`. Every skill greps it **before asking you anything** and writes back what
 it learned; only a **confirmed** answer is written (`(confirmed by user {date})`) and reused —
 an unanswered recommendation never is. No secrets, file paths, selectors or code identifiers
 ever go in it.
 
-**Open questions** — skills 3, 3b and 3c ask in one shape (`references/open-questions.md`, mirrored):
+**Open questions** — skills 3 and 4 ask in one shape (`references/open-questions.md`, mirrored):
 the exact gap, the affected TC-IDs, the evidence, a recommended answer with its reason, the
 alternatives and what stays pending. They never proceed on an unanswered recommendation:
 independent work continues, dependent TCs stay in their current state and are listed.
@@ -728,24 +704,23 @@ story came from a spec FILE; stories from Azure DevOps, Word or pasted text sit 
 
 **Test-case folders** — `Testing/Manual_Test/TestCases/[SPEC-{spec-name}/]{UserStoryName}/`
 holding the TC document, the test-data file, the rendered review page and (Arabic) the strings
-sidecar (skill 3, patched in place by 3b or 3c; 3c adds `evidence/` and, during the comparison,
-`comparison/`), the beautified upload document and `ADO-MAP.md`
-(skill 4) — mirroring the requirement folder, `SPEC-*` parent included. Skill 5's (and 5b's) reports, logs
+sidecar (skill 3, patched in place by skill 4; skill 4 adds `evidence/`), the beautified upload document and `ADO-MAP.md`
+(the publisher — the Link QC Workbench app) — mirroring the requirement folder, `SPEC-*` parent included. Skill 5's (and 5b's) reports, logs
 and screenshots mirror it again.
 
-**Human gates** — skill 3's TC document must be approved by a human before skills 4, 5 and 5b
-run; skill 11's findings must be approved by the Product Owner before they become knowledge;
+**Human gates** — skill 3's TC document must be approved by a human before skills 5 and 5b
+run (or approved / waived in their one approval question); skill 11's findings must be approved by the Product Owner before they become knowledge;
 skill 1's restructure needs a confirmed move plan. Publishing to Azure DevOps is **not** a gate:
-skill 5 runs locally when skill 4 has not run; the manual CLI run (5b) is **not** a gate for anything
-and needs nothing but the approval. Live validation (3b or 3c) is **not** a gate either:
-skills 4, 5 and 5b accept a document whose TCs are all `draft — not app-validated`. The one status
-change a skill may make: 3b or 3c, with the reviewer's explicit revision authorization, sets an
+skill 5 runs locally when the story is not published; the manual CLI run (5b) is **not** a gate for anything
+and needs nothing but the approval. Live validation (skill 4) is **not** a gate either:
+skills 5 and 5b accept a document whose TCs are all `draft — not app-validated`. The one status
+change a skill may make: skill 4, with the reviewer's explicit revision authorization, sets an
 approved document back to `PENDING HUMAN REVIEW` — only when it actually changed something.
 
 **Validation states and coverage** — every TC carries one of six states (`validated` /
 `enhanced` / `inferred` / `discrepancy` / `not-implemented — pending implementation` /
 `draft — not app-validated`, see `references/validation-states.md`); skill 3 writes only `draft`,
-3b or 3c sets the rest from observation with an evidence stamp (`tool: mcp | cli`), skill 5 carries them forward as
+skill 4 sets the rest from observation with an evidence stamp (`tool: mcp | cli`), skill 5 carries them forward as
 possibly stale. Requirement coverage is computed from the acceptance criteria and the designed
 TCs only — "validation alone does not change design coverage; discovering a genuine coverage gap
 or updating cases may change it" — and live observation is reported separately as App validation
@@ -764,7 +739,7 @@ reason, and leaves its gate BLOCKED.
 `AZURE_DEVOPS_PAT` (self-hosted) — both written by the one user-run PAT script; the app
 URL and test users are asked for at run time and stored only as non-secret facts.
 
-**Output language** — every review output (skill 2's review, skill 3's page, 3b / 3c re-renders)
+**Output language** — every review output (skill 2's review, skill 3's page, skill 4 re-renders)
 is English unless the current run's task input asks for another language (`--lang ar` or an
 explicit sentence). Nothing else decides it. Application text (quoted labels, messages) stays in
 the application's language.
@@ -779,8 +754,8 @@ carry placeholders only, and skill 1's validator flags product tokens in the ste
 
 | Server | Used by | Purpose |
 |---|---|---|
-| Playwright MCP | 3b (required), 4 (gap-filler only), 5, 6 (live URLs) | live application discovery and automation — skill 3 never uses it; 3c, 5b and 9 use `playwright-cli` instead, no MCP (skill 9 re-runs automated TCs through skill 5's `run-stage.mjs`) (installed by `/sync-skills --tools`, never a prerequisite for 3b) |
-| Azure DevOps MCP | 2, 3, 4, 5, 7, 8, 9, 11 | read User Stories, publish Test Cases, update automation fields, comment results — cloud (`@azure-devops/mcp`: `wit_*`, `search_workitem`, `testplan_*`) or self-hosted Azure DevOps Server (`@tiberriver256/mcp-server-azure-devops`: `get_work_item`, `search_work_items`, `create_work_item`, `update_work_item`, `manage_work_item_link`; no test plan / suite tools — skill 4 places TCs in a suite through the REST API only when you name one, otherwise reports it skipped) |
+| Playwright MCP | 5, 6 (live URLs) | live application discovery and automation — skill 3 never uses it; skills 4, 5b and 9 use `playwright-cli` instead, no MCP (skill 9 re-runs automated TCs through skill 5's `run-stage.mjs`) (installed by `/sync-skills --tools`, never a prerequisite for 3b) |
+| Azure DevOps MCP | 2, 3, 5, 7, 8, 9, 11 | read User Stories, update automation fields, comment results — cloud (`@azure-devops/mcp`: `wit_*`, `search_workitem`, `testplan_*`) or self-hosted Azure DevOps Server (`@tiberriver256/mcp-server-azure-devops`: `get_work_item`, `search_work_items`, `create_work_item`, `update_work_item`, `manage_work_item_link`; no test plan / suite tools) |
 | Azure DevOps attachments MCP (optional, cloud only) | 8, 9 | upload evidence screenshots as Bug attachments (`create_work_item_attachment`, and `delete_work_item_attachment` for a file the skill itself attached in error) — `@tiberriver256/mcp-server-azure-devops` started by `.claude/mcp-launchers/azure-devops-attachments.cjs` against the same cloud organization with the same PAT (derived in memory from `AZURE_DEVOPS_PAT_B64`; no new variable), because the cloud server cannot upload a file from disk; written by skill 1 with every cloud `azure-devops` entry; self-hosted projects need nothing extra; without it attachments stay pending with manual instructions |
 | Docx MCP | 2, 3 | read requirement and test-case documents, and write review comments back into them |
 | Figma MCP (optional) | link-qc-6-ui-testing | exact design tokens, layer inventory and frame screenshots from Figma links — Figma's hosted server (`https://mcp.figma.com/mcp`, login through `/mcp`, no token in files); without it link-qc-6-ui-testing uses exported screenshots |
@@ -790,7 +765,7 @@ cloud or the self-hosted block per the detected hosting — and validates each s
 optional `figma` entry only on request; on a cloud project the `azure-devops-attachments` entry and
 its launcher always, replaced when outdated — `/sync-skills` never touches either). An Azure DevOps connection or auth failure
 (`CONNECT_TIMEOUT`, "anonymous access" `TF400813`, 401, 403) is handled by one shared guide,
-`references/azure-mcp-troubleshooting.md` (canonical in skill 1, byte-identical in skills 2, 3, 4, 5,
+`references/azure-mcp-troubleshooting.md` (canonical in skill 1, byte-identical in skills 2, 3, 5,
 7, 8, 9 and 11): the skill stops Azure calls and gives you the one fix for the matching row first —
 reconnect, full quit + relaunch of VS Code (a reload or `/mcp` reconnect does not reload environment
 variables), the 7-step "Set or replace the PAT", or a missing PAT scope. The user-run
@@ -805,7 +780,7 @@ variables), the 7-step "Set or replace the PAT", or a missing PAT scope. The use
 /sync-skills link-qc-5-test-run-automation      # one skill
 /sync-skills --dry-run                  # read-only check, nothing copied
 /sync-skills --force                    # with the "update only" answer: overwrite locally edited skill files
-/sync-skills --tools                    # also install playwright-cli + browser (skills 3c, 5b and 9) and Pillow + numpy (link-qc-6-ui-testing, when Python exists) — opt-in
+/sync-skills --tools                    # also install playwright-cli + browser (skills 4, 5b and 9) and Pillow + numpy (link-qc-6-ui-testing, when Python exists) — opt-in
 ```
 
 The command is a wrapper around `scripts/sync-qa-skills.mjs` (`--check` / `--apply`). It never
@@ -834,15 +809,17 @@ version* (it lists every edited or extra file that will disappear, and the other
 `.claude/Skills` to `.claude/skills` and, once each replacement is in place, removes the skill folders that
 carried the pre-`link-qc-N` names — `1-generate-update-testing-structure` … `qc-ui` — reporting them as `legacy-removed`), then `/link-qc-1-generate-update-testing-structure audit` to see
 what changed, then `repair`. Repair renames the learning-file headings
-of earlier releases to the current numbering (`lib.mjs` `LEARNING_LEGACY_HEADINGS`: e.g. `### Publish Model (skill 5)`
-→ `(skill 4)`, `### Automation Model (skill 6)` → `(skill 5)`, `### UI Visual QA Model (skill qc-ui)` → `(skill 6)`),
+of earlier releases to the current numbering (`lib.mjs` `LEARNING_LEGACY_HEADINGS`: e.g. `### Publish Model (skill 5)` / `(skill 4)`
+→ `(Azure DevOps)`, `### CLI Validation Model (skill 3c)` → `(skill 4)`, `### Automation Model (skill 6)` → `(skill 5)`, `### UI Visual QA Model (skill qc-ui)` → `(skill 6)`),
 adds the missing model sections (including `### Azure Sync Model (skills 7 to 9)`) and the `Testing/UI-Testing/` folder, seeds the steering README with the single resolution rule
 set, and writes the manifest. TC documents written before the design / validation split (no
 `Scope` / `Generated` / `Stage` lines, no frozen anchors) still render and are still patchable by
-3b or 3c — the renderer lists the accommodations under `compatibility[]` and no skill rewrites an
-old document into the new shape on its own. Skill 3c is opt-in: nothing changes for a project
-that keeps using 3b, and 3b stays the default validator until the comparison has been reviewed
-and you decide otherwise.
+skill 4 — the renderer lists the accommodations under `compatibility[]` and no skill rewrites an
+old document into the new shape on its own. Skill 3b (live validation through the Playwright MCP) was retired:
+`/sync-skills --apply` removes its folder once skill 4 is in place, skill 4 re-validates the TCs that carry
+a 3b stamp, and an old `### Validation Model (skill 3b)` learning section is still read.
+
+**Renumbered 2026-12-03.** The publish skill (`link-qc-4-publish-test-cases-azure`) was removed — publishing to Azure DevOps is done by the Link QC Workbench app; `/sync-skills` never downloads it again and removes its folder from a project on the next sync. The validator is skill 4 now (`link-qc-4-validate-manual-test-cases-cli`; it was skill "3c") and each lite twin carries its main skill's number + `L` (`link-qc-3L-…`, `link-qc-4L-…`, `link-qc-5L-…`); a project's old folders are removed once the renamed ones are in place. Repair renames the learning-file headings (`### CLI Validation Model` → `(skill 4)`, `### Publish Model` → `(Azure DevOps)`), and a TC document stamped by the validator under its old number still renders.
 
 ---
 
@@ -860,21 +837,19 @@ or MCP server), **MINOR** for a backward-compatible capability, **PATCH** for wo
 pointer fixes or a script fix with unchanged contracts; the CHANGELOG entry names the new version. Commit, push to `main`, and every project picks
 the change up on its next `/sync-skills`.
 
-**Mirrored files.** Skills 3, 3b and 3c share the renderer, its self-test and fixtures, the page
+**Mirrored files.** Skills 3 and 4 share the renderer, its self-test and fixtures, the page
 template and four references (`learning-file.md`, `html-page.md`, `validation-states.md`,
-`open-questions.md`) as **byte-identical copies** in the three folders — `/sync-skills` copies one
+`open-questions.md`) as **byte-identical copies** in the two folders — `/sync-skills` copies one
 skill folder at a time, so none may import from another. Edit all copies; each carries a
 MIRROR banner, `scripts/fixtures/MIRROR.md` lists the comment-free ones, and self-test case 0
 sha256-compares every mirrored path against every sibling that is present. The **report shell**
 (`assets/report-shell.template.html`, the one general HTML page) and the renderers' "report-shell
-kit" block are shared five ways, by skills 3, 3b, 3c, 5 and 5b: skill 3's case 27 and skill 5's run-report
+kit" block are shared four ways, by skills 3, 4, 5 and 5b: skill 3's case 27 and skill 5's run-report
 cases 26 and 28 compare them. Skills 5 and 5b share the run-report renderer, its harness, `scan-lib.mjs`,
 both templates and the run-report fixtures the same way (byte-identical, MIRROR banners, checked by skill
 5's case 28 and by the 5b copy); only `selftest-manual-run.mjs` and `fixtures/manual-run/` are 5b's own.
-Skills 3b and 3c also
-share the cross-validator check prose (`patch-rules.md` §1b) word for word. Skills 4 and 5 share
-`scripts/tc-hash.mjs` (the canonical TC hash) the same way: byte-identical, MIRROR banner, and
-each harness asserts the same golden hash for the same fixture.
+Skill 5 holds the one copy of
+`scripts/tc-hash.mjs` (the canonical TC hash; CANONICAL banner) and its harness asserts the golden hash for the fixture.
 
 Scripts are zero-dependency ESM, Node ≥ 18, and return their result as a JSON payload. The
 reporting scripts are read-only and always exit 0 (`--strict` on skill 5's validator and on the
@@ -887,7 +862,7 @@ and writes under `artifacts/checks/` and the `.runs/` gate records; `run-data.mj
 after Checkpoint B PASS — publishes them; every `selftest*.mjs` is a test harness and exits non-zero on
 mismatch by design. After changing skill 5's validator, run-stage / watchdog / impact / capacity / dispatch /
 check / run-data / coverage / parallel-plan scripts or run-report renderer / template (mirrored in
-5b), or the review-page renderer / template in skills 3, 3b and 3c, run the self-tests:
+5b), or the review-page renderer / template in skills 3 and 4, run the self-tests:
 
 ```bash
 node .claude/skills/link-qc-5-test-run-automation/scripts/selftest.mjs --pretty
@@ -913,11 +888,9 @@ node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-api-db.mjs --
 node .claude/skills/link-qc-1-generate-update-testing-structure/scripts/selftest.mjs --pretty
 node .claude/skills/link-qc-13-test-run-manual-cli/scripts/selftest-run-report.mjs --pretty
 node .claude/skills/link-qc-13-test-run-manual-cli/scripts/selftest-manual-run.mjs --pretty
-node .claude/skills/link-qc-5c-test-run-automation-lite/scripts/selftest-lite.mjs --pretty
-node .claude/skills/link-qc-4-publish-test-cases-azure/scripts/selftest-ado-sync.mjs --pretty
 node .claude/skills/link-qc-3-generate-manual-test-cases/scripts/selftest.mjs --pretty
-node .claude/skills/link-qc-3b-validate-manual-test-cases/scripts/selftest.mjs --pretty
-node .claude/skills/link-qc-3c-validate-manual-test-cases-cli/scripts/selftest.mjs --pretty
+node .claude/skills/link-qc-4-validate-manual-test-cases-cli/scripts/selftest.mjs --pretty
+node .claude/skills/link-qc-16-azure-classic-playwright-pipeline/scripts/selftest.mjs --pretty   # PAT discovery, repo inspection, placeholder-only scan — no network
 ```
 
-The optional Azure loop after publishing / automation is: skill 4 `--suite-only` (suite placement) → link-qc-7 (outcomes → one Test Plan run) → link-qc-8 md-to-azure (defects) → link-qc-8 azure-to-md (developer states, retest candidates) → link-qc-9 (retest; push rules inline) → link-qc-8 md-to-azure again for manual local changes. These steps gate nothing. All three use the Azure DevOps MCP only; link-qc-7 (and skill 4 `--suite-only`) need the cloud server's test-plan tools and report NOT_RUN when missing; link-qc-9 never uses the Playwright MCP — it re-runs automated TCs through skill 5's runner and retests the rest through playwright-cli, and it is the one skill that updates the latest run-report phase in place. `ADO-BUG-MAP.md` lives beside `ADO-MAP.md` in TestCases, never at the report root.
+The optional Azure loop after publishing / automation is: suite placement by the publisher (the Link QC Workbench app) → link-qc-7 (outcomes → one Test Plan run) → link-qc-8 md-to-azure (defects) → link-qc-8 azure-to-md (developer states, retest candidates) → link-qc-9 (retest; push rules inline) → link-qc-8 md-to-azure again for manual local changes. These steps gate nothing. All three use the Azure DevOps MCP only; link-qc-7 needs the cloud server's test-plan tools and reports NOT_RUN when missing; link-qc-9 never uses the Playwright MCP — it re-runs automated TCs through skill 5's runner and retests the rest through playwright-cli, and it is the one skill that updates the latest run-report phase in place. `ADO-BUG-MAP.md` lives beside `ADO-MAP.md` in TestCases, never at the report root.

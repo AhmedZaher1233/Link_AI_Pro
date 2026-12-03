@@ -224,7 +224,10 @@ policy it imports is `assets/timeouts.template.ts` → `{automation_root}/timeou
    references, no blocking setting) may be deleted, each listed in the Placement Manifest as
    `removed (consolidated from <file>)`. A file with a remaining reference or a blocking setting
    stays, and the report says why. Leftover `playwright.us-*.config.ts` from earlier skill
-   versions follow the same path — they are never deleted on sight.
+   versions follow the same path — they are never deleted on sight. A `ci/modules.json` under the automation root
+   belongs to the pipeline skill (`link-qc-16-azure-classic-playwright-pipeline`) and is a reference the inventory finds: a module whose
+   `config` names the consolidated file is rewritten to the shared config with the selection moved into its `paths` /
+   `grep` / `projects`; the other files of `ci/` are never edited by this skill.
 4. **Update in place.** Bring the shared file to the code-craft §8 contract without discarding a valid
    project setting (the UI project keeps its NAME — it is part of every evidence path). **Reporters:
    ADD `['line']`, the env-driven `json` reporter and `['./helpers/progress-reporter.ts']`; never replace,

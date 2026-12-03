@@ -11,13 +11,11 @@ export const SKILLS = [
   'link-qc-1-generate-update-testing-structure',
   'link-qc-2-review-requirements',
   'link-qc-3-generate-manual-test-cases',
-  'link-qc-3-generate-manual-test-cases-lite',
-  'link-qc-3b-validate-manual-test-cases',
-  'link-qc-3c-validate-manual-test-cases-cli',
-  'link-qc-3c-validate-manual-test-cases-cli-lite',
-  'link-qc-4-publish-test-cases-azure',
+  'link-qc-3L-generate-manual-test-cases-lite',
+  'link-qc-4-validate-manual-test-cases-cli',
+  'link-qc-4L-validate-manual-test-cases-cli-lite',
   'link-qc-5-test-run-automation',
-  'link-qc-5c-test-run-automation-lite',
+  'link-qc-5L-test-run-automation-lite',
   'link-qc-6-ui-testing',
   'link-qc-7-sync-tc-status-to-azure',
   'link-qc-8-sync-bugs-azure',
@@ -27,19 +25,31 @@ export const SKILLS = [
   'link-qc-12-adhd-output-style',
   'link-qc-13-test-run-manual-cli',
   'link-qc-14-visualplanner',
+  'link-qc-15-azure-self-hosted-agent-setup',
+  'link-qc-16-azure-classic-playwright-pipeline',
 ];
-// Folder names the suite used before the link-qc-N naming (and the folders merged into another skill).
-// sync-qa-skills.mjs --apply removes a legacy folder once its replacement is in place; validate-setup.mjs reports it.
+// Folder names the suite used before the current naming (and the folders merged into another skill or retired).
+// The validator was skill 3c until 2026-12-03 and is skill 4 now; the lite twins carry their main skill's number + "L"
+// (3L, 4L, 5L). A value of null = RETIRED with no replacement (the publish skill, removed 2026-12-03): never downloaded
+// again and removed from a consumer project by the next sync.
+// sync-qa-skills.mjs --apply removes a legacy folder once its replacement is in place (a retired one at once);
+// validate-setup.mjs reports it.
 export const SKILL_RENAMES = {
   '1-generate-update-testing-structure': 'link-qc-1-generate-update-testing-structure',
   '2-review-requirements': 'link-qc-2-review-requirements',
   '3-generate-manual-test-cases': 'link-qc-3-generate-manual-test-cases',
-  '3b-validate-manual-test-cases': 'link-qc-3b-validate-manual-test-cases',
-  '3c-validate-manual-test-cases-cli': 'link-qc-3c-validate-manual-test-cases-cli',
-  '5-publish-test-cases-azure': 'link-qc-4-publish-test-cases-azure',
+  '3b-validate-manual-test-cases': 'link-qc-4-validate-manual-test-cases-cli',
+  'link-qc-3b-validate-manual-test-cases': 'link-qc-4-validate-manual-test-cases-cli',
+  '3c-validate-manual-test-cases-cli': 'link-qc-4-validate-manual-test-cases-cli',
+  'link-qc-3c-validate-manual-test-cases-cli': 'link-qc-4-validate-manual-test-cases-cli',
+  'link-qc-3c-validate-manual-test-cases-cli-lite': 'link-qc-4L-validate-manual-test-cases-cli-lite',
+  'link-qc-3-generate-manual-test-cases-lite': 'link-qc-3L-generate-manual-test-cases-lite',
+  'link-qc-5c-test-run-automation-lite': 'link-qc-5L-test-run-automation-lite',
+  '5-publish-test-cases-azure': null,
+  'link-qc-4-publish-test-cases-azure': null,
   '6-test-run-automation': 'link-qc-5-test-run-automation',
   'qc-ui': 'link-qc-6-ui-testing',
-  'link-qc-1-sync-testcase-to-azure': 'link-qc-4-publish-test-cases-azure',
+  'link-qc-1-sync-testcase-to-azure': null,
   'link-qc-2-sync-tc-status-to-azure': 'link-qc-7-sync-tc-status-to-azure',
   'link-qc-3-sync-bug-from-md-to-azure': 'link-qc-8-sync-bugs-azure',
   'link-qc-4-sync-bugstatus-azure-to-md': 'link-qc-8-sync-bugs-azure',
@@ -62,7 +72,7 @@ export function planReplace({ targetDirs = [], wanted = SKILLS, sourceDirs = [] 
   const replace = want.filter((s) => targetDirs.includes(s) && sourceDirs.includes(s));
   const install = want.filter((s) => !targetDirs.includes(s) && sourceDirs.includes(s));
   const refused = want.filter((s) => !sourceDirs.includes(s)).map((s) => ({ folder: s, reason: 'MISSING-IN-SOURCE — kept as it is' }));
-  const remove = targetDirs.filter((e) => e in SKILL_RENAMES && want.includes(SKILL_RENAMES[e]) && sourceDirs.includes(SKILL_RENAMES[e]))
+  const remove = targetDirs.filter((e) => e in SKILL_RENAMES && (SKILL_RENAMES[e] === null || (want.includes(SKILL_RENAMES[e]) && sourceDirs.includes(SKILL_RENAMES[e]))))
     .map((e) => ({ folder: e, replacement: SKILL_RENAMES[e] }));
   const keep = targetDirs.filter((e) => !SKILLS.includes(e) && !(e in SKILL_RENAMES));
   return { replace, install, remove, keep, refused };
@@ -92,14 +102,16 @@ export const LEARNING_FILE = 'Testing/project-learning.md';
 export const LEARNING_SHARED_SECTIONS = ['## Index', '## Project Knowledge', '## Common Flows', '## UI Knowledge', '## Test Data', '## Locale Knowledge', '## Automation Tricks'];
 export const LEARNING_MODEL_SECTIONS = [
   '### Setup Model (skill 1)', '### Requirements Review Model (skill 2)', '### Manual TC Model (skill 3)',
-  '### Validation Model (skill 3b)', '### CLI Validation Model (skill 3c)', '### Publish Model (skill 4)', '### Automation Model (skill 5)',
+  '### CLI Validation Model (skill 4)', '### Publish Model (Azure DevOps)', '### Automation Model (skill 5)',
   '### Manual Run Model (skill 5b)', '### UI Visual QA Model (skill 6)', '### Azure Sync Model (skills 7 to 9)',
   '### White-Box Model (skill 10)', '### Rule Discovery Model (skill 11)',
 ];
 // Headings written by earlier releases → the canonical heading (skill 1 Mode B renames them in place; the body is kept).
 export const LEARNING_LEGACY_HEADINGS = {
   '### Automation Model (skill 6)': '### Automation Model (skill 5)',
-  '### Publish Model (skill 5)': '### Publish Model (skill 4)',
+  '### Publish Model (skill 5)': '### Publish Model (Azure DevOps)',
+  '### Publish Model (skill 4)': '### Publish Model (Azure DevOps)',
+  '### CLI Validation Model (skill 3c)': '### CLI Validation Model (skill 4)',
   '### White-Box Model (skill 4)': '### White-Box Model (skill 10)',
   '### Rule Discovery Model (skill 7)': '### Rule Discovery Model (skill 11)',
   '### UI Visual QA Model (skill qc-ui)': '### UI Visual QA Model (skill 6)',
@@ -160,13 +172,13 @@ export const DOCX_ARGS = ['--from', DOCX_PACKAGE, '--with', DOCX_MCP_PIN, DOCX_P
 export const LEGACY_WORD_PACKAGE = 'office-word-mcp-server';
 export const LEGACY_WORD_ENTRYPOINT = 'word_mcp_server';
 export const MANIFEST = 'Testing/qa-manifest.json';
-// Playwright CLI (@playwright/cli) — the browser tool of link-qc-3c-validate-manual-test-cases-cli and
+// Playwright CLI (@playwright/cli) — the browser tool of link-qc-4-validate-manual-test-cases-cli and
 // link-qc-13-test-run-manual-cli only. Installed globally by `sync-qa-skills.mjs --apply --tools` (opt-in); never a
-// prerequisite for 3b or any other skill.
+// prerequisite for any other skill.
 export const PLAYWRIGHT_CLI_PACKAGE = '@playwright/cli';
 export const PLAYWRIGHT_CLI_BIN = 'playwright-cli';
 export const PLAYWRIGHT_CLI_IGNORE = '.playwright-cli/';
-// Optional browser secrets file for 3c, 5b and 9 (and any Playwright MCP backend): written ONLY by the user through
+// Optional browser secrets file for skills 4, 5b and 9 (and any Playwright MCP backend): written ONLY by the user through
 // scripts/set-playwright-secrets.ps1 / .sh. The scripts here check existence, never content.
 export const BROWSER_SECRETS_VAR = 'PLAYWRIGHT_MCP_SECRETS_FILE';
 export const BROWSER_SECRETS_FILE = path.join(os.homedir(), '.link-ai-pro', 'playwright-secrets.env');
@@ -564,7 +576,7 @@ export function scanToolchain(root) {
 
 /** playwright-cli (@playwright/cli): version + where it was found, and whether a Playwright browser cache exists.
  *  The cache check only says "a chromium build is present under the Playwright browsers folder" — it is not a PASS
- *  on its own; the real check is the first `open` of 3c or 5b. */
+ *  on its own; the real check is the first `open` of skill 4 or 5b. */
 export function scanPlaywrightCli(root) {
   const g = run(`${PLAYWRIGHT_CLI_BIN} --version`, root, 30000);
   const l = g.ok ? { ok: false } : run(`npx --no-install ${PLAYWRIGHT_CLI_BIN} --version`, root, 30000);
@@ -602,7 +614,7 @@ export function scanGitignore(root) {
   return { exists: true, ignoresPlaywrightCli: lines.some((l) => l === PLAYWRIGHT_CLI_IGNORE || l === PLAYWRIGHT_CLI_IGNORE.replace(/\/$/, '') || l === '/' + PLAYWRIGHT_CLI_IGNORE || l === '/' + PLAYWRIGHT_CLI_IGNORE.replace(/\/$/, '')) };
 }
 
-/** Existence-only check of the browser secrets file variable (3c, 5b and 9, optional). The file is never read. */
+/** Existence-only check of the browser secrets file variable (skills 4, 5b and 9, optional). The file is never read. */
 export function scanBrowserSecrets(name = BROWSER_SECRETS_VAR) {
   const inProcess = process.env[name] || null;
   let persisted = null, value = null, scope = null;
@@ -624,7 +636,7 @@ export function scanBrowserSecrets(name = BROWSER_SECRETS_VAR) {
 }
 
 /**
- * Read-only plan of what `sync-qa-skills.mjs --apply --tools` would do for the browser tool of skills 3c, 5b and 9 and
+ * Read-only plan of what `sync-qa-skills.mjs --apply --tools` would do for the browser tool of skills 4, 5b and 9 and
  * link-qc-6-ui-testing's annotation fallback.
  * actions: 'install:playwright-cli' (global npm package missing), 'install-browser:chromium' (no chromium in
  * the Playwright browsers cache), 'gitignore:.playwright-cli/' (line missing; only inside a git repo),

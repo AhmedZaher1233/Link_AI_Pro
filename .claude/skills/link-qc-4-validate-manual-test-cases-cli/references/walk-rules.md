@@ -11,10 +11,8 @@ cross-validator handling in `patch-rules.md` §1b; the test-data look and the wr
 `patch-rules.md`; the test-data decision and the preparation run in `test-data-resolution.md`
 (a `MISSING` item with an available way is prepared first, before its dependents). How each
 browser action is issued (sessions, login, commands, refs, evidence)
-is `browser-cli.md`. This file holds what happens in the browser regardless of the tool — it is
-the same discipline as skill 3b's, so the two validators stay comparable; the one difference is
-that here the walk set is always every TC (3b narrows it through its scope gate; this skill
-never does).
+is `browser-cli.md`. This file holds what happens in the browser regardless of the tool; the walk set is always
+every TC.
 
 ## 1. Implementation-status gate — run BEFORE any TC-level validation
 

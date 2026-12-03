@@ -1,6 +1,6 @@
 # QA pipeline overlay — detail and worked examples
 
-Companion to `../SKILL.md` section "QA pipeline overlay (Link_AI_Pro skills 1-11, 3b, 3c and 5b)". Read when
+Companion to `../SKILL.md` section "QA pipeline overlay (Link_AI_Pro skills 1-11 and 5b)". Read when
 `/link-qc-12-adhd-output-style` is active and one of the QA skills is running. Nothing here changes a skill; it
 changes only how the CHAT around the skill reads.
 
@@ -11,13 +11,11 @@ changes only how the CHAT around the skill reads.
 | 1 | `link-qc-1-generate-update-testing-structure` | `Testing/` layout, `project-learning.md` | none — report only |
 | 2 | `link-qc-2-review-requirements` | `Testing/Requirements/[SPEC-*/]US-{id}-{name}/REQ-*.md`, Full Review Template | Intake gate: one open question at a time, after `project-learning.md` was consulted |
 | 3 | `link-qc-3-generate-manual-test-cases` | `Testing/Manual_Test/TestCases/[SPEC-*/]US-*/TEST-CASES*.md` (every TC `draft — not app-validated`; URLs / accounts / shared data as `[E1]` / `[A1]` / `[D2]` tokens; `[HUMAN]` steps where no test interface exists; optional `Tags:`), `TEST-DATA*.md` (§0 Environment, §1 Accounts, data items), rendered HTML review page (English unless `--lang ar`) | Reviewer opens the HTML page, answers the open questions, then sets `Status: APPROVED` in the .md. The one extra ask: an out-of-browser interface (mail sandbox / SMS provider) only when nothing recorded answers it |
-| 3-lite | `link-qc-3-generate-manual-test-cases-lite` (optional, lightweight twin of 3 — one pass, one file of rules) | the same `TEST-CASES*.md` and `TEST-DATA*.md` as 3 (every TC `draft — not app-validated`); NO HTML review page | Reviewer reads the .md, answers the open questions, then sets `Status: APPROVED`. One batch of at most 4 questions before designing |
-| 3b | `link-qc-3b-validate-manual-test-cases` (optional, before or after approval) | the same three files patched in place (validation states, corrected steps, Potential Bugs, test-data statuses) | none — not a gate. Scope choice (FULL / SHARED / CUSTOM) is the one question; an APPROVED document is read-only until the reviewer authorizes the revision, and goes back to `PENDING HUMAN REVIEW` only if something changed |
-| 3c | `link-qc-3c-validate-manual-test-cases-cli` (optional, evaluation twin of 3b through playwright-cli) | the same files patched in place, plus `evidence/` screenshots for potential bugs | none — not a gate, and NO scope gate: every TC is walked on every run (no scope choice, no cross-validator choice — 3b evidence is re-validated). Its only asks: attended login (one "done" per role), the data-changes yes/no, the revision authorization on an APPROVED document, and — after the walk, only when evidence could not decide — one batched list of data items with a recommended way each. Not installed CLI → BLOCKED with `/sync-skills --tools` |
-| 3c-lite | `link-qc-3c-validate-manual-test-cases-cli-lite` (optional, lightweight twin of 3c through playwright-cli) | the same files patched in place, plus screenshots for potential bugs | none — not a gate; every TC is walked. One batch of questions (base URL, login method per account, data changes yes/no); the revision authorization on an APPROVED document. Not installed CLI → BLOCKED with `/sync-skills --tools` |
-| 4 | `link-qc-4-publish-test-cases-azure` | beautified upload doc, `ADO-MAP.md`, ADO Test Case work items (tokens and `[HUMAN]` kept verbatim, tags = feature + smoke + automation/manual + human-step + the TC's `Tags:`), one outcome line of five | Entry: `Status: APPROVED` present |
+| 3L | `link-qc-3L-generate-manual-test-cases-lite` (optional, lightweight twin of 3 — one pass, one file of rules) | the same `TEST-CASES*.md` and `TEST-DATA*.md` as 3 (every TC `draft — not app-validated`); NO HTML review page | Reviewer reads the .md, answers the open questions, then sets `Status: APPROVED`. One batch of at most 4 questions before designing |
+| 4 | `link-qc-4-validate-manual-test-cases-cli` (optional, before or after approval, through playwright-cli) | the same three files patched in place (validation states, corrected steps, Potential Bugs, test-data statuses), plus `evidence/` screenshots for potential bugs | none — not a gate, and NO scope gate: every TC is walked on every run (legacy 3b evidence is re-validated). An APPROVED document is read-only until the reviewer authorizes the revision, and goes back to `PENDING HUMAN REVIEW` only if something changed. Its only asks: attended login (one "done" per role), the data-changes yes/no, the revision authorization on an APPROVED document, and — after the walk, only when evidence could not decide — one batched list of data items with a recommended way each. Not installed CLI → BLOCKED with `/sync-skills --tools` |
+| 4L | `link-qc-4L-validate-manual-test-cases-cli-lite` (optional, lightweight twin of skill 4 through playwright-cli) | the same files patched in place, plus screenshots for potential bugs | none — not a gate; every TC is walked. One batch of questions (base URL, login method per account, data changes yes/no); the revision authorization on an APPROVED document. Not installed CLI → BLOCKED with `/sync-skills --tools` |
 | 5 | `link-qc-5-test-run-automation` | `automation-inventory.md` (page-object reuse / extend / create decisions) before any code, Playwright specs + POM, run plan, progress log, screenshots, bug drafts, AUTOMATION COMPLETE report (`partial (human step: n)` for `[HUMAN]` TCs) | Entry: `Status: APPROVED` proceeds; otherwise ONE question — approve now (the skill sets it) / run without approval (recorded) / stop (ADO publishing optional) · Checkpoint A compliance gate (an undecided duplicate page object blocks it) · Preparing Test Data (readiness) · 30% smoke failure gate · Checkpoint B compliance gate |
-| 5c | `link-qc-5c-test-run-automation-lite` (optional, lightweight twin of 5 — four stages, one script, a vendored engine, no other skill needed) | the SAME report set as 5 into the SAME story folder `Testing/Automation/reports/[SPEC-*/]{story}/` — Playwright specs + POM, `TEST-RUN-REPORT-*.md` (+ `.html` only with `--report html`), `BUG-REPORT-*.md`, `.runs/phase-N.json` + the two gate records; failure-only screenshots by default | Entry: the same approval rule as 5 — `APPROVED` proceeds, otherwise approve now / run without approval / stop · four-check Checkpoint A · per-TC data-changes yes · 30% smoke gate (heal ≤ 2) · three-check Checkpoint B · AUTOMATION COMPLETE only when published and ACCEPTED |
+| 5L | `link-qc-5L-test-run-automation-lite` (optional, lightweight twin of 5 — four stages, one script, a vendored engine, no other skill needed) | the SAME report set as 5 into the SAME story folder `Testing/Automation/reports/[SPEC-*/]{story}/` — Playwright specs + POM, `TEST-RUN-REPORT-*.md` (+ `.html` only with `--report html`), `BUG-REPORT-*.md`, `.runs/phase-N.json` + the two gate records; failure-only screenshots by default | Entry: the same approval rule as 5 — `APPROVED` proceeds, otherwise approve now / run without approval / stop · four-check Checkpoint A · per-TC data-changes yes · 30% smoke gate (heal ≤ 2) · three-check Checkpoint B · AUTOMATION COMPLETE only when published and ACCEPTED |
 | 13 (5b) | `link-qc-13-test-run-manual-cli` (optional, manual twin of 5 through playwright-cli — no MCP, never installs, never a password) | the SAME report set as 5 into the SAME story folder `Testing/Automation/reports/[SPEC-*/]{story}/` — `TEST-RUN-REPORT-*.md` + rendered `.html`, `BUG-REPORT-*.md`, `.runs/phase-N.json` (one phase counter and one `BUG-{n}` sequence shared with 5) — plus assertion-point screenshots and, for every AI chatbot TC (`AI Oracle` field), `reply.md` beside the screenshot; never the TC document except its `Status:` line on "approve now" (a design problem → skill 3 `--revision`) | Entry: the same approval rule as 5 — `APPROVED` proceeds, otherwise approve now / run without approval / stop (independent of 4 and 5; 5b gates nothing) · attended login (one "done" per role) or secret names · the data-changes yes/no · 30% smoke gate — application-error majority stops the run, NO heal · `PARTIAL — human step pending` for `[HUMAN]` TCs · `ai_rubric_failure` when a reply misses its rubric |
 | 6 | `link-qc-6-ui-testing` (beside the chain, per screen, any time) | `Testing/UI-Testing/Reports/UI-Visual-QA-<page>.md` + evidence crops, `Learning-UI.md`, `Coverage-Index.md` | none — not a gate. One combined ask before the browser opens (languages, role, credentials, environment); Open Questions answered by the product owner become bugs or rules |
 | 7 | `link-qc-7-sync-tc-status-to-azure` (optional) | one Azure test run with the latest phase's outcomes; no local file | none — not a gate. NOT_RUN when the attached server has no test-plan tools is a complete outcome |
@@ -26,6 +24,8 @@ changes only how the CHAT around the skill reads.
 | 10 | `link-qc-10-white-box-testing` | project profile, Implementation Analysis report | none — report only |
 | 11 | `link-qc-11-discover-business-rules` | export doc `PENDING PO APPROVAL` in the story folder | PO fills the decision block -> re-run `--apply-approved` |
 | 14 | `link-qc-14-visualplanner` (beside the chain, any time) | one HTML breakdown of a plan / spec document (answers optionally saved to the feature's `clarification_register.md` or the plan itself) | none — not a gate. One question before building: where Save writes the answers |
+| 15 | `link-qc-15-azure-self-hosted-agent-setup` (beside the chain, optional — before 16 when the pipeline runs on your own machine) | the Azure Pipelines agent on THIS Windows machine (a Windows service, registered in a pool); a setup report outside the project | none — not a gate. One confirmation before every change to the machine or to Azure DevOps (create a pool, the install plan, replace / remove an agent) |
+| 16 | `link-qc-16-azure-classic-playwright-pipeline` (beside the chain, optional — once the automation is on a branch) | Classic build definition(s) in Azure DevOps; `{automation root}/ci/` in the repository | none — not a gate. One message for branch / pool / environment / module / retry options; a confirmation before the commit, each definition and each queued run; Production confirmed per run |
 
 Rule: the gate is the message's first line, with the path. The skill's own report follows,
 complete.
@@ -35,13 +35,11 @@ complete.
 - **Reference tokens** — say `[A1]`, `[E1]`, `[D2]`, never the value behind them. Missing row →
   one gate line: `Add row E2 (mail sandbox) to TEST-DATA-{feature}.md, then re-run skill 3 --revision.`
 - **`[HUMAN]` steps** — one count per message: `2 TCs stop at a [HUMAN] step — needs a human run.`
-  Never "skipped", never "N/A". 3b / 3c: `draft (human step pending)`. Skill 5: `partial (human step: n)`, 5b: `PARTIAL — human step pending` — never PASS.
+  Never "skipped", never "N/A". Skill 4: `draft (human step pending)`. Skill 5: `partial (human step: n)`, 5b: `PARTIAL — human step pending` — never PASS.
 - **English default** — the page / review is English unless this run passed `--lang ar`. No
   language question, no "saved preference". If a sidecar exists: `Arabic sidecar exists — pass --lang ar to render it.`
 - **Automation inventory** — `Inventory: {screens} screens — {reuse} reuse, {extend} extend, {create} create (automation-inventory.md).`
   An undecided duplicate: `Decide TC page for /orders: reuse OrdersPage or create — add the row to automation-inventory.md.`
-- **Publish outcome** — copy the one line: `PUBLISHED AND VERIFIED (14 verified)` · `PUBLISHED, NOT VERIFIED (2 not verified)` ·
-  `PUBLISHED WITH MISMATCHES (2 mismatch · 1 conflict)` · `PUBLICATION INCOMPLETE (1 not created)` · `BLOCKED`. Never "all items published".
 
 ## 2. Turn opener — one line, always
 
@@ -56,8 +54,7 @@ Examples:
 
 - `Skill 2 · Dependency check · US-4410 Leave balance · 2 of 3 dependency REQs resolved`
 - `Skill 3 · Phase 2 of 4 (TC design) · US-1234 Yearly leave · story 2 of 4 · 18 TCs drafted`
-- `Skill 3b · Phase 3 of 4 (live walk) · US-1234 Yearly leave · scope FULL · 11/18 observed`
-- `Skill 3c · Phase 3 of 4 (live walk) · US-1234 Yearly leave · all 18 TCs · tool cli · 11/18 observed`
+- `Skill 4 · Phase 3 of 4 (live walk) · US-1234 Yearly leave · all 18 TCs · tool cli · 11/18 observed`
 - `Skill 5 · Running Positive Tests (first run) · US-1234 Yearly leave · smoke 9/9 passed, positive 12/14 passed`
 - `Skill 5b · Phase 3 of 4 (smoke) · US-1234 Yearly leave · 4/9 run · 0 failed · tool cli`
 - `link-qc-6-ui-testing · Step 2C Pass 2 of 6 (computed styles) · Dashboard EN · Tier 1 · 1,847 elements measured`
@@ -81,48 +78,38 @@ answer Q-1 and Q-2 (recommended answers inside), then set "Status: APPROVED" in 
 Skill 3 · done · US-1234 Yearly leave · 27 TCs (9 smoke / 11 positive / 7 negative), coverage 91.7% (design), all draft — not app-validated, 3 pending implementation.
 The 3 pending ones: TC-ORD-021, -022, -026 (carry-over rules not deployed yet — tester's answer).
 
-Optional before approval: /link-qc-3b-validate-manual-test-cases on that document (about 1 min per flow + 1 per TC walked).
-Next after approval: /link-qc-5-test-run-automation (and /link-qc-4-publish-test-cases-azure if you publish — optional).
+Optional before approval: /link-qc-4-validate-manual-test-cases-cli on that document (about 1 min per flow + 1 per TC walked).
+Next after approval: /link-qc-5-test-run-automation (publishing to Azure DevOps is optional and done outside the skills).
 ```
 
-### Skill 3b scope gate
+### Skill 4 done — approved document changed
 
 ```
-Choose the scope: FULL (recommended) · SHARED-FLOWS-ONLY · CUSTOM <TC-IDs>.
+Re-review Testing/Manual_Test/TestCases/SPEC-leave/US-1234-yearly-leave/TC-REVIEW-yearly-leave.html and set "Status: APPROVED" again in the .md (it was changed with your authorization, so it is PENDING HUMAN REVIEW now). ADO-MAP.md exists → also publish the test cases again.
 
-Skill 3b · scope gate · US-1234 Yearly leave · 24 executable TCs (3 pending implementation) · 3 common flows · risk: 9 smoke, 7 negative, 4 data-changing, 2 roles
-FULL: 3 flows + 24 tails, about 27 min. SHARED: 3 flows, about 4 min — leaves 24 TCs "inferred" at best, including all 9 smoke TCs.
-Recommended FULL because the set spans two roles and carries 9 smoke TCs.
-```
-
-### Skill 3b done — approved document changed
-
-```
-Re-review Testing/Manual_Test/TestCases/SPEC-leave/US-1234-yearly-leave/TC-REVIEW-yearly-leave.html and set "Status: APPROVED" again in the .md (it was changed with your authorization, so it is PENDING HUMAN REVIEW now). ADO-MAP.md exists → also re-run /link-qc-4-publish-test-cases-azure --republish.
-
-Skill 3b · done · US-1234 Yearly leave · scope FULL · 22 validated / 2 enhanced / 0 inferred / 1 discrepancy / 3 not-implemented / 1 draft · progress 25/27
+Skill 4 · done · US-1234 Yearly leave · all TCs · tool cli · 22 validated / 2 enhanced / 0 inferred / 1 discrepancy / 3 not-implemented / 1 draft · progress 25/27
 Potential bugs: PB-1 open (TC-ORD-014, balance rounds to whole days). Test data: unknown 3 → 0, missing 0 → 1 (D4 — see Problems).
 Needs a human run: TC-ORD-030 (OTP from the test phone [A2] — no SMS test provider on UAT). Page: English (no --lang ar).
 ```
 
-### Skill 3c — CLI missing / attended login / plan line (no scope gate)
+### Skill 4 — CLI missing / attended login / plan line (no scope gate)
 
 ```
-Run /sync-skills --tools (installs playwright-cli and its browser), then re-run /link-qc-3c-validate-manual-test-cases-cli.
+Run /sync-skills --tools (installs playwright-cli and its browser), then re-run /link-qc-4-validate-manual-test-cases-cli.
 
-Skill 3c · BLOCKED · US-1234 Yearly leave · playwright-cli not installed · 3b still works without it
+Skill 4 · BLOCKED · US-1234 Yearly leave · playwright-cli not installed
 ```
 
 ```
 Log in as hr-manager in the browser window that just opened, then reply "done".
 
-Skill 3c · Phase 2 of 4 (login) · US-1234 Yearly leave · role 2 of 2 · attended login
+Skill 4 · Phase 2 of 4 (login) · US-1234 Yearly leave · role 2 of 2 · attended login
 ```
 
 ```
 Nothing to answer — the walk starts now.
 
-Skill 3c · plan · US-1234 Yearly leave · walking all 18 executable TCs · 3 common flows once · 11 carry 3b evidence (9 current, 2 stale) — all re-validated · tool cli
+Skill 4 · plan · US-1234 Yearly leave · walking all 18 executable TCs · 3 common flows once · 11 carry legacy 3b evidence (9 current, 2 stale) — all re-validated · tool cli
 ```
 
 ### Skill 5 stops on an unresolved compliance item
@@ -146,7 +133,7 @@ Which is right?
 Only an unresolved business decision reaches the user. Keep the gate record whole below the ask.)
 
 Note: a missing or stale `ADO-MAP.md` is **not** a blocker — skill 5 simply runs locally and
-skips the DevOps close-out. Never tell the user to run skill 4 first.
+skips the DevOps close-out. Never tell the user to publish first.
 
 ### Skill 5 30% smoke failure gate
 
@@ -214,7 +201,7 @@ Coverage: 12/12 regions · 9/11 states (error, session-timeout not reachable) ·
 Optional: a second round measures how complete this one was (about 10 min).
 ```
 
-## 4. Progress lines (skill 5 stage messages, skill 5b manual CLI run, skill 3b live validation, skill 10/11 discovery, link-qc-6-ui-testing measurement)
+## 4. Progress lines (skill 5 stage messages, skill 5b manual CLI run, skill 4 live validation, skill 10/11 discovery, link-qc-6-ui-testing measurement)
 
 Skill 5 posts nothing per refresh: one message per finished stage, its `update` lines kept as they
 are (first line = the stage result, then failures / not run, the isolation check, the rate-limit
@@ -237,7 +224,7 @@ Skill 5b (manual CLI run) — one line per TC, `· tool cli` appended, never "se
 Smoke 4/9 · TC-ORD-012 running · 03:10 elapsed · ETA 04:00 · 0 failed · tool cli
 ```
 
-Live validation (skill 3b) and discovery (skills 10/11):
+Live validation (skill 4) and discovery (skills 10/11):
 
 ```
 Validated 7/18 · flows 2/3 · 2 pending implementation · 1 stale · 0 blocked
@@ -252,12 +239,10 @@ The per-run progress log file keeps the skill's full format; the chat shows the 
 | Skill | Group by | Show | Always state |
 |---|---|---|---|
 | 2 | Missing / Ambiguous / Untestable / Conflict / Risk | top item per group | total per group, all in REQ review |
-| 3 | smoke / positive / negative (then locale) | pending-implementation TCs and open questions first | total TCs, coverage %, path to .md and .html, "3b optional" |
-| 3-lite | same as 3 | same as 3 | same as 3, without the .html path |
-| 3b | validated / enhanced / inferred / discrepancy / not-implemented / draft | potential bugs and discrepancies first, then what stayed unvalidated, then data changes left behind | scope chosen, six counts, progress x/N, PB ids, data changes made / cleaned / kept / left, items prepared (kept / removed, the way each used, stamped values substituted), not-creatable items with their evidence, Status outcome |
-| 3c | same as 3b | same as 3b, then data changes left behind | same as 3b, plus tool cli, the TC-IDs that carried 3b evidence (all re-validated), data changes made / cleaned / kept / left, items prepared (kept / removed, the way each used, stamped values substituted), not-creatable items with their evidence, ways decided / undecided, sessions closed |
-| 3c-lite | same as 3b | same as 3b, then data changes left behind | same as 3c (tool cli) |
-| 4 (publish) | verified / mismatch / conflict / not verified / not written | not written and mismatches first | the one outcome line with its counts, ADO-MAP path |
+| 3 | smoke / positive / negative (then locale) | pending-implementation TCs and open questions first | total TCs, coverage %, path to .md and .html, "skill 4 optional" |
+| 3L | same as 3 | same as 3 | same as 3, without the .html path |
+| 4 | validated / enhanced / inferred / discrepancy / not-implemented / draft | potential bugs and discrepancies first, then what stayed unvalidated, then data changes left behind | six counts, progress x/N, PB ids, Status outcome, tool cli, the TC-IDs that carried legacy 3b evidence (all re-validated), data changes made / cleaned / kept / left, items prepared (kept / removed, the way each used, stamped values substituted), not-creatable items with their evidence, ways decided / undecided, sessions closed |
+| 4L | same as skill 4 | same as skill 4 | same as skill 4 (tool cli) |
 | 5 (automation) | reuse / extend / create (inventory), then full / partial (human step) / manual | undecided duplicate candidates first, then partial TCs | inventory counts, coverage counts, run of record path |
 | 5 (run) | application / automation / environment (incl. rate limited) | application failures first, then parallel interference, then rate-limited TCs | passed/failed/skipped, re-run count (impacted / no verdict / not needed), results of record path |
 | 5b | application / assistant-rubric / environment / human step | application failures first, then `ai_rubric_failure`, then `PARTIAL` TCs, then test data (prepared items with stamped values, not-creatable skips with evidence, records kept / cleaned up) | PASS / FAIL / INCOMPLETE / SKIP / NOT_RUN / PARTIAL counts, repeats per AI TC, readiness decisions (ready / prepared api·ui·db / skipped data_missing·not creatable·QC declined), run of record path (same folder as 5) |
@@ -280,9 +265,7 @@ Point them at what the reader waits for, in minutes:
 
 - Skill 2 single story: 5–10 min; spec with 4 stories: 20–30 min.
 - Skill 3: ~1 min per TC designed (no environment needed).
-- Skill 3b: FULL ~1 min per common flow + ~1 min per TC tail walked; SHARED ~1 min per flow only.
-- Skill 3c: same as 3b plus ~1 min per attended login; the comparison protocol runs both and reports the measured times.
-- Skill 4: ~20 s per TC published; re-run on an unchanged document: under 1 min.
+- Skill 4: ~1 min per common flow + ~1 min per TC tail walked, plus ~1 min per attended login.
 - Skill 5 generation: ~2 min per TC; runs: read the ETA from the progress log (or the last stage message), do not guess.
 - Skill 5b: ~1 min per TC + ~1 min per attended login + repeats × AI TCs (each repeat waits for one more reply); then read the ETA from the progress line.
 - link-qc-6-ui-testing: ~10 min per screen and language at Tier 1–3 (live URL), plus ~5 min for the state and width sweep; screenshot-only inputs ~15 min; the second round ~10 min.

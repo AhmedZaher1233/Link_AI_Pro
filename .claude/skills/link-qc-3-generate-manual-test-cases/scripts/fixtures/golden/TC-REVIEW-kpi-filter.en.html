@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- render-tc-review v1.2 · source=8f90061b5ed124b34201537cbdd34f35130508c9d58a00e9d6e670ece3c1cadc · data=68fcee15a22f4de8039436f5301c9c7e380e8d34d22a4a275ba19706b56ff018 · strings=none · comments=none · tracker=none · lang=en · page=ebfc8bf40d412239edba353c540b235fcdcd8397c3a670a3ca383aad9acdad64 -->
-<!-- MIRROR — byte-identical copies live in five skill folders, each under assets/:
-     link-qc-3-generate-manual-test-cases ↔ link-qc-3b-validate-manual-test-cases ↔
-     link-qc-3c-validate-manual-test-cases-cli ↔ link-qc-5-test-run-automation ↔ link-qc-13-test-run-manual-cli.
-     Edit all five; skill 3's scripts/selftest.mjs cases 0 / 27 and skill 5's selftest-run-report.mjs cases 26 / 28 sha256-compare them.
+<!-- render-tc-review v1.2 · source=8f90061b5ed124b34201537cbdd34f35130508c9d58a00e9d6e670ece3c1cadc · data=68fcee15a22f4de8039436f5301c9c7e380e8d34d22a4a275ba19706b56ff018 · strings=none · comments=none · tracker=none · lang=en · page=3fc1c898b00d86274a527dc1ed994aba01d6a6c58a98bf3e1a663e9886b596ee -->
+<!-- MIRROR — byte-identical copies live in four skill folders, each under assets/:
+     link-qc-3-generate-manual-test-cases ↔
+     link-qc-4-validate-manual-test-cases-cli ↔ link-qc-5-test-run-automation ↔ link-qc-13-test-run-manual-cli.
+     Edit all four; skill 3's scripts/selftest.mjs cases 0 / 27 and skill 5's selftest-run-report.mjs cases 26 / 28 sha256-compare them.
      REPORT SHELL — the one general page every rendered report uses (TC review page, test run report).
      RENDERED ONLY BY the skill's renderer script, never filled by hand: the renderer renders its own body
      partial (assets/tc-review.template.html or assets/run-report.template.html) first and inserts it at
@@ -354,7 +354,7 @@ section[id], details[id], article[id], tr[id], h3[id], .item-card[id] { scroll-m
     <span><b>Source of truth</b> <span class="ltr">TEST-CASES-kpi-filter.md</span> (English)</span>
     <span><b>Validation</b> validated by 3b on <span class="ltr">2026-09-25</span> · scope <span class="ltr">full</span></span>
   </div>
-  <div class="banner"><b>Pending human review</b> — Adjust Automation Candidate / Smoke / Data effect / Shared data in the markdown, then set Status: APPROVED. Approval unlocks skill 4 (publish to Azure DevOps) and skill 5 (automation) independently; live validation (skill 3b) is optional.</div>
+  <div class="banner"><b>Pending human review</b> — Adjust Automation Candidate / Smoke / Data effect / Shared data in the markdown, then set Status: APPROVED. Approval unlocks skill 5 (automation); live validation (skill 4) is optional.</div>
   <div class="banner impl"><b>Implementation status</b> — Partially implemented — entry point seen live on staging; AC-3 (export) absent</div>
   <div class="tiles">
     <div class="tile "><b>5</b><span>Test cases</span></div>
@@ -370,7 +370,7 @@ section[id], details[id], article[id], tr[id], h3[id], .item-card[id] { scroll-m
   </div>
 
 <!-- MIRROR — byte-identical copies live in the sibling skill folders
-     (link-qc-3-generate-manual-test-cases ↔ link-qc-3b-validate-manual-test-cases ↔ link-qc-3c-validate-manual-test-cases-cli, each under assets/). Edit all three;
+     (link-qc-3-generate-manual-test-cases ↔ link-qc-4-validate-manual-test-cases-cli, each under assets/). Edit both;
      scripts/selftest.mjs case 0 sha256-compares every mirrored file.
      TC review page — BODY PARTIAL. RENDERED ONLY BY scripts/render-tc-review.mjs — never filled by hand.
      The renderer renders this partial first and inserts it at the body placeholder of assets/report-shell.template.html,
@@ -665,7 +665,7 @@ section[id], details[id], article[id], tr[id], h3[id], .item-card[id] { scroll-m
   </section>
 
   <section id="sec-enhancement-log">
-    <div class="sec-head"><h2>Enhancement log</h2><span class="note">what the live app changed (empty until skill 3b runs)</span></div>
+    <div class="sec-head"><h2>Enhancement log</h2><span class="note">what the live app changed (empty until skill 4 runs)</span></div>
     <div class="tablewrap"><table>
       <thead><tr>
         <th>TC-ID</th>
@@ -820,8 +820,8 @@ section[id], details[id], article[id], tr[id], h3[id], .item-card[id] { scroll-m
 
   <footer>Source of truth: <code>TEST-CASES-kpi-filter.md</code> (always English) — this page is generated from it by the renderer script and adds nothing; when the page is Arabic it is a faithful translation.
     Test data: <code>TEST-DATA-kpi-filter.md</code> — what each TC needs, whether it exists, and how to create what is missing.
-    To approve: adjust Automation Candidate / Smoke / Data effect / Shared data in the markdown, then set <code>Status: APPROVED</code>. Approval unlocks <code>link-qc-4-publish-test-cases-azure</code> and <code>link-qc-5-test-run-automation</code> independently (publishing is optional).
-    To request changes, reply with corrections by TC-ID and re-run <code>link-qc-3-generate-manual-test-cases --revision</code>. To validate the test cases live, run the optional <code>link-qc-3b-validate-manual-test-cases</code> (needs Playwright MCP, the app URL and credentials).</footer>
+    To approve: adjust Automation Candidate / Smoke / Data effect / Shared data in the markdown, then set <code>Status: APPROVED</code>. Approval unlocks <code>link-qc-5-test-run-automation</code> (publishing to Azure DevOps is optional).
+    To request changes, reply with corrections by TC-ID and re-run <code>link-qc-3-generate-manual-test-cases --revision</code>. To validate the test cases live, run the optional <code>link-qc-4-validate-manual-test-cases-cli</code> (needs playwright-cli, the app URL and a login method).</footer>
   </div>
 </div>
 </div>

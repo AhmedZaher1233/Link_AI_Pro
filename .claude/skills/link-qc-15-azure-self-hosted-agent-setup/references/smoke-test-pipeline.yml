@@ -1,0 +1,29 @@
+# Minimal pipeline for the OPTIONAL smoke test of a newly registered self-hosted agent.
+# It needs nothing but the agent itself: no checkout, no Git, no SDKs.
+#
+# 1. Replace <POOL_NAME> and <AGENT_NAME>.
+# 2. Commit this file to any repo in the project (e.g. /pipelines/agent-smoke-test.yml).
+# 3. Create a pipeline from it named "agent-smoke-test" (Pipelines > New pipeline > Existing YAML file).
+# 4. Run Invoke-AgentSmokeTest.ps1 -PipelineName agent-smoke-test -AgentName <AGENT_NAME>.
+#    On the first run, Azure DevOps may ask you to permit the pipeline to use the pool.
+
+trigger: none
+pr: none
+
+pool:
+  name: <POOL_NAME>
+  demands:
+    - Agent.Name -equals <AGENT_NAME>   # pin the job to this machine
+
+jobs:
+  - job: smoke
+    timeoutInMinutes: 5
+    steps:
+      - checkout: none
+      - powershell: |
+          Write-Host "Agent        : $(Agent.Name)"
+          Write-Host "Agent version: $(Agent.Version)"
+          Write-Host "OS           : $(Agent.OS) / $(Agent.OSArchitecture)"
+          Write-Host "Work folder  : $(Agent.WorkFolder)"
+          Write-Host "PowerShell   : $($PSVersionTable.PSVersion)"
+        displayName: Report agent identity

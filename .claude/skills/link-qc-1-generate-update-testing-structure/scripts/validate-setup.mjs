@@ -5,8 +5,8 @@
 //
 // Usage: node validate-setup.mjs [--root <path>] [--pretty]
 //          [--mcp playwright=PASS,azure-devops=FAIL,docx=NOT_RUN[,figma=PASS][,azure-devops-attachments=PASS]]   ← Claude-side MCP probe results
-//          Rows for the browser tool of skills 3c, 5b and 9 (Playwright CLI, its browser, .gitignore, the secrets file) are WARN
-//          at worst — 3c and 5b are optional and their tool is never a prerequisite for 3b or any other skill. The same holds
+//          Rows for the browser tool of skills 4, 5b and 9 (Playwright CLI, its browser, .gitignore, the secrets file) are WARN
+//          at worst — skills 4 and 5b are optional and their tool is never a prerequisite for any other skill. The same holds
 //          for link-qc-6-ui-testing's optional extras (Figma MCP, Python + Pillow) and for the optional
 //          `azure-devops-attachments` server of skills 8 / 9 (cloud projects): WARN at worst, never FAIL.
 //          [--sync-report <path-to-json-from-sync-qa-skills --check>]
@@ -26,9 +26,9 @@ row('Playwright cfg', tc.playwrightConfig ? (tc.testDir && tc.testDirExists === 
 // skill 5: its helpers import node:* and read process.env, and Checkpoint A runs the project's own tsc --noEmit
 const autoTypes = scanAutomationTypes(root);
 row('Automation types', !autoTypes.packageJson || !autoTypes.playwrightProject ? 'NOT_RUN' : autoTypes.missing.length ? 'WARN' : 'PASS', !autoTypes.packageJson ? 'no automation package.json yet' : !autoTypes.playwrightProject ? `${autoTypes.automationRoot}/package.json does not declare @playwright/test` : autoTypes.missing.length ? `${autoTypes.automationRoot}: ${autoTypes.missing.map((p) => p + (autoTypes.declared[p] ? ' (declared, not installed)' : '')).join(', ')} missing — skill 5's Checkpoint A type check (tsc --noEmit) fails on its helpers ("Cannot find name 'process'" / 'node:fs'); install in ${autoTypes.automationRoot}: ${autoTypes.installCommand}` : `${Object.entries(autoTypes.installed).map(([k, v]) => k + ' ' + v).join(', ')} in ${autoTypes.automationRoot} — skill 5's helpers and its tsc check resolve`);
-// The browser tool of skills 3c, 5b and 9 — optional, never FAIL. Absent → WARN with the opt-in install hint.
-row('Playwright CLI', tc.playwrightCli.version ? 'PASS' : 'WARN', tc.playwrightCli.version ? `playwright-cli ${tc.playwrightCli.version} (${tc.playwrightCli.where}) — used by link-qc-3c-validate-manual-test-cases-cli, link-qc-13-test-run-manual-cli and link-qc-9-retesting only` : 'not installed — needed only by link-qc-3c-validate-manual-test-cases-cli, link-qc-13-test-run-manual-cli and link-qc-9-retesting (bugs without an automated TC); /sync-skills --tools installs it (3b works without it)');
-row('Playwright CLI browser', !tc.playwrightCli.version ? 'NOT_RUN' : tc.playwrightCliBrowser ? 'PASS' : 'WARN', !tc.playwrightCli.version ? 'playwright-cli absent' : tc.playwrightCliBrowser ? `chromium present in ${tc.playwrightCliBrowserDir} (cache check; 3c / 5b verify with their first open)` : `no chromium in the Playwright browsers cache${tc.playwrightCliBrowserDir ? ' (' + tc.playwrightCliBrowserDir + ')' : ''} — /sync-skills --tools runs playwright-cli install-browser`);
+// The browser tool of skills 4, 5b and 9 — optional, never FAIL. Absent → WARN with the opt-in install hint.
+row('Playwright CLI', tc.playwrightCli.version ? 'PASS' : 'WARN', tc.playwrightCli.version ? `playwright-cli ${tc.playwrightCli.version} (${tc.playwrightCli.where}) — used by link-qc-4-validate-manual-test-cases-cli, link-qc-13-test-run-manual-cli and link-qc-9-retesting only` : 'not installed — needed only by link-qc-4-validate-manual-test-cases-cli, link-qc-13-test-run-manual-cli and link-qc-9-retesting (bugs without an automated TC); /sync-skills --tools installs it');
+row('Playwright CLI browser', !tc.playwrightCli.version ? 'NOT_RUN' : tc.playwrightCliBrowser ? 'PASS' : 'WARN', !tc.playwrightCli.version ? 'playwright-cli absent' : tc.playwrightCliBrowser ? `chromium present in ${tc.playwrightCliBrowserDir} (cache check; skills 4 / 5b verify with their first open)` : `no chromium in the Playwright browsers cache${tc.playwrightCliBrowserDir ? ' (' + tc.playwrightCliBrowserDir + ')' : ''} — /sync-skills --tools runs playwright-cli install-browser`);
 // link-qc-6-ui-testing's static-image annotation fallback — optional, never FAIL. Live-URL audits need no Python at all.
 row('Python + Pillow', tc.python.ready ? 'PASS' : 'WARN', tc.python.ready ? `${tc.python.command} ${tc.python.version}, pillow ${tc.python.packages.pillow}, numpy ${tc.python.packages.numpy} — link-qc-6-ui-testing can annotate static design images` : tc.python.command ? `${tc.python.command} ${tc.python.version} found but ${Object.entries(tc.python.packages).filter(([, v]) => !v).map(([k]) => k).join(' + ')} missing — /sync-skills --tools installs them (link-qc-6-ui-testing static-image annotation only; live URLs need none)` : 'no Python interpreter — optional: link-qc-6-ui-testing annotates live pages in the DOM without it; install Python 3 and run /sync-skills --tools only to annotate static design images');
 const gi = scanGitignore(root);
@@ -88,9 +88,9 @@ row('Coordination directory', !xl.writable || (xl.ledger.exists && !xl.ledger.va
   : xl.ledger.exists && !xl.ledger.valid ? `${xl.ledger.error} in ${xl.dir} — skills 5 and 9 refuse to launch Playwright until it is repaired (delete it only while no run is active)`
   : `${xl.dir} (${xl.dirSource === 'home' ? 'default' : xl.dirSource})${xl.dirExists ? '' : ' — created by the first skill 5 / 9 run'}`);
 
-// Browser secrets file (3c, 5b and 9, optional): existence of the user-level variable and the file it names — the content is never read.
+// Browser secrets file (skills 4, 5b and 9, optional): existence of the user-level variable and the file it names — the content is never read.
 const bs = scanBrowserSecrets();
-row('Browser secrets file', bs.persisted && bs.fileExists ? 'PASS' : 'WARN', bs.persisted && bs.fileExists ? `${bs.name} set (${bs.scope}); file present — 3c, 5b and 9 can log in by secret name` : bs.persisted ? `${bs.name} set but the file it names is missing — re-run ${bs.setupScript}` : `${bs.name} not set — optional: attended login works without it; for unattended 3c / 5b / 9 logins the user runs ${bs.setupScript} (masked prompts, file outside the repo)`);
+row('Browser secrets file', bs.persisted && bs.fileExists ? 'PASS' : 'WARN', bs.persisted && bs.fileExists ? `${bs.name} set (${bs.scope}); file present — skills 4, 5b and 9 can log in by secret name` : bs.persisted ? `${bs.name} set but the file it names is missing — re-run ${bs.setupScript}` : `${bs.name} not set — optional: attended login works without it; for unattended skills 4 / 5b / 9 logins the user runs ${bs.setupScript} (masked prompts, file outside the repo)`);
 
 // MCP reachability is probed by Claude through the MCP tools; results are passed in. Absent → NOT_RUN, never PASS.
 const probes = Object.fromEntries(String(args.mcp || '').split(',').filter(Boolean).map((kv) => kv.split('=')));
@@ -131,7 +131,7 @@ for (const [server, label] of [['playwright', 'Playwright MCP'], ['azure-devops'
 
 const su = scanSuite(root);
 row('QA Skills', su.missing.length || su.invalid.length ? 'FAIL' : (su.uppercaseDir ? 'WARN' : 'PASS'), `${su.present.length}/${SKILLS.length} present` + (su.missing.length ? `; missing: ${su.missing.join(', ')}` : '') + (su.invalid.length ? `; invalid front-matter: ${su.invalid.join(', ')}` : '') + (su.uppercaseDir ? `; folder is .claude/${su.skillsDir.split('/').pop()} (canonical: .claude/skills)` : '') + (Object.keys(su.versions).length ? `; versions: ${Object.entries(su.versions).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''));
-if (su.legacy.length) row('Legacy skill folders', 'WARN', su.legacy.map((l) => `${l.folder} → ${l.replacement}`).join(', ') + ' — renamed in this release; run /sync-skills (--apply removes them once the replacement is in place)');
+if (su.legacy.length) row('Legacy skill folders', 'WARN', su.legacy.map((l) => `${l.folder} → ${l.replacement === null ? 'retired, no replacement' : l.replacement}`).join(', ') + ' — renamed or retired; run /sync-skills (--apply removes them once the replacement is in place, a retired one at once)');
 let sync = null;
 if (args['sync-report'] && isFile(args['sync-report'])) { try { sync = JSON.parse(read(args['sync-report'])); } catch {} }
 // versions[] (sync --check): a skill whose SKILL.md metadata.version is behind the source is BEHIND even when no file

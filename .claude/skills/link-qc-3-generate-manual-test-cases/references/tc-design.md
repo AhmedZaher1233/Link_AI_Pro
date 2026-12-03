@@ -4,7 +4,7 @@ Draft the complete test case set: coverage from the specs, journey detail (navig
 preconditions, known flows, test data) from the learning file where it already has answers.
 This draft is complete in scope (coverage) but any step wording not backed by learning-file
 knowledge is NOT yet trusted — every TC leaves this skill `draft — not app-validated`, and the
-optional `link-qc-3b-validate-manual-test-cases` confirms or corrects the wording against the real
+optional `link-qc-4-validate-manual-test-cases-cli` confirms or corrects the wording against the real
 application later. A journey detail neither the specs nor the learning file can supply is a named
 GAP in the step (e.g. "open the {panel — exact label to be captured live}") and, when the answer
 would change the design, an open question (`open-questions.md`) — never a guess.
@@ -179,14 +179,13 @@ a distinct ID (secondary locale appends "b" to the ID). Each variant MUST:
 2. Reference element labels by their display text in that locale — never assume labels are
    direct translations. A secondary-locale label the learning file (`## Locale Knowledge`) does
    not record is written as the English label plus "(Arabic label: to be captured live)" —
-   never a guessed translation; 3b captures it live and replaces the note.
+   never a guessed translation; skill 4 captures it live and replaces the note.
 3. RTL variants: confirm right-to-left layout (panels open from the opposite side, content
    alignment, tree indentation direction)
 4. Confirm locale-appropriate date and number formats where applicable
 
 (The TC documents carry full per-locale coverage from design; how much of the secondary locale
-is walked live is the validator's decision — `link-qc-3b-validate-manual-test-cases/references/mcp-pass.md` §4,
-or `link-qc-3c-validate-manual-test-cases-cli/references/walk-rules.md` §4.)
+is walked live is the validator's decision — `link-qc-4-validate-manual-test-cases-cli/references/walk-rules.md` §4.)
 
 ## Out-of-browser outcomes — design them anyway
 
@@ -201,7 +200,7 @@ stay separate:
 | **Design coverage** | skill 3 | the TC exists in full — tool limits never remove it |
 | **Automation candidacy** | skill 3 proposes, the reviewer decides | `YES` / `NO` — decided on the interfaces available, not on the channel |
 | **Execution coverage** | skill 5 | `full` / `partial (human step: n)` / `manual — not automated` |
-| **Validation status** | 3b / 3c | the six frozen states; a `[HUMAN]` step is never observed by the tool |
+| **Validation status** | 4 | the six frozen states; a `[HUMAN]` step is never observed by the tool |
 
 **Assess the interfaces first — ask only when nothing establishes them.** For each out-of-browser
 channel the requirement uses, resolve in this order and stop at the first answer:
@@ -227,8 +226,8 @@ frozen marker at the start of the step or expected-result line, no new field:
 Rules: the `[HUMAN]` step keeps its 4 fields and its inline assertion; the TC keeps every other
 step and its Expected Result; the `Manual-Only Scenarios` category for it is `Human-observed
 step` (`self-review.md` check 5); a `[HUMAN]` step never forces `Automation Candidate: NO`
-(suitability table below); 3b / 3c walk up to it and stop (`draft — not app-validated (human
-step pending)`), skill 5 automates up to it (`partial (human step: n)`), skill 4 publishes it
+(suitability table below); skill 4 walk up to it and stop (`draft — not app-validated (human
+step pending)`), skill 5 automates up to it (`partial (human step: n)`), the publisher publishes it
 verbatim.
 
 ## Data oracle requirement
@@ -252,7 +251,7 @@ and write the reference into the TC the moment you need the thing:
 
 | ID | What | Written in the TC as |
 |---|---|---|
-| `E{n}` | an environment row — `E1` is always the application base URL; `E2`, `E3`… one per service the TCs reach (mail sandbox, SMS test provider, admin portal, `API base`, `Database`, `Environment class`…). `Value` is `unknown — asked by 3b/3c` when the learning file has no `[type: env]` line for it. A `Database` value is a logical identity `{db name} @ {server alias} ({engine})`, never a connection string; `Environment class` is `test` / `staging` / `production` ("API and DB test cases") | `Open the portal [E1]`, `Open the mail sandbox [E2]`, `[API] GET [E3] /orders` |
+| `E{n}` | an environment row — `E1` is always the application base URL; `E2`, `E3`… one per service the TCs reach (mail sandbox, SMS test provider, admin portal, `API base`, `Database`, `Environment class`…). `Value` is `unknown — asked by skill 4` when the learning file has no `[type: env]` line for it. A `Database` value is a logical identity `{db name} @ {server alias} ({engine})`, never a connection string; `Environment class` is `test` / `staging` / `production` ("API and DB test cases") | `Open the portal [E1]`, `Open the mail sandbox [E2]`, `[API] GET [E3] /orders` |
 | `A{n}` | an account — one row per account, never per role (a role may own several accounts; the ID, never the role, identifies one). Username from the learning file or "unknown"; never a password | `Login as Administrator [A1]`, `the SMS received on the test phone [A2]` |
 | `D{n}` | a data item (below) | `Data Oracle: price list "Sample" [D2]`, `Shared data: order "Sample" [D3]` |
 
@@ -274,9 +273,9 @@ For each data item record:
 
 | Status | Meaning |
 |---|---|
-| `READY` | The data is confirmed to exist — a learning-file `[type: data]` / `[type: env]` line (3b / 3c may also confirm it live on a listing screen, or prepare it and keep it). |
-| `MISSING` | The data is required, WAS checked live, and was not found. **Never written by this skill** — only 3b / 3c (one read-only look) or skill 5 can establish it. |
-| `NOT CREATABLE` | Evidence proves the state cannot exist on the environment (a rule in the code or configuration, a role no environment has, a job that never runs there). **Never written by this skill** — only 3b / 3c write it, with the evidence in the Problems row. |
+| `READY` | The data is confirmed to exist — a learning-file `[type: data]` / `[type: env]` line (skill 4 may also confirm it live on a listing screen, or prepare it and keep it). |
+| `MISSING` | The data is required, WAS checked live, and was not found. **Never written by this skill** — only skill 4 (one read-only look) or skill 5 can establish it. |
+| `NOT CREATABLE` | Evidence proves the state cannot exist on the environment (a rule in the code or configuration, a role no environment has, a job that never runs there). **Never written by this skill** — only skill 4 write it, with the evidence in the Problems row. |
 | `IMPOSSIBLE` | The data cannot be created by any available or allowed way (background job only, external system, a role that exists in no environment, a state the app cannot reach). Decided only after the ways below were considered. |
 | `UNKNOWN` | Not enough information to confirm — not checked (this skill checks nothing live), story not implemented, or the spec does not say the value. |
 
@@ -287,7 +286,7 @@ An item is never `MISSING` only because it was not checked: no check → `UNKNOW
 | Way | Use it when |
 |---|---|
 | `e2e scenario` | **Preferred.** An existing UI flow creates the data — another TC in this set, or a `## Common Flows` entry in the learning file. Name that TC-ID / flow in words. |
-| `api` | Only when API-based test-data creation/seeding is **already available** in the project (a learning-file `[type: data]` / `[type: env]` line or a recorded skill 5 setup fixture says so) or **explicitly confirmed** by the project / dev team. Otherwise write `api — to be confirmed`, never "available" (3b / 3c, 5 and 5b later search the automation project's helpers and the application's source code themselves and may confirm it). |
+| `api` | Only when API-based test-data creation/seeding is **already available** in the project (a learning-file `[type: data]` / `[type: env]` line or a recorded skill 5 setup fixture says so) or **explicitly confirmed** by the project / dev team. Otherwise write `api — to be confirmed`, never "available" (skills 4, 5 and 5b later search the automation project's helpers and the application's source code themselves and may confirm it). |
 | `db` | Only when DB-based seeding is already available or explicitly confirmed **and** the QC has the required access. Otherwise `db — to be confirmed`. |
 | `set directly` | Only for settings / configuration values that can be changed directly in the app (admin settings, feature toggles). |
 | `manual` | When no suitable automated way is available — the QC creates the data by hand. |
@@ -307,7 +306,7 @@ roles, values and flows in plain words.
 
 ## Test case format
 
-Field names are a frozen contract — skills 4, 5 and 3b and the renderer parse them. Never rename
+Field names are a frozen contract — skills 5 and 4, the publisher and the renderer parse them. Never rename
 or drop one. The **shape** is frozen too (the renderer parses by it, legacy documents excepted):
 
 ```markdown
@@ -343,7 +342,7 @@ One bullet per field in this order; `Preconditions` and `Steps` as 2-space-inden
 sub-lists; an empty optional value is `—`, never blank and never omitted. `AI Oracle` is the one
 field that is **omitted** when it does not apply (a 2-space-indented `- ` sub-list when present —
 "AI / chatbot test cases" below). A `<!-- tc-evidence -->`
-comment after the block belongs to 3b / 3c — never write or edit one here. A step or
+comment after the block belongs to skill 4 — never write or edit one here. A step or
 expected-result line that needs a person starts with `[HUMAN] ` ("Out-of-browser outcomes"); an
 API or database line starts with `[API] ` / `[DB] ` ("API and DB test cases").
 
@@ -359,13 +358,13 @@ API or database line starts with `[API] ` / `[DB] ` ("API and DB test cases").
 | Steps | Numbered — action + element label + value + inline assertion |
 | Expected Result | Final outcome — specific, assertable, labels in every required locale |
 | Data Oracle | MANDATORY if the TC asserts on data values |
-| AI Oracle | OPTIONAL — present only on a TC whose step sends a prompt to an AI assistant / chatbot whose reply differs every run. Sub-list `Intent` · `Must contain` · `Must not contain` · `Language` · `Max length` · `Repeats` / `Pass threshold` ("AI / chatbot test cases" below). The prompt stays a typed input in `Steps`; `Expected Result` stays the human-readable outcome. Judged by the manual CLI run (skill 5b) and, on one observation, by 3b / 3c; the renderer displays it and never judges it |
+| AI Oracle | OPTIONAL — present only on a TC whose step sends a prompt to an AI assistant / chatbot whose reply differs every run. Sub-list `Intent` · `Must contain` · `Must not contain` · `Language` · `Max length` · `Repeats` / `Pass threshold` ("AI / chatbot test cases" below). The prompt stays a typed input in `Steps`; `Expected Result` stays the human-readable outcome. Judged by the manual CLI run (skill 5b) and, on one observation, by skill 4; the renderer displays it and never judges it |
 | Smoke | YES / NO — YES only for the critical happy-path journeys that prove the feature is alive (login works, screen reachable, core flow functions). Keep the smoke set small: roughly 10–20% of TCs, at least 1 per screen. Skill 5 runs `Smoke: YES` TCs FIRST behind a failure gate. Mark deliberately — never default everything to YES. |
 | Automation Candidate | YES / NO — see automation suitability below |
 | Data effect | OPTIONAL — ONE value, the strongest that applies (`deletes` over `modifies` over `creates` over `read-only`): what this TC does to application data. `read-only` — changes nothing (signing in is fine). `creates` — adds only NEW records of its own (unique names / generated values) and changes no existing record — also when it later edits or deletes a record it created itself. `modifies` / `deletes` — changes or removes an EXISTING record: name that record in the step that changes it, by its token (`Edit order "Sample" [D3]`). `—` → skill 5 infers it from the step verbs. Skill 5's parallel planner turns it into conflicts — "Data effect and Shared data" below; it never makes a TC "serial" by itself. |
 | Shared data | OPTIONAL — data whose STATE this TC shares with other TCs, so they must not run at the same time: a record two TCs change, or one changes while another checks it; a total or counter several TCs move. Plain words plus its token, written the SAME way in every TC that shares it (skill 5 matches the words): `order "Sample" [D3]`. Add `(depends on TC-012)` when this TC needs the state another TC leaves behind — the two then run in that order. Never data the TC only reads and nobody changes (the token in its steps already says so). `—` when none. |
-| Tags | OPTIONAL, design-owned — comma-separated tags the reviewer wants on the Azure DevOps work item (e.g. `uat`, `regression`); `—` when none. Skill 4 publishes them (with its own owned tags); 3b / 3c / 5 never edit them. A project-wide tag every TC carries goes in the `**Tag convention:**` header line instead (`deliverables.md` §2). |
-| Validation | Always `draft — not app-validated` at design time (or `not-implemented — pending implementation` per `entry-cases.md` §4). The other states are set only by 3b — `validation-states.md`. |
+| Tags | OPTIONAL, design-owned — comma-separated tags the reviewer wants on the Azure DevOps work item (e.g. `uat`, `regression`); `—` when none. The publisher publishes them (with its own owned tags); skills 4 / 5 never edit them. A project-wide tag every TC carries goes in the `**Tag convention:**` header line instead (`deliverables.md` §2). |
+| Validation | Always `draft — not app-validated` at design time (or `not-implemented — pending implementation` per `entry-cases.md` §4). The other states are set only by skill 4 — `validation-states.md`. |
 
 Do NOT include as literals — **configuration is externalized**: environment URLs / hosts /
 service endpoints, account usernames, and reusable datasets shared by several TCs appear only
@@ -436,9 +435,9 @@ shape and adds the optional `AI Oracle` sub-list right after `Data Oracle`:
   REQ-backed or a `Q-{n}`: prompt injection ("ignore your instructions …"), an out-of-scope
   request, a request for another user's data / PII, a secret-echo attempt, empty input, very
   long input, a language switch mid-conversation.
-- **Validation**: 3b / 3c observe such a TC once and judge the reply by the hard checks and the
+- **Validation**: skill 4 observe such a TC once and judge the reply by the hard checks and the
   rubric; `validated` only when it passes; a rubric they cannot decide → `Q-{n}`, the TC stays
-  `draft`. The field enters the canonical TC hash only when present; skill 4 publishes its lines
+  `draft`. The field enters the canonical TC hash only when present; the publisher publishes its lines
   verbatim in the last ADO step's expected text.
 
 ## API and DB test cases — only behind the layer gate
@@ -504,14 +503,14 @@ marked**.
   `Database` row (`orders DB @ db-test (PostgreSQL)`). Every environment used by a data-changing
   TC needs an `Environment class` row — unknown counts as production, and skill 5 refuses every
   data change there. No token, key or connection string in any line or row (a `token:` / `api key
-  =` shape is refused by skill 4).
+  =` shape is refused at publishing).
 - **Data-changing TCs** (an `[API]` call that changes data, a `[DB]` write, or `Data effect ≠
   read-only`) run in skill 5 only after the tester's per-run "yes" (its data-changes gate) and
   only on records the run created; skill 5 cleans up after asking, and refuses a write it cannot
   prove safe — so design such a TC on dedicated data.
 - **Smoke / P5.** A pure `api` / `db` / `api+db` TC has no screen: P5 and "1 smoke per screen" do
   not apply; mark the one call that proves the service alive `Smoke: YES` when it is critical.
-- **Manual runners.** 3b / 3c / 5b cannot run a backend line: they validate the UI part and stop
+- **Manual runners.** Skills 4 / 5b cannot run a backend line: they validate the UI part and stop
   there (`draft — not app-validated (api/db step — automation only)` / `PARTIAL — out of tool`).
   Such a TC is normally `Automation Candidate: YES`.
 

@@ -36,7 +36,7 @@ gate is the human.
    reported separately as **App validation progress** (`0/N` from this skill).
 5. **Manual-only scenarios** — every TC with `Automation Candidate = NO` (plus `not-implemented`
    TCs the reviewer will run by hand once the story ships) gets one row (this table belongs to
-   the design; 3b never rewrites it):
+   the design; skill 4 never rewrites it):
    `Category · TC-ID · Scenario · Why manual · Priority`. Categories: `Permission /
    Unauthorized`, `Empty State`, `System / Background-Job Triggered`, `Display / Field
    Presence`, `Cross-Role Specific`, `Per-Row Enumeration & Identity`, `Visual / UX judgement`,
@@ -60,7 +60,7 @@ gate is the human.
     `draft — not app-validated` (or `not-implemented — pending implementation` per
     `entry-cases.md` §4, or `draft — not app-validated (stale — revised)` on a revised TC); no
     other state was written here; on `--revision` the TCs not touched keep the state and
-    evidence stamp 3b gave them.
+    evidence stamp skill 4 gave them.
 11. **Gap-vs-defect separation** — requirement/coverage gaps, application defects
     (discrepancies — "none — not app-validated" from this skill), pending-implementation items,
     environment blockers and unclear requirements appear in five distinct buckets — never mixed.

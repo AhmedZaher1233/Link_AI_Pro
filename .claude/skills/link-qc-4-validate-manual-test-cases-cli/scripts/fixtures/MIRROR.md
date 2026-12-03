@@ -1,10 +1,9 @@
 # MIRROR — fixtures
 
-Every file under `scripts/fixtures/` is a byte-identical copy in the three mirror skill folders:
+Every file under `scripts/fixtures/` is a byte-identical copy in the two mirror skill folders:
 
 - `link-qc-3-generate-manual-test-cases/scripts/fixtures/`
-- `link-qc-3b-validate-manual-test-cases/scripts/fixtures/`
-- `link-qc-3c-validate-manual-test-cases-cli/scripts/fixtures/`
+- `link-qc-4-validate-manual-test-cases-cli/scripts/fixtures/`
 
 JSON and HTML golden files cannot carry a MIRROR banner, so they are listed here instead. Edit a
 fixture in one folder, copy it to the others, then run `node scripts/selftest.mjs --pretty` in
@@ -13,7 +12,7 @@ on any drift (a sibling that is not installed is simply not compared).
 
 | Path | What it is |
 |---|---|
-| `sample/TEST-CASES-kpi-filter.md` | new-shape document: 5 TCs across all six validation states, evidence stamps, `[A1]` / `[E1]` / `[D{n}]` data references, a `Tags` column + field (`uat, regression` on TC-KPI-01), one `[HUMAN]` step (TC-KPI-04), `## Potential Bugs`, `## Open Questions`, five findings buckets |
+| `sample/TEST-CASES-kpi-filter.md` | new-shape document (its header stamp `by 3b on …` is a legacy stamp of the retired skill 3b, kept so the renderer keeps reading older documents): 5 TCs across all six validation states, evidence stamps, `[A1]` / `[E1]` / `[D{n}]` data references, a `Tags` column + field (`uat, regression` on TC-KPI-01), one `[HUMAN]` step (TC-KPI-04), `## Potential Bugs`, `## Open Questions`, five findings buckets |
 | `sample/TEST-DATA-kpi-filter.md` | its test-data file (`## 0. Environment` E1, `## 1. Accounts` A1 with the `ID` column, 4 items: 2 READY, 1 UNKNOWN, 1 NOT CREATABLE; 2 problems) |
 | `sample/TC-REVIEW-STRINGS-kpi-filter.ar.json` | complete Arabic sidecar for the sample (every key translated) |
 | `legacy/TEST-CASES-legacy-login.md` | pre-change shape: no `Scope` / `Generated` / `Stage` / anchors / stamps / PB section, `###` self-review tables, `LOGIN-01:` heading style, `APPROVED` |
@@ -38,7 +37,7 @@ node scripts/render-tc-review.mjs --tc scripts/fixtures/sample/TEST-CASES-kpi-fi
 ```
 
 Broken-input cases (unknown enum, broken row, secret literal, orphan TCs, header mismatch, zero
-ACs, stale strings), the run-metadata case (a `by 3c … , tool cli` header, `tool` /
+ACs, stale strings), the run-metadata case (a `by 4 … , tool cli` header, `tool` /
 `outcome-check` stamp keys, a `screenshot` pb-meta key), the data-literal / data-reference cases,
 the language-precedence cases (L1–L4), the human-step / Tags case and the reviewer-comments case
 (a `REVIEW-COMMENTS-kpi-filter.md` written into a temporary copy) are produced by `selftest.mjs`

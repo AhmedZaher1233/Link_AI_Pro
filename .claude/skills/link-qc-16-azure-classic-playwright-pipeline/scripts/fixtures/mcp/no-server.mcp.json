@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "azure-devops-attachments": {
+      "command": "node",
+      "args": [".claude/mcp-launchers/azure-devops-attachments.cjs"],
+      "env": { "AZURE_DEVOPS_ORG_URL": "https://dev.azure.com/other-org" }
+    },
+    "playwright": { "command": "npx", "args": ["@playwright/mcp@latest"] }
+  }
+}

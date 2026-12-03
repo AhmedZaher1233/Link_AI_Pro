@@ -5,8 +5,8 @@
 // read-only reporting scripts. A failing self-test means `automated_tc_sha256` values written to
 // ADO-MAP.md cannot be trusted: do not write the column until the harness passes again.
 //
-// The fixture pair under fixtures/tc-hash/ is byte-identical to skill 4's, and GOLDEN below is the
-// constant skill 4's harness asserts on the same pair — the two hash copies must agree.
+// GOLDEN below is the one constant for the fixture pair under fixtures/tc-hash/ — every vendored copy of
+// tc-hash.mjs (the Link QC Workbench app) must produce it.
 // Run: node selftest-tc-hash.mjs [--pretty]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +20,7 @@ const FX = path.join(here, 'fixtures', 'tc-hash');
 const TC_FILE = path.join(FX, 'TEST-CASES-hash-sample.md');
 const DATA_FILE = path.join(FX, 'TEST-DATA-hash-sample.md');
 const ID = 'TC-HASH-01';
-/** The one golden hash of TC-HASH-01 on this fixture pair — skill 4's selftest-ado-sync.mjs asserts the same value. */
+/** The one golden hash of TC-HASH-01 on this fixture pair. */
 export const GOLDEN = '935858124e72e0dd04faac4bdcc7870cd70171fbb00cdf851033120ad7c79bb8';
 
 const read = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n?/g, '\n'); // LF-normalised: a checkout may carry CRLF (case 11 covers CRLF on purpose)
@@ -40,7 +40,7 @@ const expectDifferent = (p, label, h) => { if (h.hash === GOLDEN) p.push(label +
   const p = [];
   const h = hashOf();
   if (!h) p.push(ID + ' not parsed from the fixture');
-  else if (h.hash !== GOLDEN) p.push('golden mismatch: ' + h.hash + ' (expected ' + GOLDEN + ') — regenerate ONLY for a deliberate tc-hash.mjs change, and change skill 4\'s harness with it');
+  else if (h.hash !== GOLDEN) p.push('golden mismatch: ' + h.hash + ' (expected ' + GOLDEN + ') — regenerate ONLY for a deliberate tc-hash.mjs change (bump HASH_VERSION)');
   if (h && !h.canonical.startsWith(HASH_VERSION + '\nid=' + ID)) p.push('canonical form does not start with the version line');
   if (h && !/data=A1=Administrator\|[^;]*;D1=[^;]*;E1=application base URL$/.test(h.canonical)) p.push('data fingerprint does not carry role / item / what only: ' + h.canonical.split('\n').pop());
   if (h && /admin\.user|portal\.example|READY/.test(h.canonical)) p.push('a username, an environment value or a status leaked into the canonical form');
@@ -158,20 +158,16 @@ const expectDifferent = (p, label, h) => { if (h.hash === GOLDEN) p.push(label +
   check('12 CLI', p, {});
 }
 
-/* 13 — MIRROR: this copy must be byte-identical to skill 4's canonical tc-hash.mjs and share the fixture pair (skipped when the sibling is absent). */
+/* 13 — CANONICAL: this is the suite's one copy of tc-hash.mjs (the publish skill that mirrored it was removed) — no sibling skill folder may carry another. */
 {
-  const p = []; let skipped = false;
-  const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-  const sib = path.resolve(here, '..', '..', 'link-qc-4-publish-test-cases-azure', 'scripts');
-  if (!fs.existsSync(path.join(sib, 'tc-hash.mjs'))) skipped = true;
-  else {
-    if (sha(path.join(here, 'tc-hash.mjs')) !== sha(path.join(sib, 'tc-hash.mjs'))) p.push('tc-hash.mjs differs from skill 4\'s canonical copy — copy it byte for byte, never edit it here');
-    for (const f of ['TEST-CASES-hash-sample.md', 'TEST-DATA-hash-sample.md']) {
-      const other = path.join(sib, 'fixtures', 'tc-hash', f);
-      if (fs.existsSync(other) && read(other).replace(/\r\n?/g, '\n') !== read(path.join(FX, f)).replace(/\r\n?/g, '\n')) p.push('fixture ' + f + ' differs from skill 4\'s copy — the two goldens would drift');
-    }
+  const p = [];
+  if (!/^\/\/ CANONICAL\b/m.test(fs.readFileSync(path.join(here, 'tc-hash.mjs'), 'utf8'))) p.push('tc-hash.mjs lost its CANONICAL banner');
+  const skillsDir = path.resolve(here, '..', '..');
+  for (const d of fs.readdirSync(skillsDir)) {
+    const other = path.join(skillsDir, d, 'scripts', 'tc-hash.mjs');
+    if (path.resolve(skillsDir, d) !== path.resolve(here, '..') && fs.existsSync(other)) p.push('a second tc-hash.mjs in ' + d + ' — the hash has one home');
   }
-  check('13 mirror of skill 4\'s tc-hash.mjs and fixture pair', p, { skipped });
+  check('13 canonical: the one tc-hash.mjs of the suite', p, {});
 }
 
 /* 14 — a reviewer's `Reviewer comment` field (shown on the rendered pages, read by the skills) never changes a TC hash. */

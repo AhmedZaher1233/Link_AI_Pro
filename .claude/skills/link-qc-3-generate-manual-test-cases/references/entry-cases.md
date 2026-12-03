@@ -33,7 +33,7 @@ so the user can override the location before a file is written. Once stated, the
 immutable for the run (SKILL.md invariant 9b).
 
 (This skill never asks for an application URL or credentials — it opens no browser. Those
-belong to the optional `link-qc-3b-validate-manual-test-cases`.)
+belong to the optional `link-qc-4-validate-manual-test-cases-cli`.)
 
 Every question follows `open-questions.md`: search the learning file and previous answers first,
 then ask with the gap, affected TC-IDs, evidence, a recommendation and its reason, alternatives,
@@ -48,7 +48,7 @@ which case applies.
 |---|---|---|
 | **Case 1 — Existing manual TCs** | The tester states the User Story already has manual TCs (file path, Azure DevOps test cases, Word document, or pasted text) | Ingest existing TCs → start from the TC writing/normalization phase (`tc-design.md` — existing-TC update) → then continue automatically to the self-review and delivery |
 | **Case 2 — No TCs and no spec file** | No existing TCs AND no spec/requirement file exists for the story | Retrieve the User Story from Azure DevOps / Word → generate a requirement file into the requirements folder → FRESH DESIGN from that file |
-| **Case 3 — Story not implemented (cross-cutting)** | Stated by the tester at intake, or shown by an existing `link-qc-10-white-box-testing` report — never detected live here (§4) | Keep requirement-based TCs, mark them `not-implemented — pending implementation`, list them under Pending implementation; 3b re-checks the status live when it runs |
+| **Case 3 — Story not implemented (cross-cutting)** | Stated by the tester at intake, or shown by an existing `link-qc-10-white-box-testing` report — never detected live here (§4) | Keep requirement-based TCs, mark them `not-implemented — pending implementation`, list them under Pending implementation; skill 4 re-checks the status live when it runs |
 | **Default** | Spec exists, no existing TCs | FRESH DESIGN (design phase) |
 
 ### Case 1 — Existing manual TCs as the starting point
@@ -82,7 +82,7 @@ which case applies.
 
 Implementation-status handling inside Case 1 (§4):
 - **Story implemented / status unknown** → every TC leaves `draft — not app-validated`; nothing
-  changes. Existing TCs that carry a 3b validation state and were kept unchanged keep it; ones
+  changes. Existing TCs that carry a skill 4 validation state and were kept unchanged keep it; ones
   you update are reset to `draft — not app-validated (stale — revised)`.
 - **Story NOT implemented** (stated by the tester or a skill-4 report) → keep the
   requirement-based TCs, mark them `not-implemented — pending implementation`, and keep
@@ -209,7 +209,7 @@ order; the first that answers wins and is named as the evidence in the header li
 | **Implemented** | `Implemented — {tester's answer {date} \| skill-4 report {path}}` | Every TC `draft — not app-validated` |
 | **Partially implemented** | `Partially implemented — {evidence}; {which ACs are absent}` | TCs of the absent ACs `not-implemented — pending implementation`; the rest `draft` |
 | **Not implemented** | `Not implemented — {evidence}` | Every TC `not-implemented — pending implementation`; requirement coverage is still scored from the design |
-| **Cannot be validated** | `Cannot be validated — not yet checked live` | Every TC `draft — not app-validated`; the final message says 3b will establish the status live |
+| **Cannot be validated** | `Cannot be validated — not yet checked live` | Every TC `draft — not app-validated`; the final message says skill 4 will establish the status live |
 
 Hard rules: a missing screen on a NOT-implemented story is **pending implementation**, never a
 defect; keep requirement/coverage gaps (spec has no TC) strictly separate from pending

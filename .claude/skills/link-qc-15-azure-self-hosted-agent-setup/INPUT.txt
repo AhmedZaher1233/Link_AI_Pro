@@ -1,0 +1,53 @@
+SKILL: link-qc-15-azure-self-hosted-agent-setup — Link (QC) skill 15
+VERSION: 1.0.0 (SKILL.md front-matter metadata.version)
+WHAT IT DOES: Turns the Windows machine Claude Code is running on into an Azure DevOps self-hosted pipeline agent: checks the machine, finds the PAT, lists or creates the agent pool, downloads and verifies the official Azure Pipelines agent, registers it as a Windows service, verifies it is online, troubleshoots failures and writes a setup report. Also: "why is my agent offline", re-register, remove. Windows only, this machine only. Beside the chain: gates nothing; its usual follow-up is skill 16 (the Classic pipeline for the Playwright automation).
+
+============================================================
+INPUT — WHAT YOU MUST PROVIDE
+============================================================
+ALWAYS REQUIRED:
+  1. Organization — a name or URL (an Azure DevOps Server collection URL works too; found in .mcp.json when present).
+  2. Agent pool — chosen from the pools the skill lists, or a new pool name to create.
+
+DEFAULTS (stated in the plan, changed only on request):
+  agent name = computer name · folder C:\agents\<AgentName> · work folder _work ·
+  service account NT AUTHORITY\NETWORK SERVICE · agent version = the one the organization recommends
+
+PREREQUISITES:
+  - Windows 10 1607 / Server 2016 or later, x64 or ARM64; Windows PowerShell 5.1.
+  - Claude Code started from a terminal opened with "Run as administrator" for the install / remove phases
+    (checks and the dry run work without it).
+  - The suite's Azure DevOps PAT (skill 1's set-azure-devops-pat script, run by you in your own terminal) with the
+    scope Agent Pools (Read & manage) added; Build (Read & execute) only for the optional smoke test.
+  - Outbound HTTPS to the organization's host and the agent download host; 2 GB free disk (10 GB recommended).
+  No credential or PAT in chat, on a command line or in a file — ever.
+
+ASKED DURING THE RUN — each before the action:
+  - Creating a pool (name, all projects or named projects).
+  - The install plan (organization, pool, agent name, folder, service account, version, proxy).
+  - Replacing an agent of the same name, removing an existing local agent, emptying a non-empty folder.
+  - The optional smoke test (you create a tiny pipeline; the skill queues one run).
+  - Removing / unregistering an agent.
+
+============================================================
+OUTPUT — WHAT YOU GET
+============================================================
+This machine    — the agent in C:\agents\<AgentName>, registered in the pool, running as a Windows service
+                  (Automatic start), online in Azure DevOps.
+Azure DevOps    — the agent in the pool; a new pool only when you asked for one.
+Report          — AgentSetupReport.md and the step results in %LOCALAPPDATA%\AzureSelfHostedAgentSetup\run\
+                  (PAT redacted). Nothing is written into your project.
+Final message   — Result · Agent / pool / organization · Folder and service · Agent version · Smoke test · Report path ·
+                  Next steps.
+
+WHAT IT DOES NOT DO: install or check Node.js, Git, Playwright, browsers, .NET, Java, Python, Docker or any other
+pipeline workload tool (skill 16 lists what the Playwright pipeline needs — install it, then restart the agent
+service); configure another machine (no RDP, SSH, WinRM, remoting); install a Linux or macOS agent.
+
+WHEN TO RUN IT: before skill 16 when the pipeline should run on your own machine or server; when a self-hosted agent on
+this machine is offline or failing; to move the agent to another pool or organization; to remove it.
+
+HARD RULES: local machine only; the PAT never in chat, a command line, a file or a reply; no permanent security change
+(execution policy, Defender, firewall, UAC, certificate validation); package SHA-256 and signature verified, never
+skipped; never self-elevates; never touches an agent, service or pool you did not ask about; a confirmation before every
+change to the machine or to Azure DevOps.

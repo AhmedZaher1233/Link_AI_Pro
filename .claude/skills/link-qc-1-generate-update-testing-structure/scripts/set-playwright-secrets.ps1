@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Creates the OPTIONAL browser secrets file used by skills link-qc-3c-validate-manual-test-cases-cli
+  Creates the OPTIONAL browser secrets file used by skills link-qc-4-validate-manual-test-cases-cli
   link-qc-13-test-run-manual-cli and link-qc-9-retesting (and by any Playwright MCP backend) so a validation or manual
   run can log in without ever typing a password in chat or on a command line.
 

@@ -4,7 +4,7 @@
 //   (+ REVIEW-COMMENTS-{feature}.md, the reviewer's comments saved from the page)
 //   (+ TC-STATUS-TRACKER-{feature}.md, the read-only test-case status tracker in the story's TestCases folder)
 //   → TEST-RUN-REPORT-{feature}.html, from assets/run-report.template.html (the body partial) inside
-//   assets/report-shell.template.html (the one general report page, mirrored with skills 3, 3b, 3c and 5b).
+//   assets/report-shell.template.html (the one general report page, mirrored with skills 3, 4 and 5b).
 //   Byte-identical copy in link-qc-13-test-run-manual-cli (the manual CLI run writes the same report set).
 //
 // Node >= 18, ESM, zero dependencies. DEFAULT MODE IS DRY-RUN: parse, compute, validate, print
@@ -628,7 +628,7 @@ function renderNodes(nodes, ctxs) {
 }
 
 /* ==== report-shell kit — BEGIN ==============================================================
- * Copied verbatim between scripts/render-tc-review.mjs (skills 3 / 3b / 3c) and
+ * Copied verbatim between scripts/render-tc-review.mjs (skills 3 / 4) and
  * scripts/render-run-report.mjs (skill 5): /sync-skills copies one skill folder at a time, so neither
  * imports the other. Both harnesses compare this block between BEGIN and END against every sibling
  * present. Relies on escapeHtml, compile, renderNodes, sha256, SECRET_RE, DASH, parseTables, col, cell,

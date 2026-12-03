@@ -101,7 +101,7 @@ on them. Never generate documents during setup.
 
 | Server | Auth | Notes |
 |---|---|---|
-| `playwright` | none | configure fully and unconditionally — required by `link-qc-3b-validate-manual-test-cases` (BLOCKED without it) and `link-qc-5-test-run-automation`, used by skill 4 as a gap-filler only; skill 3 never uses it; `link-qc-3c-validate-manual-test-cases-cli`, `link-qc-13-test-run-manual-cli` and `link-qc-9-retesting` (its non-automated bugs; automated ones re-run skill 5's code) use `playwright-cli` instead (`toolchain.md`) and never this server |
+| `playwright` | none | configure fully and unconditionally — required by `link-qc-5-test-run-automation`; skill 3 never uses it; `link-qc-4-validate-manual-test-cases-cli`, `link-qc-13-test-run-manual-cli` and `link-qc-9-retesting` (its non-automated bugs; automated ones re-run skill 5's code) use `playwright-cli` instead (`toolchain.md`) and never this server |
 | `azure-devops` (cloud) | PAT via `${AZURE_DEVOPS_PAT_B64}` | `@azure-devops/mcp`; value = base64 of `":" + PAT`; scopes Work Items Read/Write/Manage + Test Management Read/Write. It is a PAT — not an Azure Storage SAS token; no `az login`. Write the entry even when the variable is not set yet and report "run the PAT script, then fully quit VS Code and relaunch" as the only user action (§2a) |
 | `azure-devops` (self-hosted) | PAT via `${AZURE_DEVOPS_PAT}` (raw) | `@tiberriver256/mcp-server-azure-devops` with `AZURE_DEVOPS_ORG_URL` (`https://host/Collection`), `AZURE_DEVOPS_AUTH_METHOD=pat`, `AZURE_DEVOPS_DEFAULT_PROJECT`; same scopes; no test plan / suite tools (§1b). Same user action as the cloud row — the script stores both variables |
 | `docx` | none | `{UVX_PATH} --from docx-mcp-server --with "mcp<2" docx-mcp-server` (§1a); used later by skills 2/3 for documents and review comments — never generate documents during setup. A legacy `word` (`office-word-mcp-server`) entry is superseded — removed by the skills sync, or offered for removal |
@@ -127,7 +127,9 @@ the variable" note:
    `scripts/set-azure-devops-pat.ps1` / `.sh` in their own window). One prompt stores the token
    twice — `AZURE_DEVOPS_PAT_B64` (base64, cloud server) and `AZURE_DEVOPS_PAT` (raw,
    self-hosted server) — verifies both, and prints nothing secret. Required PAT scopes: Work
-   Items Read/Write/Manage + Test Management Read/Write. Ask the user to reply "done" once VS
+   Items Read/Write/Manage + Test Management Read/Write (skills 15 and 16 — the self-hosted agent and the Classic
+   pipeline — call Azure DevOps by REST with this same PAT and need more scopes: Agent Pools, Build, Code, Variable Groups;
+   each lists its own in its `INPUT.txt`, added only for a user who runs it). Ask the user to reply "done" once VS
    Code is back after the full quit + relaunch. Never ask for the token in chat, never accept it
    if pasted (tell the user to run the script instead), never write it to any file yourself.
 2. WAIT for the user. Then re-run `validate-setup.mjs`: the `PAT env var` row reads the
@@ -144,16 +146,16 @@ The script is idempotent (asks `Replace both? (y/N)` before replacing existing v
 supports `-Remove` (`--remove` on macOS/Linux). Mode A never asks for this — it only reports
 `PAT env var: FAIL/WARN` with the command to run.
 
-## 2b. Browser secrets file — optional, skills 3c, 5b and 9 only (never the PAT script's job)
+## 2b. Browser secrets file — optional, skills 4, 5b and 9 only (never the PAT script's job)
 
-`link-qc-3c-validate-manual-test-cases-cli`, `link-qc-13-test-run-manual-cli` and `link-qc-9-retesting` (playwright-cli route) drive the browser through
+`link-qc-4-validate-manual-test-cases-cli`, `link-qc-13-test-run-manual-cli` and `link-qc-9-retesting` (playwright-cli route) drive the browser through
 command lines that land in the chat transcript, so they never type a password: the user either logs in themselves in the browser
 window the skill opens (attended login — works without any setup), or stores the credentials
 ONCE in a secrets file the tool reads by NAME. When the validator reports `Browser secrets file`
-as not set and the project intends to run 3c, 5b or 9 unattended, tell the user once (no wait):
+as not set and the project intends to run skills 4, 5b or 9 unattended, tell the user once (no wait):
 
 ```text
-Optional, for skills 3c, 5b and 9 only: to let the CLI validator, the manual CLI run and the CLI retest log in without you, run this in your own
+Optional, for skills 4, 5b and 9 only: to let the CLI validator, the manual CLI run and the CLI retest log in without you, run this in your own
 PowerShell window (macOS/Linux: bash …/set-playwright-secrets.sh). It asks for each role's
 username and password (hidden), writes them to a file outside the repository that only your
 account can read, and points PLAYWRIGHT_MCP_SECRETS_FILE at it. The skills type only the key
@@ -161,13 +163,13 @@ names (e.g. ADMIN_PASSWORD); the tool substitutes the values and masks them.
 
   powershell -ExecutionPolicy Bypass -File .claude/skills/link-qc-1-generate-update-testing-structure/scripts/set-playwright-secrets.ps1
 
-Skip it if you prefer to log in yourself when 3c or 5b opens the browser. Afterwards fully quit
+Skip it if you prefer to log in yourself when skills 4 or 5b opens the browser. Afterwards fully quit
 VS Code (all windows) and relaunch it — a window reload does not pick up the new variable.
 ```
 
 Never ask for a password in chat, never accept one if pasted, never write the file yourself, and
 never read it — `validate-setup.mjs` checks existence only. The same file is read by the
-Playwright MCP backend when `PLAYWRIGHT_MCP_SECRETS_FILE` is set, which changes nothing for 3b.
+Playwright MCP backend when `PLAYWRIGHT_MCP_SECRETS_FILE` is set.
 
 ## 2c. Figma MCP — optional, link-qc-6-ui-testing only
 
@@ -285,4 +287,4 @@ row 7.
 Do not retry indefinitely. Never claim an MCP works if it was not actually verified.
 
 ## QC sync family capabilities
-All link-qc-7…link-qc-9 use mcp__azure-devops only, never token reads or REST. Skill 4 --suite-only requires suite listing/add tools; link-qc-7 requires point listing, run creation, result listing/update and run completion; link-qc-8 and link-qc-9 need work-item tools only. These testplan_* capabilities require the cloud @azure-devops/mcp server; probe actual attached schemas. Missing capability → NOT_RUN (server has no required test-plan tools), no fallback. link-qc-8 and link-qc-9 require work-item reads/writes, fields/states and revisions on mcp__azure-devops, plus an attachment-upload tool that takes a FILE PATH for evidence: the self-hosted server's own, else the optional `azure-devops-attachments` entry (§2d; upload / delete only), else the attachment is NOT_RUN and stays pending with a manual instruction — never REST, never an inline base64 upload; link-qc-9 never uses the Playwright MCP — it re-runs automated TCs through skill 5's run-stage.mjs and retests the rest through playwright-cli. Interactive cloud capability probe and live writes/browser runs in this authoring repository: NOT_RUN; perform in a consumer project after sync.
+All link-qc-7…link-qc-9 use mcp__azure-devops only, never token reads or REST. link-qc-7 requires point listing, run creation, result listing/update and run completion; link-qc-8 and link-qc-9 need work-item tools only. These testplan_* capabilities require the cloud @azure-devops/mcp server; probe actual attached schemas. Missing capability → NOT_RUN (server has no required test-plan tools), no fallback. link-qc-8 and link-qc-9 require work-item reads/writes, fields/states and revisions on mcp__azure-devops, plus an attachment-upload tool that takes a FILE PATH for evidence: the self-hosted server's own, else the optional `azure-devops-attachments` entry (§2d; upload / delete only), else the attachment is NOT_RUN and stays pending with a manual instruction — never REST, never an inline base64 upload; link-qc-9 never uses the Playwright MCP — it re-runs automated TCs through skill 5's run-stage.mjs and retests the rest through playwright-cli. Interactive cloud capability probe and live writes/browser runs in this authoring repository: NOT_RUN; perform in a consumer project after sync.

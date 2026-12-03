@@ -46,13 +46,14 @@ result stale, the report set published by `run-data.mjs publish`, and the run `A
 A passing suite is not a passed gate.
 
 **{Feature} · {User Story ID — title} · Phase {N}** — **Acceptance:** ACCEPTED · **Checkpoint A:** PASS · **Checkpoint B:** PASS (gate records `.runs/phase-{N}.checkpoint-{A|B}.json`)
-**TC document:** {path} · Status {APPROVED | APPROVED — set this run on the user's instruction | {value} — run without approval (user decision, {date})} · **Environment:** {env} · **Azure DevOps:** {`linked` — close-out {done: {n} TCs Automated, US comment {link} | what failed} | `local` — {reason}; publishing is skill 4, not required}
+**TC document:** {path} · Status {APPROVED | APPROVED — set this run on the user's instruction | {value} — run without approval (user decision, {date})} · **Environment:** {env} · **Azure DevOps:** {`linked` — close-out {done: {n} TCs Automated, US comment {link} | what failed} | `local` — {reason}; publishing is not required}
 **Results of record:** {passed} passed · {failed} failed · {incomplete} incomplete · {skipped} skipped · {not_run} not run · {partial} partial — of {N} TCs · smoke gate {passed | healed-then-passed ({n} cycles)} · re-run {n} TCs ({i} impacted · {v} no verdict), {b} burn-in — or "not needed" · results fresh (`stale: []`)
 **Coverage (three separate figures):** requirement outcome Full {n} · Partial {n} · Missing {n} · Assumed {n} of {N} · TC automation {x}% (target {t}% — {PASS | user override | report-only}) · execution pass rate {p}%
 **Timeouts:** test {s} · step {s} · action {s} · navigation {s} · expect {s} — {n} calibrated ({key from → to — evidence}, or `none`) · {n} watchdog stops · probe {PASS | NOT_RUN — reason} · unlimited action / navigation timeouts {`none` | where} (the full record: `{run_file}.timeouts`)
 
 ### Needs attention
 - **Failures:** {BUG-{n} · TC-ID · one-line title — application defect, in the bug report} — or `none`
+- **Azure bugs** (`references/run-report.md` §5a, read only)**:** {in step with ADO-BUG-MAP.md | not in Azure {ids} · close pending {ids} · reopen pending {ids} · ledger behind {ids} — next: skill 8 (md → Azure) or the Workbench's Upload bugs | no ADO-BUG-MAP.md — not synced (skill 8 when needed)}
 - **Not passed:** {TC-ID — INCOMPLETE / SKIP / NOT_RUN / PARTIAL — the reason as the report states it} — or `none`
 - **Deviations:** {one line each, as in the report's `### Deviations`} — or `none`
 - **Quality issues left open:** {unverified assumptions carried into the run (TC-IDs) · unresolved timeouts · isolation findings and their cause / resolution · readiness skips and stamped values routed to skill 3 · configurations not merged · capacity: lowered / pressure episodes / deferrals / admission timeouts} — or `none`
@@ -140,7 +141,7 @@ lives). A line that does not hold → `## BLOCKED` for the affected scope.
       the `Source document` line, in `### Deviations` and in the final message; never persisted
 - [ ] User Story id resolved without Azure and confirmed before any folder was named (`<input_gate>`)
 - [ ] `ado_mode` derived and stated; the run never blocked, paused or degraded for Azure, the user never
-      asked to publish or to run skill 4; ADO auth only under `linked`, 401 / 403 → `local`, no token
+      asked to publish; ADO auth only under `linked`, 401 / 403 → `local`, no token
       logged (`<input_gate>`, `<ado_linkage>`)
 - [ ] Layout and roots per `<project_profile>` / `<result_organization>`: an existing automation project
       reused, `spec_level` derived once, the three roots stated at the start and never changed or

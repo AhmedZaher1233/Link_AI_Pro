@@ -1,6 +1,6 @@
 # TC format contract — what you read, what you may patch, what you never touch (steps 4, 11)
 
-The document is skill 3's; its field names and shape are a frozen contract parsed by skills 4, 5,
+The document is skill 3's; its field names and shape are a frozen contract parsed by skill 5, the publisher,
 this skill and the renderer (`html-page.md` §3). Never rename, drop or reorder a field.
 
 ## The frozen per-TC shape
@@ -62,7 +62,7 @@ is judged by nobody here and never edited.
 | Field / block | Rule |
 |---|---|
 | `Validation` | exactly one state from `validation-states.md`; the summary-table cell is updated to the same value |
-| `<!-- tc-evidence -->` | written or replaced for every TC observed this run, always with `tool: cli` and an `outcome-check` line (SKILL.md invariant 15); removed when a TC drops to `draft (stale — …)`; never invented for a TC not observed. A stamp with `tool: mcp` or without a `tool` key belongs to skill 3b: kept untouched or replaced only per `patch-rules.md` §1b |
+| `<!-- tc-evidence -->` | written or replaced for every TC observed this run, always with `tool: cli` and an `outcome-check` line (SKILL.md invariant 15); removed when a TC drops to `draft (stale — …)`; never invented for a TC not observed. A stamp with `tool: mcp` or without a `tool` key belongs to the retired skill 3b: kept untouched or replaced only per `patch-rules.md` §1b |
 | `Preconditions`, `Steps`, `Expected Result` | **label wording only** — verbatim control / option / banner / heading text in every required locale, "(Arabic label: to be captured live)" notes replaced by the captured label, and **inserted** reveal (P1) / wait (P2) / trigger (P3) / navigation / selection steps the app requires. Reference tokens stay as written and an inserted step uses the same form — a URL, a username or a dataset identifier is never written in as a literal; a `[HUMAN]` marker is never removed or reworded past. The requirement-based *meaning* of the Expected Result is never changed — a contradiction is a `discrepancy` + PB, not a rewrite |
 | Header lines | `Implementation status` (+ source), `MCP validation` (six counts + stamp), `App validation progress`; every other header line only when recomputed from tables you legitimately changed (`Total test cases` never changes) |
 | `## Enhancement Log` | append rows (`TC-ID · Validation · What changed · Why · Run`); never delete or rewrite earlier rows |
@@ -75,7 +75,7 @@ is judged by nobody here and never edited.
 ## What this skill never touches
 
 `ID`, `Type`, `Locale`, `Requirement`, `Stage`, `Description`, `Smoke`, `Automation Candidate`,
-`Data effect`, `Shared data`, `Tags` (design-owned; skill 4 publishes them), `Data Oracle` values
+`Data effect`, `Shared data`, `Tags` (design-owned; published with the TC), `Data Oracle` values
 (a wrong oracle is a PB or a Q, not an edit), the `AI Oracle` sub-list (same rule — it is judged,
 never edited), the `[HUMAN]` markers, the reference tokens,
 the summary-table design columns, `## Traceability Matrix`, `## Negative Coverage`,

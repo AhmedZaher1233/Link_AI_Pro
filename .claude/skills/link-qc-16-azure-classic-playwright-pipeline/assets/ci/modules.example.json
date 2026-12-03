@@ -1,0 +1,16 @@
+{
+  "$comment": "TestModule -> what runs. Build this ONLY from the real repository (folders, configs, projects or tags found by inspect-repo.mjs and verified with `playwright test --list`). Paths are relative to the folder that holds package.json (the pipeline's working directory). Per module: config (its own Playwright config; else defaultConfig / --config), paths (CLI path filters), projects (--project), grep, grepInvert, workers (--workers; use 1 for suites that share one login session), stages (ordered units that inherit the module's filters). 'all' is either filters for the default config, or { \"modules\": [...] } to run those modules one after another. A suite with ONE shared config (the usual case) selects every module with paths / grep / projects on defaultConfig; 'config' is only for a project that really keeps a second config. Exclude modules whose config lists no tests or reads the .env file directly.",
+  "defaultConfig": "playwright.config.ts",
+  "all": { "modules": ["products", "orders"] },
+  "modules": {
+    "products": { "paths": ["tests/Products_Tests/"], "projects": ["chromium"],
+      "stages": [ { "name": "setup", "grep": "@setup", "workers": 1 },
+                  { "name": "parallel", "grep": "@run:parallel" },
+                  { "name": "serial-stock", "grep": "@run:serial-stock", "workers": 1 } ] },
+    "orders": { "paths": ["tests/Orders_Tests/"], "projects": ["chromium"], "grepInvert": "@setup", "workers": 1 },
+    "smoke-only": { "projects": ["chromium"], "grep": "@smoke", "grepInvert": "@setup" },
+    "reports": { "config": "playwright.reports.config.ts", "workers": 1,
+      "stages": [ { "name": "setup", "projects": ["setup"] }, { "name": "chromium", "projects": ["chromium"] },
+                  { "name": "cleanup", "projects": ["cleanup"], "afterRetries": true } ] }
+  }
+}

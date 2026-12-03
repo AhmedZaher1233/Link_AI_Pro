@@ -1,7 +1,18 @@
 ---
 name: link-qc-11-discover-business-rules
 model: claude-opus-5
-description: Discover the business rules the CODE actually enforces for a User Story and export the ones the spec never mentions. Starting from a story ID, a REQ-*.md, a spec file, or pasted acceptance criteria, it locates the story's code (reusing the repository profile that link-qc-10-white-box-testing builds), reads validators, entities, migrations, services, guards and UI forms, and writes every observed rule as an EARS statement with code evidence — field lengths and formats, required/optional, uniqueness of names/IDs/codes, defaults, ranges and thresholds, allowed state transitions, permissions, duplicate handling, soft-delete/archival rules, calculated values, locale differences. It then compares that catalogue against the spec, classifies each rule as In spec / Partially in spec / Not in spec / Contradicts spec, and exports the "in code, not in spec" list as a review-ready document under Testing/Requirements/[SPEC-{spec-name}/]US-{id}-{name}/ — the same story folder link-qc-2-review-requirements uses, nested under a SPEC-* folder when the story came from a spec file (one folder per story — multi-story input is split; if the requirements folder does not exist it asks where to write) marked PENDING PO APPROVAL. Findings stay out of the learning file and the REQ until the Product Owner's decisions are recorded in the decision block and the skill is re-run with --apply-approved, which then records approved rules and hands bugs to skill 10 and a REQ delta plus suggested test cases to skills 2 and 3 (from there the normal pipeline continues: skill 3 designs the TCs, a human approves them, skill 4 publishes them if the project uses Azure DevOps — optional, skipped for a local-only run — and skill 5 automates them; this skill never hands an artifact straight to skill 5). Never edits source code or the spec itself. Use when the user asks to "discover the code for this story", "what rules does the code enforce", "find hidden business rules", "compare code with spec", "export business rules from code", "what validations exist that are not in the spec", "field limits / uniqueness not documented", "reverse-engineer the story", "code vs spec".
+description: >
+  Discover the business rules the CODE enforces for a User Story and export the ones the spec never
+  mentions. From a story ID, REQ, spec file or pasted acceptance criteria it locates the story's
+  code (reusing skill 10's repository profile), reads validators, entities, migrations, services,
+  guards and forms, and writes each rule as an EARS statement with code evidence (limits, formats,
+  uniqueness, defaults, transitions, permissions). It classifies each rule against the spec and
+  writes the "in code, not in spec" list to the story folder, PENDING PO APPROVAL; --apply-approved
+  then records the approved rules and hands bugs to skill 10 and a REQ delta to skills 2 and 3.
+  Read-only on code and spec. Trigger on: "discover the code for this story", "what rules does the
+  code enforce", "find hidden business rules", "compare code with spec", "export business rules from
+  code", "what validations exist that are not in the spec", "field limits / uniqueness not
+  documented", "reverse-engineer the story", "code vs spec".
 argument-hint: "[<story-id>… | <feature-name> | <path/to/REQ-*.md> | <path/to/spec.md>] [--no-compare] [--reprofile] | --apply-approved <story-id>…"
 license: Adapted from jeffallan/claude-skills@spec-miner (MIT, https://github.com/Jeffallan/claude-skills) for the Link_AI_Pro QA skill set.
 ---
@@ -64,7 +75,7 @@ file overrides neither). Behaviour knowledge stays in `Testing/project-learning.
 </qa_manifest>
 
 <project_learning_file>
-**Project Learning File protocol — shared by skills 1-11, 3b and 3c (read first, ask second, write back).**
+**Project Learning File protocol — shared by skills 1-11 (read first, ask second, write back).**
 
 `Testing/project-learning.md` is the plain-English knowledge base for ALL QA skills
 (created by `link-qc-1-generate-update-testing-structure`). This skill's section is
@@ -400,8 +411,8 @@ shared UI-only / DB-only warnings. It never repeats a rule's detail — the stor
 **Next**: QC reviews with the Product Owner and fills the decision block (Intended / Bug /
 Ignore) → re-run this skill with `--apply-approved US-{id}` → approved rules reach the
 learning file and the REQ delta → skill 2 folds them into the REQ → skill 3 adds the
-suggested test cases → a human approves that document → skill 4 publishes it to Azure DevOps
-(**optional** — skipped entirely for a local-only run) → skill 5 automates it. Contradictions
+suggested test cases → a human approves that document → it may be published to Azure DevOps
+(**optional**, outside the skills — skipped entirely for a local-only run) → skill 5 automates it. Contradictions
 (C) and gaps (D) go to skill 10. **Nothing here is handed straight to skill 5**: a discovered
 rule becomes automatable only after PO approval and a skill 3 test case.
 **Learning file**: read {sections/tags} · updated {N Q&A added + 1 pending pointer — no findings recorded until PO approval}

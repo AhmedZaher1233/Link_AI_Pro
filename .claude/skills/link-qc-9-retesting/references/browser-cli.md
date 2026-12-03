@@ -5,7 +5,7 @@ real browser from the command line: one Bash call per action, a named session th
 between calls, snapshots written to `.playwright-cli/*.yml`, targeted reads (`find`, element
 `snapshot`, `eval`). Commands are pre-approved only as `playwright-cli …` or `npx --no-install
 playwright-cli …`; `--help [command]` is the reference when a flag below does not exist in the
-installed version — never guess a flag. These are the same mechanics as skills 3c and 5b
+installed version — never guess a flag. These are the same mechanics as skills 4 and 5b
 (`link-qc-13-test-run-manual-cli/references/browser-cli.md` is the fuller text).
 
 ## 1. What is executed

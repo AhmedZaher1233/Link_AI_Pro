@@ -3,7 +3,7 @@
 This skill has **no scope gate and no sampling**. Every TC of the approved document is executed
 in full and separately, one after another, in stage order — smoke, then positive, then negative —
 with one row, one image and one status each. Nothing is skipped because a common flow was already
-seen in another TC, because 3b / 3c validated it, or because an earlier phase passed it. The only
+seen in another TC, because skill 4 validated it, or because an earlier phase passed it. The only
 TCs a phase leaves unexecuted are the ones the application or the data keep out of reach
 (`execution-rules.md` §3), each with its reason, each listed.
 

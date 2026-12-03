@@ -7,8 +7,7 @@ golden hash for this pair and the canonical-hash rules (formatting-only edits �
 quoted value, referenced-data shape, account role or `Shared data` → different hash; username, URL,
 Validation, evidence stamp, Tags → same hash).
 
-The same two files, byte for byte, live in `link-qc-4-publish-test-cases-azure/scripts/fixtures/tc-hash/`
-and that skill's harness asserts the same golden constant — a drift between the two hash copies shows
-up as two different goldens. Regenerate the constant only for a deliberate change of `tc-hash.mjs`
-(`node scripts/tc-hash.mjs --tc scripts/fixtures/tc-hash/TEST-CASES-hash-sample.md --pretty`) and
-change both harnesses together.
+This is the only copy of the pair (the publish skill that mirrored it was removed). Regenerate the
+constant only for a deliberate change of `tc-hash.mjs`
+(`node scripts/tc-hash.mjs --tc scripts/fixtures/tc-hash/TEST-CASES-hash-sample.md --pretty`), bump
+`HASH_VERSION` with it, and refresh the Link QC Workbench app's vendored copy.

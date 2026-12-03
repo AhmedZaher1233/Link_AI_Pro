@@ -3,7 +3,7 @@ WHAT IT DOES: Designs complete manual test cases (all required locales) from the
 the project learning file — DESIGN ONLY, no running application needed — and delivers a markdown
 TC document, a plain-English test-data file and a rendered HTML review page for HUMAN approval.
 Every TC leaves as "draft — not app-validated". Validating them live is the separate, OPTIONAL
-skill link-qc-3b-validate-manual-test-cases.
+skill link-qc-4-validate-manual-test-cases-cli.
 
 ============================================================
 INPUT — WHAT YOU MUST PROVIDE
@@ -41,7 +41,7 @@ OPTIONAL FLAGS:
                lines. No answer in a pipeline run → UI only, every skipped candidate listed as an
                open question. The answer is recorded in the "Test layers:" header line.
   --revision   Apply the reviewer's corrections to the TCs they name (patch, never regenerate).
-               A TC that 3b / 3c had validated and you now change is reset to draft (stale — revised).
+               A TC that skill 4 had validated and you now change is reset to draft (stale — revised).
                The corrections come from REVIEW-COMMENTS-{feature}.md (saved from the review page),
                from text pasted in chat, or from "Reviewer comment:" lines in the TC document.
                "read my comments" means the same run. Each handled comment gets a Status
@@ -71,8 +71,8 @@ OPTIONAL INPUT (asked only when the skill cannot settle it):
   - Learning file path                     — default from qa-manifest.json
                                              (Testing/project-learning.md, created by skill 1)
 
-NEEDS NO ENVIRONMENT: no application URL, no credentials, no Playwright MCP. Those belong to the
-optional link-qc-3b-validate-manual-test-cases.
+NEEDS NO ENVIRONMENT: no application URL, no credentials, no browser. Those belong to the
+optional link-qc-4-validate-manual-test-cases-cli.
 
 IF ANYTHING IS MISSING: the skill searches the learning file and previous answers first, then
 asks you in ONE message — every question with the gap, the affected TCs, the evidence, a
@@ -98,7 +98,7 @@ OUTPUT — WHAT YOU GET
                                    the portal [E1]", "[D2]" — each token resolves to its own
                                    TEST-DATA row. Typed inputs and expected messages stay
                                    inline. Optional "Tags:" per TC (e.g. uat, regression —
-                                   skill 4 publishes them).
+                                   published to Azure DevOps with the TC).
       TEST-DATA-{feature}.md    <- plain-English test data per story: "## 0. Environment" (E1 base
                                    URL, E2… one row per service the TCs reach), "## 1. Accounts"
                                    (A1, A2… role + username, never a password), the data items
@@ -106,7 +106,7 @@ OUTPUT — WHAT YOU GET
                                    only from the learning file, else UNKNOWN — nothing is checked
                                    live here), problems, and how to create what is missing (e2e
                                    scenario / api / db / set directly / manual). Skill 5 starts
-                                   from it; 3b updates it.
+                                   from it; skill 4 updates it.
       TC-REVIEW-{feature}.html  <- review page RENDERED by scripts/render-tc-review.mjs (coverage
                                    gauge, badges, what stays manual, test data, open questions)
                                    in English, or Arabic (RTL) only under --lang ar
@@ -129,18 +129,19 @@ OUTPUT — WHAT YOU GET
   Testing/project-learning.md <- updated: design knowledge, test data known, locale notes, Q&A
 
   An existing document with Status: APPROVED is never overwritten — the skill stops and offers
-  --revision, the Case 1 update route, or an explicit overwrite (which then needs skill 4
-  --republish, because the published revision changed).
+  --revision, the Case 1 update route, or an explicit overwrite (the test cases then need
+  publishing again, because the published revision changed).
 
 YOUR NEXT STEP: review the page, adjust Smoke / Automation Candidate markings (a "[HUMAN]" step
 does not force NO — such a TC is "partially automatable"), optionally fill the "Data effect"
 (read-only / creates / modifies / deletes), "Shared data" and "Tags" fields on TCs that change
 or share data or need a tag in Azure (skill 5 uses the first two to decide parallel vs
 one-after-another execution; blank = it infers), answer the open questions, check the Problems table in
-TEST-DATA-{feature}.md, then set Status: APPROVED in the markdown — that unlocks skill 4
-(publish to Azure DevOps, optional) and skill 5 (automation), independently. Skills 5 and 5b
+TEST-DATA-{feature}.md, then set Status: APPROVED in the markdown — that unlocks skill 5
+(automation). Skills 5 and 5b
 can also set it for you when you answer their "approve now" question, or run the unapproved
-document and say so in the report; skill 4 always needs the approved status.
+document and say so in the report. Publishing to Azure DevOps is optional and done outside the
+skills (the Link QC Workbench app).
 
 TO COMMENT: every test case, potential bug and open question on the page has a comment box,
 plus one general box. Type your comments, click "Save comments" and save the file
@@ -150,8 +151,7 @@ declined with a short response, which the page shows the next time it is rendere
 kept in your browser until you save. You can also write "- **Reviewer comment:** …" under any
 TC in the markdown.
 
-OPTIONAL BEFORE OR AFTER APPROVAL: /link-qc-3b-validate-manual-test-cases on the same document walks the
-TCs in the running application (needs Playwright MCP, the app URL and credentials), sets the
-validation states, records potential bugs and updates the test-data statuses in place. Skills 4
-and 5 accept the document whether or not 3b ever ran. /link-qc-3c-validate-manual-test-cases-cli is the
-same optional step through playwright-cli (an evaluation twin of 3b — one or the other, not both).
+OPTIONAL BEFORE OR AFTER APPROVAL: /link-qc-4-validate-manual-test-cases-cli on the same document walks the
+TCs in the running application (needs playwright-cli, the app URL and a login method), sets the
+validation states, records potential bugs and updates the test-data statuses in place. Skill 5
+accepts the document whether or not skill 4 ever ran.

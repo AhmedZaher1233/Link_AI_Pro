@@ -52,9 +52,9 @@ then patch the files. There is no separate reviewer agent — the next gate is t
 11. **Sessions closed, data reconciled** — every session this run opened is closed and the run's
     `.playwright-cli/` files are removed; every record a data-changing TC created or changed,
     and every record a preparation created, is listed as cleaned up or left behind (Environment
-    blockers); no mutation happened without the run's "yes"; every TC that carried 3b evidence
-    was re-validated and its stamp replaced (or left `draft` with the application's reason) —
-    nothing kept from 3b, nothing skipped.
+    blockers); no mutation happened without the run's "yes"; every TC that carried legacy 3b
+    evidence was re-validated and its stamp replaced (or left `draft` with the application's
+    reason) — nothing kept from it, nothing skipped.
 12. **Test data resolved honestly** (`test-data-resolution.md`) — every item carries a way
     decided from named evidence, a user answer or an open `Q-{n}`, in the fixed order
     `e2e scenario → api → db → set directly → manual`; every `MISSING` item was searched for a

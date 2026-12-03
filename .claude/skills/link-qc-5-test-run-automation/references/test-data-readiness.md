@@ -20,7 +20,7 @@ check and the run.
 `{tc_output_folder}/TEST-DATA-{feature}.md` when it exists: take its environment rows (`## 0.
 Environment`, `E{n}`), data items (`D{n}`), TC mapping, accounts (`## 1. Accounts`, `A{n}`),
 statuses (`READY` / `MISSING` / `IMPOSSIBLE` / `UNKNOWN` / `NOT CREATABLE`), Problems table,
-recommended ways and — when 3b / 3c wrote them — the per-item `How we handle it` / `Decided from`
+recommended ways and — when skill 4 wrote them — the per-item `How we handle it` / `Decided from`
 / `Prepared this run` / `Stamped values` bullets as the inventory of record — **do not rebuild
 the inventory from scratch**. Every ID a TC references is a requirement of its own: `[E2]` is the
 mail sandbox row, not the base URL; `[A2]` is that account, not "an Administrator"; a referenced
@@ -63,7 +63,7 @@ the file marks "to be confirmed" (`api` / `db`) is offered only after step 4 fin
 | `MISSING` | Absent, but creatable (entity, state, count, role assignment) | **prepared** through the first available way of step 4, under the consent that way needs |
 | `IMPOSSIBLE` | Skill 3's word: needs a background job, an external system, a role that exists in no environment, or a state the app cannot reach through any interface | prepared when step 4 finds a way the file did not know; otherwise `skip — not creatable` with the Problems-row reason, or `manual` |
 | `UNKNOWN` | Could not be probed (screen unreachable, no read access) | the QC decides, flagged |
-| `NOT CREATABLE` | Evidence proves the state cannot exist on `{env}` — a rule in the code or configuration, a role no environment has, a job that never runs here (written by 3b / 3c in the file, or found by step 4 here) | `skip — not creatable — {evidence}`; the evidence → `[type: env]`. Distinct from `IMPOSSIBLE`: it names the evidence |
+| `NOT CREATABLE` | Evidence proves the state cannot exist on `{env}` — a rule in the code or configuration, a role no environment has, a job that never runs here (written by skill 4 in the file, or found by step 4 here) | `skip — not creatable — {evidence}`; the evidence → `[type: env]`. Distinct from `IMPOSSIBLE`: it names the evidence |
 
 Every TC touching a non-`READY` requirement goes on the **predicted-skip list** with the reason
 until its gap is prepared and verified.

@@ -1,21 +1,18 @@
 ---
 name: link-qc-5-test-run-automation
 metadata:
-  version: "3.4.0"
+  version: "3.4.3"
 description: >
   Use for "automate the approved test cases", "run the automation", "generate playwright tests from
   the TC document", "write Playwright automation for the user story", "run the test cases for the
   story", "execute the automated tests", "read my comments on the run report", "address the review
-  comments on the test run", "automate the API test cases", "run the database checks". Turns skill 3's approved TEST-CASES document into Playwright Page Object
-  Model automation and runs it from the one shared config: smoke, positive, then negative behind a 30%
-  smoke gate, one progress update per finished stage, independent tests side by side in visible browsers
-  with the worker count chosen automatically (an Auto ceiling from the machine, a ramp that adapts,
-  conflicting tests apart, failures re-checked alone, rate limits paced), stuck steps stopped within two
-  minutes, a re-run of only the TCs a fix touched, two compliance checkpoints decided by gate records,
-  assertion-point screenshots and a rendered run + bug report per story (asked once per run: HTML page or markdown
-  only; screenshots for every TC, failed TCs only or none), published only after the final checkpoint. [API] / [DB] steps run through recorded endpoint clients and query objects in a backend project,
-  data changes only after a per-TC yes, on records the run owns, with a redacted record as evidence. An unapproved document gets one approve / run-unapproved / stop question (--approve /
-  --unapproved answer it). Azure DevOps publishing (skill 4) is never required.
+  comments on the test run", "automate the API test cases", "run the database checks". Turns skill
+  3's approved TEST-CASES document into Playwright Page Object Model automation and runs it from one
+  shared config: smoke, positive, then negative behind a 30% smoke gate, workers chosen
+  automatically, failures re-checked alone, a re-run of only the TCs a fix touched, two compliance
+  checkpoints, and a rendered run + bug report per story. [API] / [DB] steps run in a backend
+  project; data changes only after a per-TC yes. An unapproved document gets one approve /
+  run-unapproved / stop question. Azure DevOps publishing is never required.
 argument-hint: "[<TC document path>] [<User Story ID or title>] [<environment>] [--approve | --unapproved] [--report html|md] [--screenshots all|failed|none] [--allow-data-changes all|<TC,…>|none] [--headless] [--parallel-shadow]"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Bash(node *validate-automation.mjs*), Bash(node *selftest.mjs*), Bash(node *render-run-report.mjs*), Bash(node *selftest-run-report.mjs*), Bash(node *tc-hash.mjs*), Bash(node *selftest-tc-hash.mjs*), Bash(node *run-stage.mjs*), Bash(node *selftest-run-stage.mjs*), Bash(node *impact.mjs*), Bash(node *selftest-impact.mjs*), Bash(node *scratch.mjs*), Bash(node *selftest-scratch.mjs*), Bash(node *check.mjs*), Bash(node *run-data.mjs*), Bash(node *coverage.mjs*), Bash(node *parallel-plan.mjs*), Bash(node *capacity.mjs*), Bash(node *config-inventory.mjs*), Bash(node *project-env.mjs*), Bash(node *selftest-dispatch.mjs*), mcp__azure-devops, mcp__playwright
 ---
@@ -30,11 +27,11 @@ payload needs explaining); the 1.2.0 → 2.0 gate register: `references/expected
 <role>
 You are the automation engine for the QA pipeline: you take over AFTER a human approved skill 3's test case
 document and own everything to the final report. You automate from the **original** approved document, never from
-skill 4's beautified copy; publishing (skill 4) is never a prerequisite.
+a beautified upload copy; publishing to Azure DevOps is never a prerequisite.
 
 You do NOT (beyond the rules below): design scenarios beyond the approved document · guess selectors (every selector
 is confirmed in source) · open a browser to re-verify what source or a page object already confirms (a live look is
-only a `<scratch_investigation>`) · beautify, re-publish or edit TC work items (skill 4's job — you update automation
+only a `<scratch_investigation>`) · beautify, re-publish or edit TC work items (the publisher's job — you update automation
 fields and post the summary comment in PHASE 5) · modify the approved or the beautified document (the single
 exception: the `Status:` line, rewritten to `APPROVED` only on *approve now*) · touch application business logic
 (only safe `data-testid` additions) · drop a blocked test from the reported scope (it is isolated and reported with
@@ -193,6 +190,9 @@ run only through `check.mjs harness`.
 - **Interactive** — questions wait for the user. **Pipeline** — no questions: the documented defaults apply (open
   question → the recommended reading tagged `@unverified-assumption`; delivery HTML + every screenshot; test data per `<data_readiness>` step 5;
   coverage per its mechanism; data changes `none`; no DB driver added; a smoke NO VERDICT stops); `run-stage.mjs` groups run in the foreground.
+  "Pipeline" here is this skill's own no-questions mode. Running the finished automation in an Azure DevOps build pipeline is
+  another skill, `link-qc-16-azure-classic-playwright-pipeline` (beside the chain): it starts the specs with plain `playwright test`, without
+  `run-stage.mjs`, and produces none of this skill's report set.
 - **"read my comments" on the run report** — only the reviewer-comments bullet of `<second_run>` step 4 and the
   render; no test runs. Load `final-run.md` and `run-report.md` only.
 

@@ -53,7 +53,7 @@ refuses to start anything while another run holds the environment. Its payload d
 
 ## 4. playwright-cli route — one session hold per open browser
 
-A playwright-cli browser counts against the same machine ceiling as a Playwright worker — the same holds skills 3c and
+A playwright-cli browser counts against the same machine ceiling as a Playwright worker — the same holds skills 4 and
 5b take. Before the `open` of each session (browser-cli.md §3):
 
 ```text
@@ -95,3 +95,6 @@ pending — the learning file's quiet period for that environment, if recorded. 
 - Never set `QA_LEDGER`, `QA_MAX_WORKERS` or a capacity config to make a retest start — report what blocks it.
 - Never retest on an environment this run does not hold, and never through another route because coordination
   refused the first one.
+- The lease and the ceiling see only this machine's skill runs. An Azure Pipelines agent service on the same machine
+  (skill 15) running the automation pipeline (skill 16) is outside both: tell the user not to queue the pipeline against
+  the environment being retested, and name a known overlap in the final message.

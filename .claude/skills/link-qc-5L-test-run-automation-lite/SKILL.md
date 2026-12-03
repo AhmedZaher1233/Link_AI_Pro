@@ -1,5 +1,5 @@
 ---
-name: link-qc-5c-test-run-automation-lite
+name: link-qc-5L-test-run-automation-lite
 description: >
   Lite, single-file automation run — "automate the approved test cases fast", "lite automation run",
   "quick Playwright automation for the user story", "run the automation". In: skill 3's TEST-CASES
@@ -21,9 +21,9 @@ not hold, guess a selector, weaken an assertion, hide a failure, or change produ
 1. `Status:` line of the `TEST-CASES-{feature}.md` (grep `^\*{0,2}Status:`, first match). `APPROVED`
    → go. Anything else → ONE question: **approve now** (rewrite only that line to `APPROVED`) /
    **run unapproved** (noted under Deviations) / **stop**. `--approve` / `--unapproved` answer it.
-2. The TC document once, and the `TEST-DATA-{feature}.md` beside it. Never skill 4's beautified copy.
+2. The TC document once, and the `TEST-DATA-{feature}.md` beside it. Never a beautified upload copy.
 3. `Testing/project-learning.md` — `## Index` row, lines tagged with this module, `[type: env]`,
-   `[type: trick]`, `[type: data]`, the Q&A of skills 3, 3c and 5. Reuse every answer and say so.
+   `[type: trick]`, `[type: data]`, the Q&A of skills 3, 4 and 5. Reuse every answer and say so.
 4. The automation project: `Testing/qa-manifest.json` paths if present, else the folder holding
    `playwright.config.*` (default `Testing/Automation/`). List existing page objects, fixtures and
    helpers — reuse them before writing a new one. Copy the shape of the project's latest spec.
@@ -80,7 +80,10 @@ test.describe('AC-001-02: an order can be created and listed', () => {
 - **Timing:** no `waitForTimeout`, no `networkidle`, no retries, timeouts only from one constants
   file. Wait on the element or response the step needs.
 - **Config:** `retries: 0`, `screenshot: 'only-on-failure'`, `trace: 'retain-on-failure'`, base URL
-  from an environment variable. Change the shared config only to add what is missing.
+  from an environment variable. Change the shared config only to add what is missing. Keep every
+  environment value and credential behind a variable name: an Azure DevOps pipeline
+  (`link-qc-16-azure-classic-playwright-pipeline`, optional, beside the chain) feeds the same names from
+  its variable groups instead of `.env`.
 - **Data:** reuse TEST-DATA rows first. A record the test creates gets a unique run prefix and is
   removed by the test (or listed as left behind). Never modify a record the run did not create.
 - **Assumptions:** a `derived` TC in an unapproved document, or an ambiguous wording, is tagged
@@ -194,6 +197,17 @@ latest run; that run's `Checkpoint A / B: FAIL — {reason}` line stays in its o
 ```
 No assertion text, locator or cause analysis in a bug title.
 
+**Azure bug ledger — read, never written.** `ADO-BUG-MAP.md` in the story's TestCases folder is
+skill 8's ledger (the Link QC Workbench writes it too). When it exists, compare it with the bug
+file by (`Source`, `Bug ID`): an `open` bug with no row or no work-item ID → **not in Azure**; a bug
+resolved this run whose `ADO state` is not Resolved / Closed / Done → **close pending in Azure**; a
+bug open again whose `ADO state` is done → **reopen pending in Azure**; a `Local status` that
+differs → ledger behind. Put it on the final message's `Azure bugs:` line with the next step:
+skill 8 (md → Azure) or the Workbench's *Upload bugs*. Never file, close or reopen an Azure bug
+yourself — when the user asks for it, use skill 8: a bug filed outside it has no identity line and
+no ledger row, so the next upload files it a second time. If it was done anyway, its work-item ID
+goes into the ledger (skill 8 repairs the map, or a row is added by hand) before any upload.
+
 ## 10. Close and return
 - Delete `.auth/`; clean up or list the records the run created; close any `playwright-cli` session.
 - Learning file (only if it exists): new app / environment facts as tagged lines — `[type: env]`
@@ -205,4 +219,5 @@ No assertion text, locator or cause analysis in a bug title.
   is written and the message is `## COMPLETED WITH PROBLEMS`, opening with the Problems block's
   lines. `## BLOCKED` is left only for a run that never started (§1: Playwright not installed, the
   user answered "stop"); `## ENVIRONMENT_BLOCKED` (environment, action) is unchanged. Then: counts; bugs with ID and severity;
-  MANUAL / SKIP TCs; open questions; links to the report and bug file; files created or changed.
+  `Azure bugs:` {in step | not in Azure / close pending / reopen pending {ids} — next: skill 8 or the
+  Workbench's Upload bugs | no ADO-BUG-MAP.md}; MANUAL / SKIP TCs; open questions; links to the report and bug file; files created or changed.

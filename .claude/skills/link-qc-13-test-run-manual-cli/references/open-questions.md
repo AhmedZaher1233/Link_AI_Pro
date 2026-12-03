@@ -1,7 +1,7 @@
 # Open questions — search first, ask in one shape, never act on an unanswered recommendation
 
 Load whenever something is missing, ambiguous or contradictory and a human answer would change a
-verdict. The shape is skill 3c's; where a question lives is different: this skill never writes
+verdict. The shape is skill 4's; where a question lives is different: this skill never writes
 into the TC document, so a question goes into the phase's `### Open questions` table of
 `{run_report_md}` and into the final message — nothing else.
 
@@ -11,8 +11,7 @@ into the TC document, so a question goes into the phase's `### Open questions` t
    `Similar to` entries → grep the tags (`\[module: X\]`, `\[page: Y\]`, `\[type: env\]`,
    `\[type: qa\]`) and read only the matching lines.
 2. **Previous answers:** grep `#### Questions and Answers` under `### Manual Run Model (skill 5b)`,
-   `### Automation Model (skill 5)`, `### CLI Validation Model (skill 3c)`, `### Validation Model
-   (skill 3b)` and `### Manual TC Model (skill 3)`.
+   `### Automation Model (skill 5)`, `### CLI Validation Model (skill 4)` and `### Manual TC Model (skill 3)`.
 3. **The TC document's `## Open Questions`:** an entry with `Status: answered` is an answer; one
    with `Status: open` that touches the TC is the ambiguity itself — it is repeated here under
    this phase's numbering with `Source TC` naming it, never re-invented, never edited there.

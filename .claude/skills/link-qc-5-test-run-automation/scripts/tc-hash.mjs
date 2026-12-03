@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// MIRROR — byte-identical copies live in link-qc-4-publish-test-cases-azure/scripts/ (canonical)
-// and link-qc-5-test-run-automation/scripts/. /sync-skills copies one skill folder at a time, so
-// neither skill imports the other's copy. Edit both; each skill's harness asserts the same golden
-// hash for the same fixture, which catches drift.
+// CANONICAL — the one copy of the test-case hash in the skill suite (the publish skill that used to
+// own it was removed). The Link QC Workbench app vendors this file by hash (its sync-engines.mjs);
+// selftest-tc-hash.mjs asserts the golden hash for the fixture pair, which catches drift.
 //
 // Canonical test-case hash — SEMANTIC, not textual.
 //

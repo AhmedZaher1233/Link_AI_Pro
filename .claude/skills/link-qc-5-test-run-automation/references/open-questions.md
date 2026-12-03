@@ -20,7 +20,7 @@ ask ONCE → execute → write the artifact → write back to the learning file.
 |---|---|---|
 | `A` | A step or Expected Result that cannot map deterministically to an action + assertion | `<normalization>` parked it |
 | `B` | An AMBIGUOUS / NOT_FOUND / DYNAMIC element no safe fix resolved | `<selector_resolution>` step 4 |
-| `C` | `> Needs human review: …` notes in `{beautified_tc_doc}` | skill 4 — only under `ado_mode = linked` |
+| `C` | `> Needs human review: …` notes in `{beautified_tc_doc}` | the publisher — only under `ado_mode = linked` |
 | `D` | `TBD`, `to be confirmed`, `open question`, `assumption:`, or a trailing `?` inside an Expected Result / Precondition of `{source_tc_doc}` | the approved document itself |
 
 **De-duplicate:** the same ambiguity hit by several TCs is **ONE question** carrying the TC
@@ -76,7 +76,7 @@ later run, or for another story hitting the same ambiguity.
   Any TC touching that list then reuses it without asking.
 - Tag it at the level the rule actually holds (`[module: …]` / `[page: …]` / `[element: …]`),
   and add `[similar: …]` on both entries when sibling pages behave the same way.
-- An answer that holds **project-wide** goes to `## Project Knowledge` as well, so skills 1-11, 3b and 3c
+- An answer that holds **project-wide** goes to `## Project Knowledge` as well, so skills 1-11
   share it — that is the generic tier.
 - Also keep one traceability line in this skill's `#### Questions and Answers`:
   `- [module: X] [type: qa] **Q (skill 5, {YYYY-MM-DD}):** … — **A:** …`

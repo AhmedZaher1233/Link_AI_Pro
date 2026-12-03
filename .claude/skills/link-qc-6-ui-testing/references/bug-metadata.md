@@ -5,7 +5,7 @@ fields, loaded from Step 4B of SKILL.md. Choose exactly one value from each.
 
 **These lists are the suite's default catalogue** (the Azure DevOps process
 template most consumer projects use). Before the first report in a project,
-check `Testing/project-learning.md` → `### Publish Model (skill 4)` and
+check `Testing/project-learning.md` → `### Publish Model (Azure DevOps)` and
 `### UI Visual QA Model (skill 6)` for the tracker's actual field values;
 when the project records different ones, use those and keep this file as the
 fallback. `Testing Type: Integration Testing` is likewise the default value —

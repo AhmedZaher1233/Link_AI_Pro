@@ -2,15 +2,15 @@
 
 A manual run never stops at "data missing" while the project itself can create the data. For
 every `D{n}` item the executable TCs reference, this pass takes skill 3's `TEST-DATA-{feature}.md`
-as the inventory of record (read-only — skill 3 owns it, 3b / 3c patch it, this skill only reads
+as the inventory of record (read-only — skill 3 owns it, skill 4 patch it, this skill only reads
 it), looks once, **prepares what is absent through the first available way** under the consent
 that way needs, verifies it on its oracle, reads back the values the system stamped, and only then
 lets the dependents run. The outcome of every item is a row of the phase's `### Test-data
 readiness` table and of the run file's `data_readiness` object; `TEST-DATA` is never written —
-a status that should change is routed to 3b / 3c or to skill 3 `--revision` in the final message.
+a status that should change is routed to skill 4 or to skill 3 `--revision` in the final message.
 
 The twelve principles and the consent table below are word for word the ones of skill 5's PHASE
-2.6 and of the validators' `test-data-resolution.md` (3b, 3c). Edit every copy together.
+2.6 and of the validators' `test-data-resolution.md` (skill 4). Edit every copy together.
 
 ## P. Test-data preparation — the twelve principles
 
