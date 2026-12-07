@@ -102,8 +102,8 @@ empty until link-qc-4-validate-manual-test-cases-cli-exp runs
 ## Traceability Matrix            (AC | REQ-ID | TC-IDs — NFRs included)
 ## Negative Coverage              (Category | TC-IDs or N/A + reason)
 ## Standards Alignment            (Item | COVERED / GAP / N/A | TC-IDs)
-## Requirement Coverage Score     (AC | REQ-ID | TC-IDs | Fully Covered / Partially Covered / Not Covered | What is missing)
-## Manual-Only Scenarios          (Category | TC-ID | Scenario | Why manual | Priority) — every Automation Candidate NO
+## Requirement Coverage Score     (AC | REQ-ID | TC-IDs | Status | What is missing — the column is headed `Status`; its value is Fully Covered / Partially Covered / Not Covered)
+## Manual-Only Scenarios          (Category | TC-ID | Scenario | Why manual | Priority) — every Automation Candidate NO; none → header row only, then the line "none — every TC is an automation candidate" (no filler row)
 ## Potential Bugs
 none — written only by link-qc-4-validate-manual-test-cases-cli-exp
 ## Open Questions                 (### Q-{n} — title, then Affected TCs / Gap / Why it matters / Evidence / Recommended / Alternatives / Pending / Status / Answer)

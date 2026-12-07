@@ -215,6 +215,10 @@ function col(table, re) {
   return table.header.findIndex((h) => re.test(stripMd(h)));
 }
 const cell = (row, idx) => (idx >= 0 && idx < row.length ? row[idx] : '');
+/** The coverage column: `Status`, or `Coverage` when a document names it so (the lite skill's list never named it). */
+const statusCol = (table) => { const i = col(table, /status/i); return i >= 0 ? i : col(table, /coverage/i); };
+/** A filler row such as `| — | — | none — … | — |`: every cell empty, a dash, or "none …" / "N/A …". It is never counted. */
+const isFillerRow = (row) => row.every((c) => /^(?:[—–-]*|none\b.*|n\/a\b.*)$/i.test(stripMd(c).trim()));
 
 function parseHeaderBlock(lines) {
   const header = {}; const order = []; let feature = null; let end = lines.length;
@@ -362,7 +366,7 @@ export function parseTcDocument(text) {
   const manual = tableUnder(/manual-only|stays manual/i);
   let coverageTable = coverage ? coverage.tables[0] : null;
   if (!coverageTable) {
-    coverageTable = allTables.find((t) => col(t, /status/i) >= 0 && t.rows.some((r) => /fully|partially|not covered/i.test(cell(r, col(t, /status/i))))) || null;
+    coverageTable = allTables.find((t) => statusCol(t) >= 0 && t.rows.some((r) => /fully|partially|not covered/i.test(cell(r, statusCol(t))))) || null;
     if (coverageTable) compat('coverage-anchor-missing', 'No `## Requirement Coverage Score` heading — a table with Fully / Partially / Not Covered statuses was used (line ' + coverageTable.line + ').');
     else compat('coverage-table-missing', 'No requirement-coverage table — the gauge renders `—`.');
   }
@@ -647,8 +651,8 @@ export function buildModel(doc, data, opts = {}) {
   const cov = { full: 0, partial: 0, none: 0, acs: 0, weighted: null, rows: [] };
   const ct = doc.coverageTable;
   if (ct) {
-    const ci = { ac: col(ct, /^ac|acceptance/i), req: col(ct, /req/i), tcs: col(ct, /tc/i), status: col(ct, /status/i), missing: col(ct, /missing/i) };
-    for (const r of ct.rows) {
+    const ci = { ac: col(ct, /^ac|acceptance/i), req: col(ct, /req/i), tcs: col(ct, /tc/i), status: statusCol(ct), missing: col(ct, /missing/i) };
+    for (const r of ct.rows.filter((x) => !isFillerRow(x))) {
       const st = stripMd(cell(r, ci.status)).toLowerCase();
       const status = /fully/.test(st) ? 'full' : /partial/.test(st) ? 'partial' : /not/.test(st) ? 'none' : null;
       if (!status) { errors.push({ kind: 'unknown-enum', line: ct.line, detail: 'coverage status "' + st + '" is not Fully / Partially / Not Covered' }); continue; }
@@ -676,7 +680,7 @@ export function buildModel(doc, data, opts = {}) {
   if (doc.manual) {
     const mt = doc.manual;
     const ci = { cat: col(mt, /category/i), tc: col(mt, /tc/i), sc: col(mt, /scenario/i), why: col(mt, /why/i), pr: col(mt, /priority/i) };
-    for (const r of mt.rows) { const pr = stripMd(cell(r, ci.pr)).toLowerCase(); manual.push({ category: stripMd(cell(r, ci.cat)), tc: stripMd(cell(r, ci.tc)), scenario: stripMd(cell(r, ci.sc)), why: stripMd(cell(r, ci.why)), priority: /high/.test(pr) ? 'high' : /medium/.test(pr) ? 'medium' : /low/.test(pr) ? 'low' : 'none', priorityText: stripMd(cell(r, ci.pr)) }); }
+    for (const r of mt.rows.filter((x) => !isFillerRow(x))) { const pr = stripMd(cell(r, ci.pr)).toLowerCase(); manual.push({ category: stripMd(cell(r, ci.cat)), tc: stripMd(cell(r, ci.tc)), scenario: stripMd(cell(r, ci.sc)), why: stripMd(cell(r, ci.why)), priority: /high/.test(pr) ? 'high' : /medium/.test(pr) ? 'medium' : /low/.test(pr) ? 'low' : 'none', priorityText: stripMd(cell(r, ci.pr)) }); }
   }
   const manualCounts = { total: manual.length, high: manual.filter((m) => m.priority === 'high').length, medium: manual.filter((m) => m.priority === 'medium').length, low: manual.filter((m) => m.priority === 'low').length };
 
