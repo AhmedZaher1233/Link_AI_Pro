@@ -12,8 +12,8 @@ description: >
   "create TCs for user story", "read my comments", "apply the reviewer comments", "address the
   review comments on the test cases", "test cases for the chatbot / AI assistant", "API test
   cases", "database test cases", "backend checks for the story".
-argument-hint: "[<feature-name> | <user-story-id>] [existing TCs path/source] [--revision] [--audit] [--lang ar|en] [--layers ui,api,db,hybrid]"
-allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *render-tc-review.mjs*), Bash(node *selftest.mjs*), mcp__azure-devops, mcp__docx
+argument-hint: "[<feature-name> | <user-story-id>] [existing TCs path/source] [--revision] [--audit] [--lang ar|en] [--layers ui,api,db,hybrid] [--export-to-spec [<folder>] | --no-export-to-spec]"
+allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *render-tc-review.mjs*), Bash(node *selftest.mjs*), Bash(sha256sum *), Bash(shasum -a 256 *), mcp__azure-devops, mcp__docx
 ---
 
 # Manual test cases — design, update, revise
@@ -73,6 +73,13 @@ BLOCKED with the specific ambiguity — or an open question in the `open-questio
   page language:` line, not an existing Arabic sidecar."* Narrative (descriptions, steps,
   expected results, findings) is English; quoted application text stays in the application's
   language.
+- **The spec version is recorded, and the spec folder can get a copy.** The header line `Source
+  version:` names the spec / REQ / story this set was designed from and its version, so every
+  skill that later uses the document can warn — never block — when the spec changed since
+  (invariant 17). When the source is a spec file in the project AND another spec folder of the
+  project already holds test-case markdown files, the tester is asked ONCE whether the two
+  markdown files are also copied into this spec's folder; no such precedent → not asked, and "no"
+  keeps today's behaviour — the manual test-cases folder only (invariant 18).
 - **Open questions** are asked in one structured shape with a recommendation and never acted on
   unanswered (invariant 1); confirmed answers and design knowledge go to `project-learning.md`.
 - **Never** code, selectors or JSON in a deliverable — the translation sidecar is the one
@@ -127,8 +134,9 @@ BLOCKED with the specific ambiguity — or an open question in the `open-questio
    and the account reference only (`Login as Administrator [A1]`); the username lives in
    `TEST-DATA-{feature}.md` §1 and nowhere else. Never ask for a PAT in chat.
 9. **Write scope.** You write only `{tc_output_folder}`, `{requirements_folder}` and
-   `{learning_file}`. Never touch specs, steering documents, source code, `ADO-MAP.md`,
-   automation code or another skill's outputs. `--audit` writes nothing at all.
+   `{learning_file}` — plus, only after the tester's "yes" of invariant 18, the two exported
+   copies in `{spec_export_folder}` and nothing else there. Never touch specs, steering documents,
+   source code, `ADO-MAP.md`, automation code or another skill's outputs. `--audit` writes nothing at all.
    `{tc_output_folder}` mirrors the requirement folder: a story whose `REQ-*.md` sits under
    `Testing/Requirements/SPEC-{spec-name}/` (or that came from a spec file) ALWAYS lands under
    `Testing/Manual_Test/TestCases/SPEC-{spec-name}/US-{id}-{name}/`.
@@ -185,12 +193,32 @@ BLOCKED with the specific ambiguity — or an open question in the `open-questio
     candidate)` and in the final message. Never design an `[API]` / `[DB]` line the tester did not
     confirm. The answer is recorded in the header line `Test layers:` — a record of this run, never
     an input that decides a later run (`references/tc-design.md` "API and DB test cases").
+17. **The spec version is recorded; a changed spec is an alert, never a block.** Every document
+    you design or re-review as a whole (fresh design, existing-TC update) carries the header line
+    `Source version:` — each source read as the requirement this run and its version
+    (`references/deliverables.md` §2c). On a run that starts from an existing document
+    (`--revision`, the pre-write guard) compare that line with the source as it is now: different →
+    ONE alert line in the first message and in the final message, then continue. Never a question,
+    a wait, a BLOCKED or a status change because of it. `--revision` never rewrites the line (it
+    patches named TCs, it does not re-review the set); the existing-TC update does.
+18. **The spec-folder copy is the tester's choice, asked only where it applies (export gate).**
+    When the source is a spec FILE in the project outside the QA tree, first scan the project's
+    other spec folders for test-case markdown files (the precedent scan,
+    `references/entry-cases.md` §1). **None found → never ask**: no copy, today's behaviour. Found
+    → ask ONCE — in the intake message, naming what was found — whether
+    `TEST-CASES-{feature}.md` and `TEST-DATA-{feature}.md` are also copied into the spec's folder
+    (`{spec_export_folder}` = `{spec folder}/test-cases/`). "No", no answer in a pipeline run, or no
+    spec folder → the manual test-cases folder only. `--export-to-spec
+    [<folder>]` / `--no-export-to-spec` answer it in advance; a recorded learning-file answer is
+    reused and stated. `{tc_output_folder}` stays the source of truth: the copy is written last,
+    starts with the exported-copy marker line, is never an input of any skill and is never
+    approved, validated or published from (`references/deliverables.md` §2d).
 
 ## Workflow
 
 | # | Step | Load |
 |---|------|------|
-| 1 | **Intake gate** — check what the task input provides (feature/story IDs, existing TCs and their source, spec source, implementation status if the tester knows it, output folder, review-page language — English unless this run's task input asks otherwise (`--lang ar` / an explicit sentence); nothing else decides it and it is never asked); anything missing or ambiguous → ONE combined ask in the open-question shape, then WAIT. | `references/entry-cases.md` §1, `references/open-questions.md` |
+| 1 | **Intake gate** — check what the task input provides (feature/story IDs, existing TCs and their source, spec source, implementation status if the tester knows it, output folder, review-page language — English unless this run's task input asks otherwise (`--lang ar` / an explicit sentence); nothing else decides it and it is never asked — and, when the source is a spec file in the project and the precedent scan found test cases in another spec folder, the **export gate** of invariant 18, unless a flag, the learning file or the existing document's `Spec-folder copy:` line already answers it); anything missing or ambiguous → ONE combined ask in the open-question shape, then WAIT. | `references/entry-cases.md` §1, `references/open-questions.md` |
 | 2 | **Entry case** — Case 1 existing TCs / Case 2 no TCs and no spec / Case 3 not implemented / default fresh design; a multi-story input is split into per-story runs. | `references/entry-cases.md` §2 |
 | 3 | **Project profile** — read `Testing/qa-manifest.json`, then resolve every key: task input → manifest → detection → ask. | `references/entry-cases.md` §3 |
 | 4 | **Learning file** — Index + tag grep (never the whole file); reuse what it answers and say what you are reusing. | `references/learning-file.md` |
@@ -199,7 +227,7 @@ BLOCKED with the specific ambiguity — or an open question in the `open-questio
 | 7 | **Design** — draft the complete set from specs + learning: patterns, 4-field steps, inline assertions, coverage minimums, design techniques (EP / BVA / decision table / state transition) and the E1–E6 error-guessing checklist where the flow has the trigger, locale coverage, out-of-browser outcomes (interface check → an `[E{n}]` row or a `[HUMAN]` step, never a dropped TC), data oracles, format (incl. `Stage`, optional `Tags`), smoke, automation candidates; collect the **data-item list** (every data need, its TCs, its status) and assign the `A{n}` / `E{n}` / `D{n}` IDs the TCs reference as you go; every unresolved gap becomes a `Q-{n}`. Case 1 runs the existing-TC update phase over the existing set instead. | `references/tc-design.md` |
 | 8 | **Validation stamp + data statuses** — every TC `Validation: draft — not app-validated` (or `not-implemented — pending implementation` per step 6); data items `READY` only when the learning file confirms them, else `UNKNOWN`; `Environment: not checked`. | `references/validation-states.md`, `references/tc-design.md` "Test-data collection" |
 | 9 | **Self-review** — the twenty checks, own findings fixed in place, tables included. | `references/self-review.md` |
-| 10 | **Deliverables + learning update + human gate** — pre-write guard (incl. the SPEC-folder check), TC markdown (English, frozen anchors), test-data file (English), review page via the renderer (English by default; under `--lang ar`: `--write-skeleton` → fill `ar` → `--write`), renderer warnings `data-literal` / `data-ref-unresolved` / `narrative-not-english` cleared, final message, structured return. | `references/deliverables.md`, `references/html-page.md` |
+| 10 | **Deliverables + learning update + human gate** — pre-write guard (incl. the SPEC-folder check and the spec-version alert on an existing document), TC markdown (English, frozen anchors, the `Source version:` line), test-data file (English), the spec-folder copy LAST when the export gate said yes, review page via the renderer (English by default; under `--lang ar`: `--write-skeleton` → fill `ar` → `--write`), renderer warnings `data-literal` / `data-ref-unresolved` / `narrative-not-english` cleared, final message, structured return. | `references/deliverables.md`, `references/html-page.md` |
 
 Load a reference only when its step runs. A default fresh-design run needs `entry-cases.md`,
 `learning-file.md`, `tc-design.md`, `self-review.md`, `deliverables.md` and `html-page.md` in
@@ -224,9 +252,10 @@ document either way.
 
 ## Permissions
 
-Read-only tools plus `Write`/`Edit` inside the three paths of invariant 9, and `Bash` **only** for
-the two scripts in this skill's `scripts/` folder (`render-tc-review.mjs`, `selftest.mjs`) —
-nothing else runs. No Playwright MCP: this skill never drives the application. Azure DevOps and
+Read-only tools plus `Write`/`Edit` inside the paths of invariant 9, and `Bash` **only** for
+the two scripts in this skill's `scripts/` folder (`render-tc-review.mjs`, `selftest.mjs`) and one
+read-only hash command per source file (`sha256sum` / `shasum -a 256`, for the `Source version:`
+line) — nothing else runs. No Playwright MCP: this skill never drives the application. Azure DevOps and
 Docx MCP calls are ordinary tool calls for reading a story or existing TCs (cloud server:
 `wit_get_work_item` / `search_workitem`; self-hosted Azure DevOps Server: `get_work_item` /
 `search_work_items` — whichever the attached server exposes). You cannot connect or disconnect
@@ -263,6 +292,11 @@ skill 4. Regenerating an approved document changes the revision `ADO-MAP.md` was
 the test cases must be published again. The markdown document is **always English** whatever
 language the HTML review page uses; its `Review page language:` header line is a record of what
 this run rendered (rewritten every run), informational only, and is not parsed by skill 5 or the publisher.
+Two more header lines are records, not parsed by the renderer or the publisher and not part of the
+TC hash: `Source version:` (invariant 17 — skills 4, 4L, 5, 5L, 13 and 9 compare it with the source
+as it is now and only WARN when it differs; they never write it) and `Spec-folder copy:`
+(invariant 18 — the export folder or `—`; skills 4 / 4L refresh an existing copy after they patch;
+a file that starts with the exported-copy marker line is never taken as an input by any skill).
 
 **Reference tokens** inside a TC (`Preconditions`, `Steps`, `Expected Result`, `Data Oracle`,
 `Shared data`): `[A{n}]` an account, `[E{n}]` an environment row, `[D{n}]` a data item, always

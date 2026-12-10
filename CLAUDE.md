@@ -116,7 +116,7 @@ node .claude/skills/link-qc-1-generate-update-testing-structure/scripts/selftest
   Change a name there first, then everywhere it is echoed in prose.
 - **Skill versions** (`skillVersion` / `compareSemver` / `versionStatus` in `lib.mjs`): the ONE source of a
   skill's version is its SKILL.md front-matter `metadata:` → `version: "x.y.z"` (Agent Skills form; only skill 5
-  declares one besides the two pipeline skills (15 and 16, 1.0.0 each) — 3.4.3; 5L carries its own, 1.7.0). `sync-qa-skills.mjs` reports `versions[]` (installed vs source, `versionStatus` current ·
+  declares one besides the two pipeline skills (15 and 16, 1.0.0 each) — 3.5.0; 5L carries its own, 1.7.0). `sync-qa-skills.mjs` reports `versions[]` (installed vs source, `versionStatus` current ·
   update-available · ahead-of-source · not-installed · pre-versioning · unversioned; `--apply` adds
   `installedAfter` / `statusAfter`, a self re-run `installedBefore`); `scanSuite().versions` feeds the
   `QA Skills` row and a version behind the source makes `Skills current` WARN. Bump rule: **MAJOR** — a
@@ -872,7 +872,8 @@ cache — user decision, 2026-10-25; the other skills' lines are a separate deci
 the skill is versioned (skill 5), and
 `disable-model-invocation: true` for skills with side effects or session-wide effect (1, 12). Skill 1's
 `allowed-tools` pre-approves only the three read-only script invocations — every mutation must go
-through the normal permission flow. Skill 3 pre-approves only its two scripts
+through the normal permission flow. Skills 3, 4, 4L, 5L, 9 and 13 also pre-approve the read-only hash commands
+`Bash(sha256sum *)` / `Bash(shasum -a 256 *)` (the spec-version check). Skill 3 otherwise pre-approves only its two scripts
 (`Bash(node *render-tc-review.mjs*)`, `Bash(node *selftest.mjs*)`) and has no Playwright MCP
 at all. Skill 4 pre-approves the same two scripts plus
 `Bash(node *capacity.mjs*)` (skill 5's, called by path for its session holds), `Bash(playwright-cli *)` and
@@ -911,7 +912,11 @@ per-action `audit-log.md` (written as the audit runs; Coverage counts derive fro
 contracts shared by `measurement-passes.md`, `capture-and-files.md`, `bug-metadata.md` and
 `report-template.md` — change them together.
 
-**When changing the TC document contract** (header lines incl. `Tag convention`, frozen anchors,
+**When changing the TC document contract** (header lines incl. `Tag convention`, the two record lines `Source version`
+/ `Spec-folder copy` and the exported-copy marker line — see the two hard rules below; they are parsed by no script,
+so their consumers are the prose of skill 3 `deliverables.md` §2c / §2d + `entry-cases.md`, 3L, skill 4 `intake.md`
+§2b + `patch-rules.md` §4b + `tc-format-contract.md`, 4L, skill 5 `intake.md` `<input_gate>`, 5L, 13 `intake.md` §2b
+and skill 9 step 1 —, frozen anchors,
 the per-TC shape incl. the optional `Tags` field, the `[A{n}]` / `[E{n}]` / `[D{n}]` reference
 tokens and the `(intentional input)` escape, the `[HUMAN]` step marker, the six validation states
 and their draft reasons (incl. `human step pending`), the PB / Q shapes, the stamp metadata keys
@@ -1085,6 +1090,29 @@ content back into a SKILL.md.
   becomes `PENDING HUMAN REVIEW` only when something actually changed; republish is mentioned only
   when an `ADO-MAP.md` exists. Besides 5 / 5b's user-instructed `APPROVED`, the only status flip any
   skill may make.
+- **A changed spec is an alert, never a block** (user decision, 2026-12-10): skill 3 / 3L write the header line
+  `Source version: {source} — {version}[ ; …]` (a project file: `sha256` + the first 12 characters of its hash; an
+  Azure DevOps story: `rev {n}`; otherwise `not versioned`) on a fresh design and an existing-TC update — never on
+  `--revision`, and no other skill writes it. Skills 4, 4L, 5, 5L, 13 and 9 compare it at intake with the source as it
+  is now: changed → ONE warning line in the first and the final message (runners also a `### Deviations` bullet); no
+  line / file gone / not readable by that skill → `not checked`, never `unchanged`. Never a question, a wait, a
+  BLOCKED, a pipeline stop, a status / validation / verdict change or a write because of it. The hash comes from one
+  read-only command (`Bash(sha256sum *)` / `Bash(shasum -a 256 *)` are pre-approved in skills 3, 4, 4L, 5L, 9 and 13
+  for exactly this), never invented. Skill 4's per-TC `req-sha256` freshness is separate and unchanged.
+- **The spec-folder copy is the tester's choice** (user decision, 2026-12-10): when the source is a spec FILE in the
+  project outside the QA tree, skills 3 and 3L first run the **precedent scan** — a Glob of the project's other spec
+  folders (the parent of this spec's folder) for test-case markdown (a `.md` whose name contains `test-cases` /
+  `test_cases` / `testcases`, or that sits in a `test-cases` folder). **No hit → the question is never asked and no copy
+  is made** (user decision, 2026-12-10: ask only a project that already keeps test cases beside its specs; the scan
+  result is never persisted). A hit → they ask ONCE, naming what was found and recommending yes, whether `TEST-CASES` +
+  `TEST-DATA` are ALSO copied to `{spec folder}/test-cases/` (`--export-to-spec [<folder>]` / `--no-export-to-spec`; the answer is saved in the
+  learning file and reused; a pipeline run with no answer → no). "No" = the behaviour before: the manual test-cases
+  folder only. The copy is written last, starts with the marker line `<!-- EXPORTED COPY — source: {path} · exported
+  {date} by skill {n} · do not edit … -->` followed by the source bytes, is recorded in the header line `Spec-folder
+  copy:`, is overwritten only when its marker names the same source, and is refreshed by skill 3 `--revision` and by
+  skills 4 / 4L after a patch (they never create one). It is NEVER an input: every consumer handed a marked file uses
+  the source it names; approval, validation, automation and publishing stay on `{tc_output_folder}`; skills 5 / 13
+  do not mirror an *approve now* into it. Nothing else in the spec folder is ever written, the spec least of all.
 - **Coverage is requirement-based:** "Validation alone does not change design coverage;
   discovering a genuine coverage gap or updating cases may change it." App validation progress is
   the separate observation number.

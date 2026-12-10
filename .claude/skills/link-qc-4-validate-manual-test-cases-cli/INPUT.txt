@@ -144,6 +144,17 @@ asks with the gap, the affected TCs, the evidence, a recommended answer and its 
 alternatives and what stays pending — and never acts on an unanswered recommendation. Your
 confirmed answers (never credentials) are saved under "CLI Validation Model (skill 4)".
 
+SPEC VERSION — A WARNING, NEVER A STOP: the skill compares the document's "Source version:" line
+(written by skill 3) with the spec / REQ file as it is now. When the spec changed since the test
+cases were generated you get ONE warning line at the start and in the final message, and the run
+continues. Nothing is asked, blocked or reset because of it. A document without that line, or an
+Azure DevOps source, is reported "not checked".
+
+SPEC-FOLDER COPY: when skill 3 exported a copy of the test cases into the spec's folder (the
+document's "Spec-folder copy:" line), this skill refreshes that copy after it patches the document.
+It never creates one. Always give the document in Testing/Manual_Test/TestCases — a path to the
+exported copy is redirected to its source.
+
 ============================================================
 OUTPUT — WHAT YOU GET (same folder, patched in place)
 ============================================================

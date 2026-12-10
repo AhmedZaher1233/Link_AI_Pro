@@ -68,6 +68,12 @@ OPTIONAL FLAGS:
                                  "Status: APPROVED" in the document, --unapproved runs it as it
                                  is. A non-interactive run on an unapproved document without
                                  one of them is BLOCKED.
+  (spec version)                 A WARNING, never a stop: the document's "Source version:" line
+                                 (written by skill 3) is compared with the spec / REQ as it is
+                                 now. Changed → one warning line at the start, in the report's
+                                 Deviations and in the final message; the run continues.
+                                 No line / not comparable → "not checked". A path to an exported
+                                 spec-folder copy is redirected to its source document.
   --env <name>                   The environment name written into the report (UAT, staging…)
                                  when the learning file does not already record it.
   --audit                        Probe playwright-cli and analyse the document only: the entry

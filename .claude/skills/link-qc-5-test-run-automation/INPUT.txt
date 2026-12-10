@@ -1,5 +1,5 @@
 SKILL: link-qc-5-test-run-automation
-VERSION: 3.4.3 (SKILL.md front-matter metadata.version — /sync-skills shows installed → available)
+VERSION: 3.5.0 (SKILL.md front-matter metadata.version — /sync-skills shows installed → available)
 WHAT IT DOES: Takes skill 3's TC document → generates Playwright automation (POM
 mandatory) → passes a pre-run COMPLIANCE CHECKPOINT → measures static coverage → resolves
 test-data readiness with you → runs
@@ -32,6 +32,14 @@ REQUIRED:
                                      C) Stop — BLOCKED
                                    The choice is per run and never remembered. A status is
                                    never flipped silently and never to anything but APPROVED.
+                                   SPEC VERSION — a warning, never a stop: the document's
+                                   "Source version:" line (written by skill 3) is compared with
+                                   the spec / REQ as it is now. Changed → ONE warning line at
+                                   the start, in the report's Deviations and in the final
+                                   message; the run continues. No line / not comparable →
+                                   "not checked". Give the document from
+                                   Testing/Manual_Test/TestCases — a path to an exported
+                                   spec-folder copy is redirected to its source.
   2. User Story ID or name        — derived from the TC document's frontmatter or its folder
                                    name (US-{id}-{name}) and confirmed with you; no Azure
                                    lookup needed. It only names the report/log/screenshot

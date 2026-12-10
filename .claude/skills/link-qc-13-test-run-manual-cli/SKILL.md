@@ -14,7 +14,7 @@ description: >
   "test the chatbot", "test the AI assistant", "run the AI test cases", "manual run report", "re-run
   the manual run", "read my comments on the manual run".
 argument-hint: "[<TEST-CASES path> | <feature> | <user-story-id> | <SPEC folder>] [--approve | --unapproved] [--audit] [--env <name>]"
-allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *render-run-report.mjs*), Bash(node *selftest-run-report.mjs*), Bash(node *selftest-manual-run.mjs*), Bash(node *capacity.mjs*), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *)
+allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *render-run-report.mjs*), Bash(node *selftest-run-report.mjs*), Bash(node *selftest-manual-run.mjs*), Bash(node *capacity.mjs*), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *), Bash(sha256sum *), Bash(shasum -a 256 *)
 ---
 
 # Manual test run of a test-case document through playwright-cli — every TC, report only
@@ -155,7 +155,7 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
 
 | # | Step | Load |
 |---|------|------|
-| 1 | **Intake** — locate the document(s) (path / feature / story id / SPEC folder), apply the entry rule (`APPROVED` proceeds; otherwise the ONE approval question — approve now / run without approval / stop), read TEST-DATA read-only, resolve the profile; state `{results_root}`, `{screenshots_root}`, the progress-log path and phase `N`. | `references/intake.md` §1-2 |
+| 1 | **Intake** — locate the document(s) (path / feature / story id / SPEC folder), apply the entry rule (`APPROVED` proceeds; otherwise the ONE approval question — approve now / run without approval / stop), read TEST-DATA read-only, resolve the profile; an exported spec-folder copy is never the input (use its source); run the **spec-version check** — alert only, never part of the entry gate (`references/intake.md` §2b); state `{results_root}`, `{screenshots_root}`, the progress-log path and phase `N`. | `references/intake.md` §1-2 |
 | 2 | **Learning file + previous answers** — Index + tag grep (`[type: env]`, `[type: data]`, `## Common Flows`, `## UI Knowledge`), the model sections' Q&A (5b, 5, 4, 3). | `references/learning-file.md`, `references/open-questions.md` §1 |
 | 3 | **Probe playwright-cli FIRST** — absent → BLOCKED. Then ONE combined ask: base URL — the `[E1]` row (unless recorded), the username of each referenced account still `unknown`, login method per account (attended / secrets-file names), implementation status (only when the header says not yet checked), environment notes, data changes allowed (yes / no, naming the data-changing TCs) — WAIT. Record every answer except anything secret. | `references/browser-cli.md` §1, `references/intake.md` §3 |
 | 4 | **Parse the set** — stage per TC, smoke set, AI set (`AI Oracle` present; repeats and threshold per TC), human-step set, data-changing set, data items referenced, open `Q-*` of the document (read-only hints), the reviewer's open comments on the REPORT (`REVIEW-COMMENTS-{feature}.md` beside it) — hints for the run, never a state. | `references/run-plan.md` §1 |
@@ -189,7 +189,8 @@ writes nothing.
 
 Read-only tools plus `Write` / `Edit` inside `{results_root}`, `{screenshots_root}`, the
 automation-logs folder and `{learning_file}`; `Bash` **only** for the three scripts in this
-skill's `scripts/` folder and for `playwright-cli` (global) / `npx --no-install playwright-cli`
+skill's `scripts/` folder, one read-only hash command per source file (`sha256sum` / `shasum -a 256`,
+for the spec-version check) and for `playwright-cli` (global) / `npx --no-install playwright-cli`
 (project-local) commands inside the run's own named sessions (`references/browser-cli.md` §2).
 Never `state-save`, never `--persistent`, never `install`, never `npm`, never a command against
 a session you did not open. No MCP server of any kind. Running a temporary seed
@@ -226,7 +227,7 @@ right), never set a TC's `Validation` state.
 
 | Reference | Holds | Loaded at |
 |---|---|---|
-| `references/intake.md` | locate the document(s), the entry-gate table, profile keys and the result folder / phase number, CLI probe + the ONE combined ask, multi-story | steps 1, 3 |
+| `references/intake.md` | locate the document(s), the entry-gate table, the spec-version check (alert only), profile keys and the result folder / phase number, CLI probe + the ONE combined ask, multi-story | steps 1, 3 |
 | `references/browser-cli.md` | playwright-cli: availability probe, `qa5b-` sessions per account, login A / B, step → command map incl. the chatbot rows, reading the page, stale refs, evidence + screenshots + `reply.md`, hygiene, mid-run failure | steps 3, 8-11 |
 | `references/run-plan.md` | set analysis, plan line, progress line, the smoke gate without heal, AI repeats as variants, re-runs | steps 4, 7, 9 |
 | `references/execution-rules.md` | implementation gate, per-TC execution, the outcome rule and the status / classification table, test data, data changes + reconciliation, failure rule, bug entry rule | steps 5, 6, 8, 10, 11 |
@@ -245,7 +246,7 @@ right), never set a TC's `Validation` state.
 ## MANUAL RUN COMPLETE
 
 **Feature:** {feature} · **User Story:** US-{id} — {title}
-**Source document:** {path} · revision {sha12} · Status {APPROVED | APPROVED — set this run on the user's instruction | {value} — run without approval (user decision, {date})}
+**Source document:** {path} · revision {sha12} · Status {APPROVED | APPROVED — set this run on the user's instruction | {value} — run without approval (user decision, {date})} · Spec version {unchanged | ⚠ changed since the test cases were generated — {source}: {old} → {new} (alert only) | not checked — {reason} | not recorded}
 **Environment:** {env} · build {build | unknown} · **Tool:** playwright-cli {version} · sessions {n} (closed)
 **Phase:** {N} ({first | re-run of phase N-1 by skill {5 | 5b}}) · {date time} · duration hh:mm:ss
 **Plan:** Running all {N} executable TCs (of {T}; {s} smoke · {p} positive · {n} negative · {a} AI · {h} stop at [HUMAN] · {d} data-changing {authorized|not authorized} · {p} items to prepare) · phase {N} · tool cli

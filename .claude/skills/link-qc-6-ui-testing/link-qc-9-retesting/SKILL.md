@@ -11,7 +11,7 @@ description: >
   candidates", "reopen the bug if it still fails", "rerun the automation for the fixed bugs",
   "update the pass rate after the fix".
 argument-hint: "[BUG-n,… | BUG-REPORT-*.md | UI-Visual-QA-*.md | story ID | --awaiting-retest] [--locales en,ar] [--headless]"
-allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *run-stage.mjs*), Bash(node *impact.mjs*), Bash(node *render-run-report.mjs*), Bash(node *capacity.mjs*), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *), mcp__azure-devops, mcp__azure-devops-attachments__create_work_item_attachment, mcp__azure-devops-attachments__delete_work_item_attachment
+allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *run-stage.mjs*), Bash(node *impact.mjs*), Bash(node *render-run-report.mjs*), Bash(node *capacity.mjs*), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *), Bash(sha256sum *), Bash(shasum -a 256 *), mcp__azure-devops, mcp__azure-devops-attachments__create_work_item_attachment, mcp__azure-devops-attachments__delete_work_item_attachment
 disable-model-invocation: true
 ---
 
@@ -60,7 +60,12 @@ another way in the same run.
 1. Read contract §§1–7. Select the candidates, preserving source identity `(Source, Bug ID)`. Read the
    ledger row FIRST (ADO id, first assignee, story) — nothing is written before that. Read the
    original steps, Expected, Evidence, the latest phase N of the story's run report and its run file
-   (not final → BLOCKED, a run is in progress); an Azure state is never a test result.
+   (not final → BLOCKED, a run is in progress); an Azure state is never a test result. **Spec-version
+   check (alert only):** compare the `Source version:` header line of each retested TC's document with
+   the spec as it is now (a project file: `sha256sum`, first 12 characters; an `Azure DevOps #id — rev n`
+   entry: the work item's revision) — changed → ONE warning line now and in the summary (`⚠ Spec changed
+   since these test cases were generated — {source}: {old} → {new}`); no line / not comparable → "not
+   checked". Never a question, a BLOCKED, a route change or a verdict because of it.
 2. Route every bug (table above; automation-rerun.md §1, `impact.mjs fingerprint`).
 3. Probe only what the routes need: the automation runner (automation-rerun.md §2; missing → those
    bugs NOT_RUN), playwright-cli (browser-cli.md §2; missing → those bugs NOT_RUN with the

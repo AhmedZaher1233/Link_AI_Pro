@@ -6,6 +6,42 @@ their next `/sync-skills`, so every entry under *Unreleased* is a release once i
 
 ## [Unreleased]
 
+### Spec version recorded in the TC document (alert only) and an optional copy of the test cases in the spec folder
+
+Two additions asked for by the user (2026-12-10). Both are prose rules — no script, renderer, golden or TC hash changed
+(the review renderer ignores the two new header lines; checked on the sample fixture: same gate, same warnings).
+
+- **link-qc-3-generate-manual-test-cases, link-qc-3L (lite):**
+  - New header line `Source version: {source} — {version}[ ; …]` — each source read as the requirement and its version
+    (project file: `sha256` + first 12 characters of the file hash; Azure DevOps story: `rev {n}`; otherwise `not
+    versioned`). Written on a fresh design and an existing-TC update; `--revision` never rewrites it. A run over an
+    existing document shows a warning when the spec changed since.
+  - New **export gate**: when the source is a spec FILE in the project outside the QA tree AND the precedent scan finds
+    test-case markdown in another spec folder of the project (no hit → never asked, no copy), ONE question — also copy
+    `TEST-CASES-{feature}.md` and `TEST-DATA-{feature}.md` into `{spec folder}/test-cases/`? `--export-to-spec
+    [<folder>]` / `--no-export-to-spec` answer in advance; the answer is saved in the learning file; "no" / pipeline /
+    no spec folder = unchanged behaviour (manual test-cases folder only). The copy starts with an `EXPORTED COPY —
+    source: …` marker line, is recorded in the new header line `Spec-folder copy:`, is written last and never
+    overwrites a file that is not its own copy. Write scope (invariant 9) extended by exactly those two files.
+  - `allowed-tools` (skill 3): `Bash(sha256sum *)`, `Bash(shasum -a 256 *)` — read-only, for the hash.
+- **link-qc-4-validate-manual-test-cases-cli, link-qc-4L (lite):** spec-version check at intake (`intake.md` §2b,
+  invariant 19) — a warning in the first and the final message, never a question, a block or a state change; the
+  per-TC `req-sha256` freshness is unchanged. An existing spec-folder copy is refreshed after a patch
+  (`patch-rules.md` §4b) — never created. A path to an exported copy is redirected to its source. The two header
+  lines are never written. Same two hash commands pre-approved.
+- **link-qc-5 3.5.0 (MINOR), link-qc-5L (lite), link-qc-13-test-run-manual-cli:** the same spec-version check at
+  intake — one warning line (first message, `### Deviations`, final message), never a gate, never a pipeline stop,
+  never a changed verdict; an Azure DevOps entry is compared by skill 5 only under `ado_mode = linked`. An exported
+  copy is never the input. The return's `TC document` / `Source document` line carries the result. Hash commands
+  pre-approved in 5L and 13 (skill 5 already has `Bash`).
+- **link-qc-9-retesting:** the same warning for the documents of the TCs it retests (step 1); never a BLOCKED, a
+  route change or a verdict.
+- **Docs:** README (skill 3 section, *Shared conventions*), CLAUDE.md (two hard rules, the TC-contract list,
+  `allowed-tools`), the INPUT files of skills 3, 4, 5 and 13.
+- **Limits:** a spec file holding several stories changes for all of them when any story changes — the warning names
+  the FILE. Skills without Azure DevOps access report an Azure DevOps source as `not checked`. An *approve now* by
+  skill 5 / 13 is not mirrored into a spec-folder copy (the next skill 3 / 4 write refreshes it).
+
 ### Two new skills — 15 the self-hosted pipeline agent, 16 the Classic pipeline for the automation
 
 User decision, 2026-12-03. Both are optional, beside the chain and gate nothing. The sync set is nineteen folders; `/sync-skills`

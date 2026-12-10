@@ -110,7 +110,7 @@ node .Codex/skills/link-qc-1-generate-update-testing-structure/scripts/selftest.
   Change a name there first, then everywhere it is echoed in prose.
 - **Skill versions** (`skillVersion` / `compareSemver` / `versionStatus` in `lib.mjs`): the ONE source of a
   skill's version is its SKILL.md front-matter `metadata:` → `version: "x.y.z"` (Agent Skills form; only skill 5
-  declares one besides the two pipeline skills (15 and 16, 1.0.0 each) — 3.4.3; 5L carries its own, 1.7.0). `sync-qa-skills.mjs` reports `versions[]` (installed vs source, `versionStatus` current ·
+  declares one besides the two pipeline skills (15 and 16, 1.0.0 each) — 3.5.0; 5L carries its own, 1.7.0). `sync-qa-skills.mjs` reports `versions[]` (installed vs source, `versionStatus` current ·
   update-available · ahead-of-source · not-installed · pre-versioning · unversioned; `--apply` adds
   `installedAfter` / `statusAfter`, a self re-run `installedBefore`); `scanSuite().versions` feeds the
   `QA Skills` row and a version behind the source makes `Skills current` WARN. Bump rule: **MAJOR** — a

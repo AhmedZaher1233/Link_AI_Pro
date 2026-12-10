@@ -239,6 +239,21 @@ connection strings never appear. The layer of each TC (ui · api · db · api+db
 lines and recorded in a `Test layers:` header line; an unclassifiable TC blocks the page. Browser-only runners (skill 4,
 5b) never pass a backend line: it is reported out of tool.
 
+**Spec version and the optional spec-folder copy.** The TC document's header records what it was designed from —
+`Source version: {spec / REQ path} — sha256 {12 chars}` (or `Azure DevOps #{id} — rev {n}`), written on a fresh design
+and on an existing-TC update, never by `--revision`. Every skill that later uses the document (4, 4L, 5, 5L, 13, 9)
+compares that line with the spec as it is now and shows ONE warning when the spec changed — it never blocks, asks or
+changes a result (see *Shared conventions*). When the source is a spec file in the project (for example
+`docs/specs/{name}/spec.md`), skills 3 and 3L first look whether another spec folder of the project already holds
+test-case markdown files. None → the question is not asked and no copy is made. Found → they ask ONCE (naming what
+they found) whether `TEST-CASES-{feature}.md` and `TEST-DATA-{feature}.md` are also copied into this spec's folder
+(`{spec folder}/test-cases/`); `--export-to-spec [<folder>]` /
+`--no-export-to-spec` answer in advance, the answer is saved in the learning file, and "no" (or a pipeline run with no
+answer) keeps the manual test-cases folder only. A copy starts with an `EXPORTED COPY — source: …` marker line, is
+recorded in the `Spec-folder copy:` header line, is refreshed by skills 3 / 4 / 4L when they change the document, and
+is never an input: review, approval, validation, automation and publishing always use the document under
+`Testing/Manual_Test/TestCases`.
+
 ### 4 — validate-manual-test-cases-cli (optional)
 Takes an existing TC document (pending or approved) and walks it through the **running
 application** with Microsoft's **`playwright-cli`** (`@playwright/cli`) — targeted discovery,
@@ -707,6 +722,13 @@ holding the TC document, the test-data file, the rendered review page and (Arabi
 sidecar (skill 3, patched in place by skill 4; skill 4 adds `evidence/`), the beautified upload document and `ADO-MAP.md`
 (the publisher — the Link QC Workbench app) — mirroring the requirement folder, `SPEC-*` parent included. Skill 5's (and 5b's) reports, logs
 and screenshots mirror it again.
+
+**Spec version — an alert, never a gate** — skill 3 / 3L record the spec version in the TC document's
+`Source version:` line; skills 4, 4L, 5, 5L, 13 and 9 hash the source again at intake and, when it changed, print
+`⚠ Spec changed since these test cases were generated — {source}: recorded {old}, now {new}` in the first and the
+final message (the runners also as a `### Deviations` bullet) and continue. A document without the line, a missing
+file or a source the skill cannot read is reported `not checked` — never `unchanged`. Nothing is asked, blocked,
+reset or re-scored because of it; bringing the test cases in line is skill 3's existing-TC update.
 
 **Human gates** — skill 3's TC document must be approved by a human before skills 5 and 5b
 run (or approved / waived in their one approval question); skill 11's findings must be approved by the Product Owner before they become knowledge;

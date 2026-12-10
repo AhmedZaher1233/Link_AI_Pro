@@ -16,6 +16,12 @@ existing document and designs nothing". The resolved `{tc_output_folder}` is sta
 and is immutable for the run (SKILL.md 9b). A same-story folder at another level (flat `US-*`
 while a `SPEC-*/US-*` twin exists) is reported and never written to.
 
+**An exported copy is never the input.** A file whose first line is `<!-- EXPORTED COPY — source:
+{path} · … -->` (skill 3's optional spec-folder copy) is not a TC document: resolve the source path
+the marker names, use that document and its folder, and say so once ("the path you gave is an
+exported copy — validating {source}"). Source missing → BLOCKED "document not found", naming both
+paths; never validate or patch the copy itself.
+
 Companion files in the same folder, read when present: `TEST-DATA-{feature}.md` (the test-data
 inventory you patch — missing → validate the TCs, put data findings under Open Findings, tell the
 user to re-run skill 3; never author the file — its `## 0. Environment` / `## 1. Accounts` /
@@ -43,6 +49,31 @@ this run's decision (the page is English unless this run passes `--lang ar` or s
 rewrite the line to what you render), the existing `PB-*` and `Q-*` ids (reused, never
 reallocated), the TCs carrying a `[HUMAN]` step (walked up to it, never past it), and the current
 per-TC `Validation` values with their evidence stamps.
+
+## 2b. Spec-version check — alert only (SKILL.md invariant 19)
+
+Read the document's `**Source version:**` header line — skill 3's record of what the test cases
+were designed from, entries `{source} — {version}` separated by ` ; `. For each entry get the
+version as it is now and compare:
+
+| Entry | Version now |
+|---|---|
+| `{project-relative path} — sha256 {12 chars}` | hash the file with ONE read-only command (`sha256sum {file}`; `shasum -a 256 {file}` where that is the tool), first 12 characters. Never compute a hash in your head |
+| `Azure DevOps #{id} — rev {n}` | not checked — this skill has no Azure DevOps access |
+| `… — not versioned` | not checked |
+
+| Result | What you say — once in the first message of the run, once in the final message |
+|---|---|
+| every checked entry equal | nothing (the final message may say "spec version: unchanged") |
+| an entry differs | `⚠ Spec changed since these test cases were generated — {source}: recorded {old}, now {new}. The test cases may not match the current spec; re-review them with skill 3 (existing-TC update). Continuing.` |
+| file gone, hash command unavailable or refused, Azure DevOps entry, `not versioned` | `Spec version not checked — {source}: {reason}.` |
+| no `Source version:` line (designed before this rule) | `Spec version not recorded in this document — not checked.` |
+
+That is all it does. It is never a question, a wait or a BLOCKED; it changes no `Status`, no
+`Validation` state, no walk set and no coverage figure; you never write or correct the line; and
+you never say "unchanged" for an entry you did not actually compare. `--audit` and READ-ONLY runs
+show it too. (The per-TC `req-sha256` freshness pass of `patch-rules.md` §1 is separate: it reads
+the cited acceptance-criterion text and may reset a TC to `draft (stale — requirement)`.)
 
 ## 3. playwright-cli probe, then the ONE combined ask
 

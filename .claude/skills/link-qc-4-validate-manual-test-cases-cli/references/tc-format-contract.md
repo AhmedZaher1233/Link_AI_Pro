@@ -82,7 +82,9 @@ the summary-table design columns, `## Traceability Matrix`, `## Negative Coverag
 `## Standards Alignment`, `## Requirement Coverage Score`, `## Manual-Only Scenarios`,
 `## Existing-TC Analysis`, `Requirement coverage (weighted)`, `Manual-only scenarios`,
 `Total test cases`, `Smoke TCs`, `Automation candidates`, `Tag convention`, `Scope`, `Generated`,
-`Entry case`, the frozen anchors and their order, and the TC set itself (no TC added, removed or
+`Source version` (skill 3's record of the spec version — compared at intake for the alert, never
+written), `Spec-folder copy` (skill 3's record of the export folder — followed by `patch-rules.md`
+§4b, never written), `Entry case`, the frozen anchors and their order, and the TC set itself (no TC added, removed or
 renumbered). `Review page language` is rewritten to what this run rendered (English unless
 `--lang ar`) — a record, never an input.
 

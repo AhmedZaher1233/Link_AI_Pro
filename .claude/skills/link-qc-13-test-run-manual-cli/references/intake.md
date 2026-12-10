@@ -17,6 +17,11 @@ approved — this skill executes an approved document and designs nothing". The 
 `{tc_output_folder}` is stated in the chat and is immutable for the run. A same-story folder at
 another level (flat `US-*` while a `SPEC-*/US-*` twin exists) is reported; the approved one wins.
 
+**An exported copy is never the input.** A file whose first line is `<!-- EXPORTED COPY — source:
+{path} · … -->` (skill 3's optional spec-folder copy) is not a TC document: use the source the
+marker names — its folder is `{tc_output_folder}` — and say so once; source missing → BLOCKED
+"document not found", naming both paths. Never run, approve or hash the copy.
+
 Companion files in the same folder, **read when present, never written** (this skill writes
 nothing into the TC folder — not a state, not a stamp, not a data status): `TEST-DATA-{feature}.md`
 (its `## 0. Environment` / `## 1. Accounts` / `## 2.` rows are what every `[E{n}]` / `[A{n}]` /
@@ -64,6 +69,30 @@ Also note, for the plan (`run-plan.md` §1): every TC's `Stage`, `Smoke`, `Type`
 the TCs with an `AI Oracle` field (and their `Repeats` / `Pass threshold`), the TCs carrying a
 `[HUMAN]` step, and the highest `BUG-{n}` already in `{bug_report_md}` (ids continue from it,
 whoever wrote it — `execution-rules.md` §7).
+
+## 2b. Spec-version check — an alert, never part of the entry gate
+
+Read the document's `**Source version:**` header line — skill 3's record of what the test cases
+were designed from, entries `{source} — {version}` separated by ` ; `. For each entry get the
+version as it is now and compare:
+
+| Entry | Version now |
+|---|---|
+| `{project-relative path} — sha256 {12 chars}` | hash the file with ONE read-only command (`sha256sum {file}`; `shasum -a 256 {file}` where that is the tool), first 12 characters. Never compute a hash in your head |
+| `Azure DevOps #{id} — rev {n}` | not checked — this skill has no Azure DevOps access |
+| `… — not versioned` | not checked |
+
+| Result | What you say — in the first message of the run, as one `### Deviations` bullet of the phase, and in the final message |
+|---|---|
+| every checked entry equal | nothing (the return's `Source document` line says `Spec version unchanged`) |
+| an entry differs | `⚠ Spec changed since these test cases were generated — {source}: recorded {old}, now {new}. The test cases may not match the current spec; re-review them with skill 3 (existing-TC update). Continuing.` |
+| file gone, hash command unavailable or refused, Azure DevOps entry, `not versioned` | `Spec version not checked — {source}: {reason}.` |
+| no `Source version:` line (designed before this rule) | `Spec version not recorded in this document — not checked.` |
+
+That is all it does: never a question, a wait or a BLOCKED (interactive or not); it changes no
+status, no stage, no verdict and no bug; it is never a reason to skip a TC; nothing is written
+into the TC document; and "unchanged" is never said for an entry that was not actually compared.
+`--audit` shows it too.
 
 ## 3. playwright-cli probe, then the ONE combined ask
 

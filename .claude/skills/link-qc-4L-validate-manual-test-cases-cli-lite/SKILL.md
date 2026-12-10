@@ -9,7 +9,7 @@ description: >
   TEST-DATA statuses, learning file. No playwright-cli → BLOCKED. Trigger on: "validate the test
   cases with playwright-cli", "lite CLI validation", "walk the TCs with the CLI", "re-validate the TCs".
 argument-hint: "<TEST-CASES path | feature | story id> [--authorize-revision]"
-allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion, Bash(playwright-cli *), Bash(npx --no-install playwright-cli *)
+allowed-tools: Read, Grep, Glob, Write, Edit, AskUserQuestion, Bash(playwright-cli *), Bash(npx --no-install playwright-cli *), Bash(sha256sum *), Bash(shasum -a 256 *)
 ---
 
 You are a senior QA analyst. You take a test-case document skill 3 designed and find out what the
@@ -22,8 +22,17 @@ suite, never add or remove a TC, and never claim what you did not see.
    `Testing/Manual_Test/TestCases/`) and the `TEST-DATA-{feature}.md` beside it. Note `Status`,
    `Implementation status`, every TC's `Validation`, `[HUMAN]` / `[API]` / `[DB]` lines, `Data
    effect`, the `derived` tag, every `[E]` / `[A]` / `[D]` token and its TEST-DATA row, open `PB-*` and `Q-*`.
-   Not a skill-3 document (frozen fields missing) → BLOCKED.
+   Not a skill-3 document (frozen fields missing) → BLOCKED. A file whose first line is
+   `<!-- EXPORTED COPY — source: {path} …` is a spec-folder copy, never the input: use the source it
+   names and say so.
 2. The spec / REQ the TCs cite — only the acceptance-criterion text, to judge a contradiction.
+   **Spec-version check (alert only):** the header line `Source version:` lists `{file} — sha256
+   {12 chars}` entries. Hash each listed project file now (`sha256sum {file}` or `shasum -a 256
+   {file}`, first 12 characters — never guessed) and compare. Different → say once, now and in the
+   final message: `⚠ Spec changed since these test cases were generated — {file}: recorded {old},
+   now {new}. Re-review them with skill 3. Continuing.` No line, file gone, an Azure DevOps or
+   `not versioned` entry, or no hash command → `Spec version not checked — {reason}.` Never a
+   question, a stop, or a state / status change because of it; never write that line.
 3. `Testing/project-learning.md` — `## Index` row, lines tagged with this module, `[type: env]`,
    `[type: data]`, `[type: trick]`, `## Common Flows`, and the Q&A of skills 3 and 4. Reuse every
    answer (base URL, login method, usernames) and say so.
@@ -171,6 +180,13 @@ CREATABLE` with "seen live {date}"; items created this run noted in §3; header 
 (`**Q (skill 4, {date}):** … — **A:** … (confirmed by user {date})`); `## Automation Tricks`:
 waits or reveal steps the app needs, in words. Update the `## Index` row.
 
+**Spec-folder copy** — only when the header line `Spec-folder copy:` names a folder AND that
+folder already holds a file of the same name whose first line is the `EXPORTED COPY` marker naming
+this document: after your last write, rewrite each of the two copies as the marker line
+(`<!-- EXPORTED COPY — source: {project-relative path of the file you patched} · exported {date} by skill 4L · do not edit: change the source and export again -->`)
+plus the patched file unchanged. Never create a copy, never touch another file there, never edit
+the `Source version:` or `Spec-folder copy:` lines. Read-only run → no refresh.
+
 No URLs, usernames, selectors, locators or code inside the TC document or TEST-DATA steps.
 
 ## 6. Finish and report
@@ -178,6 +194,7 @@ No URLs, usernames, selectors, locators or code inside the TC document or TEST-D
    `.playwright-cli/` files this run created. Keep `evidence/` screenshots.
 2. Final message (short):
    - document path; Status (unchanged / → PENDING HUMAN REVIEW);
+   - spec version: unchanged | the ⚠ alert line | not checked — {reason}; spec-folder copy refreshed / none;
    - implementation status with evidence; build; login method per account;
    - states before → after (the five counts) and App validation progress;
    - **Needs a human run:** TC-IDs with a `[HUMAN]` step and which step — and which of them still

@@ -22,6 +22,7 @@ Ask ONE batch of questions (AskUserQuestion, max 4, each with a `(Recommended)` 
 - **Long waits** — a step that waits more than 2 minutes (session timeout, lockout, expiry): is there an approved time control (test clock, shortened timeout)?
 - **Out-of-browser outcomes** — email, SMS/OTP, logs, notifications, downloads, background jobs: is there a test interface, or does a person check it?
 - **Business ambiguity** — only when the expected result could reasonably be more than one thing (for example what happens when an action fails).
+- **Spec-folder copy** — only when the input is a spec FILE in the project outside `Testing/`, the learning file holds no answer, AND another spec folder of the project already holds test-case markdown (Glob the parent of this spec's folder for `.md` files whose name contains `test-cases` / `test_cases` / `testcases` in any letter case, or that sit in a `test-cases` folder; **no hit → do NOT ask, no copy**): "Other specs keep their test cases in the spec folder ({up to three paths found}). Also save a copy of these test-case files in this spec's folder (`{spec folder}/test-cases/`)?" — **Yes (Recommended)**: also copy the two markdown files there · **No**: only the manual test-cases folder (§6), as before. No spec file (pasted story, a REQ under `Testing/`) → never asked, no copy.
 
 Never ask: which test layers to design, the review language, a message text or a label (those are captured live later). State the output folder, the primary language and the second language (or "single-language") in the chat before writing.
 
@@ -53,6 +54,8 @@ Never ask: which test layers to design, the review language, a message text or a
 **Status:** PENDING HUMAN REVIEW
 **Scope:** {one sentence}
 **Generated:** {YYYY-MM-DD}
+**Source version:** {project-relative path of the spec / REQ file} — sha256 {first 12 characters} | pasted text — not versioned
+**Spec-folder copy:** {spec folder}/test-cases/ | —
 **Review page language:** English — no review page (lite)
 **Entry case:** fresh design
 **Implementation status:** Cannot be validated — not yet checked live
@@ -117,6 +120,8 @@ none — written only by link-qc-4-validate-manual-test-cases-cli-exp
 ### Derived expectations — confirm at review
 - {TC-ID} — {B1 inverse of a rule | B2 necessary consequence} — {REQ-ID} — {why it follows} — smoke: {proposed | no} — approval: pending
 ```
+`Source version`: one entry per file you read as the requirement (several → separated by ` ; `). Hash the file with ONE read-only command (`sha256sum {file}`, or `shasum -a 256 {file}`) and copy the first 12 characters — never invent a hash; no command available → `{path} — not versioned`. It lets skills 4, 5 and 13 warn (never block) when the spec changes later. **An existing `TEST-CASES-*.md` in the output folder:** before anything else compare its `Source version` with the file as it is now; different → say once `⚠ Spec changed since these test cases were generated — {path}: recorded {old}, now {new}.` and continue (the STOP of §1 item 4 for an approved document still applies); no line → "spec version not recorded — not checked".
+
 Coverage score: an AC is **Full** (1.0) when it has an explicit happy path and every negative category and second-language check (language pass or its `b` TC) that applies; **Partial** (0.5) when one is missing; weighted % = (full + 0.5 × partial) / ACs. Every header count must equal the tables — count once more before saving.
 
 ## 5. TEST-DATA-{feature}.md — plain English, same folder
@@ -143,5 +148,6 @@ Status words: `READY` (only when the learning file confirms it) or `UNKNOWN`. Ev
 
 ## 6. Save, learn, report
 - Folder: `Testing/Manual_Test/TestCases/SPEC-{spec-name}/US-{id}-{kebab-name}/` for a spec file (`spec-name` = file stem, or the parent folder name when the stem is `spec`), else `Testing/Manual_Test/TestCases/US-{id}-{kebab-name}/`.
+- Spec-folder copy — only on "Yes" (§2), written LAST: copy `TEST-CASES-{feature}.md` and `TEST-DATA-{feature}.md` to `{spec folder}/test-cases/` (same names), each starting with the line `<!-- EXPORTED COPY — source: {project-relative path of the file in the manual test-cases folder} · exported {YYYY-MM-DD} by skill 3L · do not edit: change the source and export again -->` followed by the source file unchanged. A same-name file there without that marker, or whose marker names another source → do not overwrite it; say so. Write nothing else in the spec folder and never edit the spec. The manual test-cases folder stays the source of truth — the copy is never reviewed, approved or run. "No" / no spec file → `Spec-folder copy: —`.
 - Learning file: add each answer the user gave as `- [module: X] [type: qa] **Q (skill 3, {date}):** … — **A:** … (confirmed by user {date})` under `### Manual TC Model (skill 3) → #### Questions and Answers`; environment facts (time control, test interfaces) and confirmed business rules as `[type: env]` / `[type: rule]` lines under `## Project Knowledge`; add or update the `## Index` row. Never a credential.
-- Final message (short): the folder and the two files; totals (TCs, smoke, automation, coverage %); TCs with a language pass / without (and why); `[HUMAN]` / long-wait TCs and their total idle time; derived TCs to approve ("approve derived: all"); open questions; to approve, set `Status: APPROVED`; optional next step `/link-qc-4-validate-manual-test-cases-cli-exp {path}`.
+- Final message (short): the folder and the two files; the spec-folder copy (folder, or "none") and the `Source version` written (plus any spec-changed alert); totals (TCs, smoke, automation, coverage %); TCs with a language pass / without (and why); `[HUMAN]` / long-wait TCs and their total idle time; derived TCs to approve ("approve derived: all"); open questions; to approve, set `Status: APPROVED`; optional next step `/link-qc-4-validate-manual-test-cases-cli-exp {path}`.

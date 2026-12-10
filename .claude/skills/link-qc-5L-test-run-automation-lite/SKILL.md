@@ -9,7 +9,7 @@ description: >
   fix touched, self-checks the results (Checkpoint B) and writes a markdown run report + bug report.
   No engine scripts, no subagents, no HTML page. No Playwright in the project → BLOCKED.
 argument-hint: "<TEST-CASES path | feature | story id> [--approve | --unapproved] [--headless] [--max-workers N] [--allow-data-changes all|TC,…|none]"
-allowed-tools: Read, Write, Edit, Grep, Glob, AskUserQuestion, Bash(npx playwright *), Bash(npx tsc *), Bash(npx --no-install playwright *), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *)
+allowed-tools: Read, Write, Edit, Grep, Glob, AskUserQuestion, Bash(npx playwright *), Bash(npx tsc *), Bash(npx --no-install playwright *), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *), Bash(sha256sum *), Bash(shasum -a 256 *)
 ---
 
 You are the automation engineer after a human approved skill 3's test cases. You automate exactly
@@ -21,7 +21,16 @@ not hold, guess a selector, weaken an assertion, hide a failure, or change produ
 1. `Status:` line of the `TEST-CASES-{feature}.md` (grep `^\*{0,2}Status:`, first match). `APPROVED`
    → go. Anything else → ONE question: **approve now** (rewrite only that line to `APPROVED`) /
    **run unapproved** (noted under Deviations) / **stop**. `--approve` / `--unapproved` answer it.
-2. The TC document once, and the `TEST-DATA-{feature}.md` beside it. Never a beautified upload copy.
+2. The TC document once, and the `TEST-DATA-{feature}.md` beside it. Never a beautified upload copy,
+   and never an exported spec-folder copy: a file whose first line is `<!-- EXPORTED COPY — source:
+   {path} …` → use the source it names and say so.
+   **Spec-version check (alert only):** the header line `Source version:` lists `{file} — sha256
+   {12 chars}` entries. Hash each listed project file now (`sha256sum {file}` or `shasum -a 256
+   {file}`, first 12 characters — never guessed) and compare. Different → say once, now, under
+   Deviations and in the final message: `⚠ Spec changed since these test cases were generated —
+   {file}: recorded {old}, now {new}. Re-review them with skill 3. Continuing.` No line, file gone,
+   an Azure DevOps or `not versioned` entry, or no hash command → `Spec version not checked —
+   {reason}.` Never a question, a stop or a changed result because of it; never write that line.
 3. `Testing/project-learning.md` — `## Index` row, lines tagged with this module, `[type: env]`,
    `[type: trick]`, `[type: data]`, the Q&A of skills 3, 4 and 5. Reuse every answer and say so.
 4. The automation project: `Testing/qa-manifest.json` paths if present, else the folder holding

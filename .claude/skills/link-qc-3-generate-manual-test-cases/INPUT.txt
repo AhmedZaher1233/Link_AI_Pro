@@ -40,6 +40,15 @@ OPTIONAL FLAGS:
                (a UI action followed by an API / DB check). Only confirmed layers get [API] / [DB]
                lines. No answer in a pipeline run → UI only, every skipped candidate listed as an
                open question. The answer is recorded in the "Test layers:" header line.
+  --export-to-spec [<folder>] | --no-export-to-spec
+               Answers the EXPORT GATE in advance. When the source is a spec FILE in the project
+               (for example docs/specs/{name}/spec.md), the skill first looks whether ANOTHER spec
+               folder of the project already holds test-case .md files. None → it does NOT ask
+               and makes no copy. Found → it asks ONCE whether TEST-CASES and TEST-DATA are ALSO
+               copied into this spec's folder ({spec folder}/test-cases/).
+               "No" (and a pipeline run with no answer) keeps today's behaviour: the manual
+               test-cases folder only. --export-to-spec forces a copy even with no precedent. <folder> names the spec folder yourself (any source type).
+               Your answer is saved in the learning file and reused.
   --revision   Apply the reviewer's corrections to the TCs they name (patch, never regenerate).
                A TC that skill 4 had validated and you now change is reset to draft (stale — revised).
                The corrections come from REVIEW-COMMENTS-{feature}.md (saved from the review page),
@@ -124,6 +133,17 @@ OUTPUT — WHAT YOU GET
     TEST-CASES-{feature}.md · TEST-DATA-{feature}.md · TC-REVIEW-{feature}.html
     [TC-REVIEW-STRINGS-{feature}.ar.json]
   Testing/Manual_Test/TestCases/TC-GENERATION-SUMMARY.md   (only when several stories were run)
+
+  {spec folder}/test-cases/   (ONLY when you answered yes to the export gate)
+    TEST-CASES-{feature}.md · TEST-DATA-{feature}.md   <- COPIES. The first line says "EXPORTED
+                                   COPY — source: …". Review, approve and run from the file in
+                                   Testing/Manual_Test/TestCases — never from the copy.
+
+  SPEC VERSION: the header line "Source version:" of TEST-CASES records which spec / REQ / story
+  the test cases were designed from (file hash or Azure DevOps revision). Skills 4, 4L, 5, 5L, 13
+  and 9 compare it with the spec as it is now and show a WARNING when the spec changed — they
+  never stop or ask because of it. To bring the test cases in line, run this skill again on the
+  existing test cases (existing-TC update).
 
   Testing/Requirements/[SPEC-{spec-name}/]US-{id}-{name}/REQ-{id}-{feature}.md (Case 2 only)
   Testing/project-learning.md <- updated: design knowledge, test data known, locale notes, Q&A

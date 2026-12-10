@@ -1,7 +1,7 @@
 ---
 name: link-qc-5-test-run-automation
 metadata:
-  version: "3.4.3"
+  version: "3.5.0"
 description: >
   Use for "automate the approved test cases", "run the automation", "generate playwright tests from
   the TC document", "write Playwright automation for the user story", "run the test cases for the
@@ -45,7 +45,10 @@ Missing required input → BLOCKED. Unhealthy environment → ENVIRONMENT_BLOCKE
 
 - **One document gate.** `Status: APPROVED` proceeds; anything else gets ONE question — approve now / run without
   approval / stop; `--approve` / `--unapproved` answer it in advance (`<input_gate>`). Azure DevOps is never a gate:
-  `ado_mode` is detected, never asked (`<input_gate>`).
+  `ado_mode` is detected, never asked (`<input_gate>`). **A changed spec is an alert, never a gate:** the document's
+  `Source version:` line is compared with the spec as it is now and a difference is ONE warning line (first message,
+  `### Deviations`, final message) — never a question, a stop or a changed verdict; an exported spec-folder copy is
+  never the input (`<input_gate>`).
 - **One delivery question, at the start of every run** (`<input_gate>` item 4): the report — HTML page + markdown, or
   markdown only — and the screenshots — failed TCs only (the default), every TC, or none; `--report` / `--screenshots` answer it in
   advance. Recorded in `{run_file}.delivery`; the scripts honour it (`PW_SCREENSHOTS`, verify, finalize). It never

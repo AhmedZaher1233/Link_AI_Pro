@@ -21,6 +21,11 @@ first write:
 | Markdown present, `TEST-DATA-{feature}.md` missing | Derive and write the test-data file from the markdown (§2b), and say so. |
 | Markdown in the **legacy shape** (no `Scope` / `Generated` / `Stage` / frozen anchors — the renderer's `compatibility[]` lists them) | It still renders and is still patchable. Do **not** rewrite it into the new shape on its own; add the new lines and sections only when you are already regenerating or patching that document for another reason, and say so in the final message. |
 
+**Spec-version alert — whenever a `TEST-CASES-{feature}.md` is already there** (any row above,
+`--revision` and `--audit` included): compare its `Source version:` line with the source as it is
+now (§2c). Changed → ONE alert line, then carry on with the row's normal handling; no line → "spec
+version not recorded — not checked". It never changes which row applies and never stops the run.
+
 The test-data file **follows the TC document**: it is (re)generated whenever the TC document is
 written, patched row-by-row in `--revision`, and never written in `--audit`. It carries no
 approval status of its own — the TC document's `Status:` governs both.
@@ -40,6 +45,8 @@ Write to `{tc_output_folder}` (one folder per User Story — create it if missin
 **Status:** PENDING HUMAN REVIEW
 **Scope:** {one sentence — what this story's TCs cover; the page's subtitle}
 **Generated:** {YYYY-MM-DD}
+**Source version:** {source} — {version}[ ; {source} — {version} …]   ← what this set was designed from (§2c); written on a fresh design and an existing-TC update, never by `--revision`
+**Spec-folder copy:** {project-relative export folder}/ | —   ← where the exported copy lives (§2d); `—` when the tester said no or no spec folder exists
 **Review page language:** {English | Arabic} — see TC-REVIEW-{feature}.html   ← a RECORD of what this run rendered, rewritten every run; it never decides a later run's language
 **Entry case:** {fresh design | existing-TC update | story retrieved from Azure DevOps/Word}
 **Implementation status:** {Implemented | Partially implemented | Not implemented | Cannot be validated} — {tester's answer {date} | skill-4 report {path} | not yet checked live}
@@ -61,7 +68,8 @@ Every header count must equal what the tables below say — the renderer recompu
 reports a `MISMATCH` otherwise (fix the header, re-render). `Tag convention` is informational
 (the publisher reads it; the renderer does not count it). `Test layers` is a record of the layer gate
 (optional; the renderer shows it and checks every TC's derived layer against it — a TC whose
-layer the line does not list is a warning).
+layer the line does not list is a warning). `Source version` and `Spec-folder copy` are records
+too: the renderer, the publisher and the TC hash ignore them.
 
 Then the **frozen level-2 anchors, in this order** (`html-page.md` §3): `## Summary` (table: ID,
 Type, Locale, Requirement, Stage, Smoke, Automation Candidate, Data effect, Shared data, Tags,
@@ -165,12 +173,81 @@ Filling rules:
 | **Environment** | Always `not checked` from this skill; skill 4 replace it with `{env} checked {date}`. |
 | **Counts** | Header counts equal the table rows (self-review check 14). |
 
+## 2c. `Source version:` — which spec this set was designed from (SKILL.md invariant 17)
+
+One entry per source this run READ as the requirement (every `spec_sources` file; the work item
+when the story was retrieved from Azure DevOps this run — Case 2 lists both the work item and the
+REQ file it wrote), separated by ` ; `:
+
+| Source | Entry |
+|---|---|
+| A file in the project (spec, `REQ-*.md`, a Word / markdown export) | `{project-relative path} — sha256 {first 12 characters of the SHA-256 of the file's bytes}` |
+| An Azure DevOps work item | `Azure DevOps #{id} — rev {the work item's revision number as the MCP returned it}` |
+| A file outside the project, pasted text, or a file that could not be hashed | `{file name \| pasted text} — not versioned` |
+
+Hash a file with ONE read-only command (`sha256sum {file}`; `shasum -a 256 {file}` where that is
+the tool) and copy the first 12 characters — never compute a hash in your head, never invent one;
+no command available or refused → `not versioned`. The line carries no date and no other text, so
+the same source always gives the same line.
+
+**Who writes it.** This skill, on a fresh design and on an existing-TC update (Case 1 re-reviews
+the whole set against the current source, so it rewrites the line). `--revision` never rewrites it
+— and never adds it to a document that lacks it. No other skill writes it.
+
+**The check — alert only, the same in every skill that uses the document.** Read the line; for
+each entry get the version as it is now (a project file: hash it again; an Azure DevOps entry: the
+work item's revision, only when the Azure DevOps MCP is attached and answers; `not versioned`: not
+checked) and compare:
+
+| Result | What you say — once in the first message, once in the final message |
+|---|---|
+| every checked entry equal | nothing (the final message may say "spec version: unchanged") |
+| an entry differs | `⚠ Spec changed since these test cases were generated — {source}: recorded {old}, now {new}. The test cases may not match the current spec; re-review them with skill 3 (existing-TC update). Continuing.` |
+| the file is gone / the work item is unreachable / the entry is `not versioned` | `Spec version not checked — {source}: {reason}.` |
+| the document has no `Source version:` line (designed before this rule) | `Spec version not recorded in this document — not checked.` |
+
+It is information for the tester and nothing else: never a question, never a wait, never BLOCKED,
+never a reason to change `Status`, a `Validation` state, a TC or the coverage score, and never
+"unchanged" for an entry that was not actually compared. A spec file that holds several stories
+changes for all of them when any story changes — the alert says the FILE changed, not that this
+story did.
+
+## 2d. The spec-folder copy — optional export (SKILL.md invariant 18)
+
+Only when the export gate said yes (`entry-cases.md` §1 — it is asked only when the precedent scan
+found test cases in another spec folder; `--export-to-spec` is a yes without a scan), or the existing document's
+`Spec-folder copy:` line names a folder (a `--revision` run follows that line without asking). It
+is the LAST write of the run, after the markdown, the test-data file and the rendered page:
+
+1. **What is copied:** `TEST-CASES-{feature}.md` and `TEST-DATA-{feature}.md` — nothing else (no
+   review page, sidecar, comments file, evidence or summary).
+2. **Where:** `{spec_export_folder}` (`{spec folder}/test-cases/`), the same file names. Create the
+   folder if missing. Record it in the document's `Spec-folder copy:` line BEFORE copying, so the
+   copy carries the same line.
+3. **Shape:** the first line is the marker, then the source file's bytes unchanged:
+   `<!-- EXPORTED COPY — source: {project-relative path of the file in {tc_output_folder}} · exported {YYYY-MM-DD} by skill 3 · do not edit: change the source and export again -->`
+4. **Guard:** a file of that name already in the export folder is overwritten only when its first
+   line is this marker AND names the same source path. No marker (someone's own file) or another
+   source (another story with the same feature name) → do not write it; report the path and
+   continue — the run's deliverables are complete without the copy.
+5. **Truth:** `{tc_output_folder}` stays the only source of truth. Reviewing, approving,
+   validating, automating and publishing happen there; a copy can lag behind (a status set later by
+   skill 5 / 13 is not mirrored) and is refreshed by the next skill 3 run or skill 4 / 4L patch.
+   Never read a copy back as input — a file that starts with the marker is not a TC document; use
+   the source it names.
+6. **Nothing else in the spec folder is touched** — not the spec, not a plan, not another file.
+
+"No" / no spec folder → `Spec-folder copy: —`, nothing written outside `{tc_output_folder}`.
+An existing copy is never deleted by a later "no": say that it is no longer refreshed.
+
 ## 3. Update `{learning_file}`
 
 Per `learning-file.md` "Write": new design knowledge, data items the file did not know as
 `UNKNOWN` are **not** written (only confirmed facts are); this run's **confirmed** user answers →
 `### Manual TC Model (skill 3) → #### Questions and Answers` with `(confirmed by user {date})`;
 project-wide facts → `## Project Knowledge`; `[similar: …]` links and the `## Index` row updated.
+The export-gate answer (§2d) is such a confirmed answer: write it once as a `[type: qa]` line
+("spec-folder copy of the test cases: yes / no"), so later runs reuse and state it.
 Deduplicate by grepping the tags first; update contradicted entries; keep it simple English with
 no code identifiers, never a credential, never an unanswered recommendation.
 
@@ -212,7 +289,12 @@ Tell the reviewer, explicitly:
    the TCs is a reference to it (`[E1]`, `[A1]`, `[D2]`), so the TCs carry no literal URL or
    username. Name the TCs with `[HUMAN]` steps and the interface each lacks. Also name the
    resolved `{tc_output_folder}` and mention any stray same-story folder found at another level
-   (never touched).
+   (never touched). Spec-folder copy: the export folder and the files copied (or skipped by the
+   guard, and why) — with the reminder that the copy is a read-only export and
+   `{tc_output_folder}` is where the document is reviewed and approved; or "no copy (your
+   answer / no spec folder / not asked — no other spec folder of this project holds test cases;
+   `--export-to-spec` asks for one)". Spec version: the `Source version:` line written, and any
+   spec-version alert of this run (§2c) repeated.
 2. **Every TC is `draft — not app-validated`** (or `not-implemented — pending implementation`
    where the story is not built) — designed from the requirement, not yet seen in the
    application; App validation progress is `0/{N}`. The requirement coverage score is
@@ -290,6 +372,11 @@ over the open entries.
 - Keep status `PENDING HUMAN REVIEW`. If the document was `APPROVED`, patching it means the
   source revision changed — say in the final message that the test cases need publishing again when an
   `ADO-MAP.md` exists.
+- **Spec version and spec-folder copy.** Run the spec-version check first (§2c) and show its alert
+  when the source changed — then patch as asked; never rewrite the `Source version:` line here
+  (recommend the existing-TC update when the spec changed). When the document's `Spec-folder
+  copy:` line names a folder, refresh the two copies after the last write (§2d) — never ask the
+  export question in this mode.
 - Include a **Corrections Applied** table: | Feedback item | TC-ID(s) | Fix applied |
 - Add any newly confirmed knowledge to `{learning_file}`.
 - Ambiguous feedback → an open question in the `open-questions.md` shape; do not guess intent.
@@ -307,6 +394,8 @@ over the open entries.
 **Implementation status:** {Implemented | Partially implemented | Not implemented | Cannot be validated} — {tester's answer | skill-4 report | not yet checked live}
 **Deliverables:** {tc_output_folder}/TEST-CASES-{feature}.md · {tc_output_folder}/TEST-DATA-{feature}.md · {tc_output_folder}/TC-REVIEW-{feature}.html {· TC-REVIEW-STRINGS-{feature}.ar.json}
 **Review page language:** {English | Arabic} — {flag | default} {· PREVIEW — {n} strings outstanding} {· Arabic sidecar on disk — pass --lang ar to render it}
+**Source version:** {the line written} {· ⚠ spec changed since the existing document was generated — {source}: {old} → {new} | · not checked — {reason}}
+**Spec-folder copy:** {export folder — TEST-CASES + TEST-DATA copied | {file} skipped — {guard reason} | none — tester's answer {flag | asked | learning file} | none — not asked: no other spec folder holds test cases | none — no spec folder}
 **Render:** gate {PASS | MISMATCH fixed → PASS} · compatibility {none | list} · warnings cleared {data-literal 0 · data-ref-unresolved 0 · narrative-not-english 0}
 **References:** {n} environment rows · {n} accounts · {n} data items — every token resolved
 **Human steps:** {n} TCs with a [HUMAN] step ({TC-IDs} — interface lacking: {mail sandbox | SMS test provider | …}) | none
@@ -332,7 +421,8 @@ over the open entries.
 **Corrections Applied:** {table}
 **Not addressed:** {item + reason, or "None"}
 **Validation states reset:** {TC-IDs now draft (stale — revised), or "none"} → re-validate with skill 4
-**Files patched:** markdown {TC-IDs + header counts recomputed} · test-data file {items patched + counts recomputed | "untouched"} · page re-rendered {gate}
+**Files patched:** markdown {TC-IDs + header counts recomputed} · test-data file {items patched + counts recomputed | "untouched"} · page re-rendered {gate} · spec-folder copy {refreshed in {folder} | none}
+**Spec version:** {unchanged | ⚠ changed — {source}: {old} → {new} (line not rewritten — existing-TC update recommended) | not checked — {reason}}
 **Learning file:** read {sections/tags} · updated {N added / M updated | "no new knowledge"}
 ```
 
@@ -343,6 +433,7 @@ over the open entries.
 **Entry case:** {resolved case} · **Implementation status:** {status — source}
 **Existing deliverables:** {path — Status / TC count / date / skill 4 stamp, or "none"}
 **Would write:** {files} · **Would overwrite:** {files, or "nothing"}
+**Spec version:** {existing document: unchanged | ⚠ changed — {source}: {old} → {new} | not checked — {reason} | no existing document} · **Spec-folder copy:** {would ask — precedent: {paths found} | {folder} (flag / learning file / header line) | none — not asked: no other spec folder holds test cases | none — no spec folder}
 **Planned coverage:** {N} TCs ({breakdown}) · {x}% weighted over {ACs} ACs
 **Planned test data:** {N} items — {n} already known READY from the learning file · {n} unknown
 {Case 1: **Planned dispositions:** {kept}/{updated}/{merged}/{removed}/{new}}
@@ -364,7 +455,9 @@ over the open entries.
 - [ ] Layer gate: API / persistence candidates asked ONCE (or answered by `--layers`); `[API]` / `[DB]` lines only for confirmed layers, the `Test layers:` header recording the answer, every skipped candidate a `Q-{n} (layer candidate)`; no derived layer `unknown`; paths / tables only inside marker lines and only when the approved source names them; data-changing backend TCs on run-created / "created by preparation" records with a read-back line; `Environment class` row present for their environments (self-review check 20)
 - [ ] `Tags:` present on every TC (`—` when none); `**Tag convention:**` header line present
 - [ ] Pre-write guard run: no approved document overwritten without an explicit instruction; publish-again note given when it was and an `ADO-MAP.md` exists; a legacy-shape document not rewritten wholesale on its own
-- [ ] Writes confined to `{tc_output_folder}`, `{requirements_folder}` and `{learning_file}` — no spec, steering, source, ADO-MAP or automation file touched
+- [ ] Writes confined to `{tc_output_folder}`, `{requirements_folder}` and `{learning_file}` — plus, only after the tester's yes, the two marked copies in `{spec_export_folder}`; no spec, steering, source, ADO-MAP or automation file touched
+- [ ] `Source version:` header line written from a real hash / work-item revision for every source read (never invented; `not versioned` when it could not be read); on a run over an existing document the spec-version check ran and its alert — if any — was shown in the first and the final message, and nothing was blocked, asked or changed because of it
+- [ ] Export gate: precedent scan run first — asked ONCE only when a spec folder exists, another spec folder of the project already holds test-case markdown, and no flag / learning-file answer / header line answered it; no precedent → not asked, no copy; "no" or no spec folder → `Spec-folder copy: —` and nothing written outside `{tc_output_folder}`; "yes" → both copies written LAST with the marker line, the guard respected, `Spec-folder copy:` naming the folder
 - [ ] Case 1: existing TCs read from their stated source; every original TC accounted for once in the Existing-TC Analysis table; set NOT regenerated from scratch
 - [ ] Case 2: User Story retrieved via Azure DevOps MCP (or docx MCP / exported text); structured requirement file written to `{requirements_folder}` and used as the spec source
 - [ ] No browser opened, no URL or credential asked — implementation status taken from the tester / a skill-4 report, else `Cannot be validated — not yet checked live`, with its source in the header

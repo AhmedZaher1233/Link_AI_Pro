@@ -46,7 +46,7 @@ result stale, the report set published by `run-data.mjs publish`, and the run `A
 A passing suite is not a passed gate.
 
 **{Feature} · {User Story ID — title} · Phase {N}** — **Acceptance:** ACCEPTED · **Checkpoint A:** PASS · **Checkpoint B:** PASS (gate records `.runs/phase-{N}.checkpoint-{A|B}.json`)
-**TC document:** {path} · Status {APPROVED | APPROVED — set this run on the user's instruction | {value} — run without approval (user decision, {date})} · **Environment:** {env} · **Azure DevOps:** {`linked` — close-out {done: {n} TCs Automated, US comment {link} | what failed} | `local` — {reason}; publishing is not required}
+**TC document:** {path} · Status {APPROVED | APPROVED — set this run on the user's instruction | {value} — run without approval (user decision, {date})} · Spec version {unchanged | ⚠ changed since the test cases were generated — {source}: {old} → {new} (alert only) | not checked — {reason} | not recorded} · **Environment:** {env} · **Azure DevOps:** {`linked` — close-out {done: {n} TCs Automated, US comment {link} | what failed} | `local` — {reason}; publishing is not required}
 **Results of record:** {passed} passed · {failed} failed · {incomplete} incomplete · {skipped} skipped · {not_run} not run · {partial} partial — of {N} TCs · smoke gate {passed | healed-then-passed ({n} cycles)} · re-run {n} TCs ({i} impacted · {v} no verdict), {b} burn-in — or "not needed" · results fresh (`stale: []`)
 **Coverage (three separate figures):** requirement outcome Full {n} · Partial {n} · Missing {n} · Assumed {n} of {N} · TC automation {x}% (target {t}% — {PASS | user override | report-only}) · execution pass rate {p}%
 **Timeouts:** test {s} · step {s} · action {s} · navigation {s} · expect {s} — {n} calibrated ({key from → to — evidence}, or `none`) · {n} watchdog stops · probe {PASS | NOT_RUN — reason} · unlimited action / navigation timeouts {`none` | where} (the full record: `{run_file}.timeouts`)
@@ -139,6 +139,9 @@ lives). A line that does not hold → `## BLOCKED` for the affected scope.
 - [ ] Approval per `<input_gate>`: `APPROVED` proceeded, otherwise ONE question or `--approve` /
       `--unapproved`; *approve now* rewrote only the `Status:` line; *run without approval* recorded on
       the `Source document` line, in `### Deviations` and in the final message; never persisted
+- [ ] Spec-version check per `<input_gate>`: the `Source version:` line compared from a real hash / revision;
+      a changed spec shown as ONE alert (first message, `### Deviations`, final message) or "not checked"
+      with its reason — nothing asked, blocked or changed because of it; an exported copy never the input
 - [ ] User Story id resolved without Azure and confirmed before any folder was named (`<input_gate>`)
 - [ ] `ado_mode` derived and stated; the run never blocked, paused or degraded for Azure, the user never
       asked to publish; ADO auth only under `linked`, 401 / 403 → `local`, no token

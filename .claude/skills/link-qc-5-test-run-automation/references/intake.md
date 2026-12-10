@@ -45,6 +45,28 @@ Required inputs — missing from the task input AND the learning file → ASK th
    `draft — not app-validated` (skill 3 design-only; the optional
    `link-qc-4-validate-manual-test-cases-cli` never ran) is accepted as it is — never ask the user to
    run skill 4 first.
+   **An exported copy is never the input.** A file whose first line is `<!-- EXPORTED COPY — source:
+   {path} · … -->` (skill 3's optional spec-folder copy) is not the TC document: use the source the
+   marker names — its folder is `tc_output_folder` — and say so once; source missing → ask for the
+   document path (interactive) or BLOCKED (pipeline). Never read, approve or hash the copy.
+   **Spec-version check — an alert, never a gate.** Grep the header's `**Source version:**` line
+   (skill 3's record of what the test cases were designed from: `{source} — {version}` entries
+   separated by ` ; `). Per entry: a project file `— sha256 {12 chars}` → hash the file now with ONE
+   read-only command (`sha256sum {file}`; `shasum -a 256 {file}` where that is the tool) and compare
+   the first 12 characters; `Azure DevOps #{id} — rev {n}` → compare the work item's revision only
+   under `ado_mode = linked` (the story fetch already made — no extra Azure call under `local`);
+   `not versioned` → not checked. Then, in the first message of the run:
+   - an entry differs → `⚠ Spec changed since these test cases were generated — {source}: recorded
+     {old}, now {new}. The test cases may not match the current spec; re-review them with skill 3
+     (existing-TC update). Continuing.`
+   - file gone / not comparable / hash command unavailable → `Spec version not checked — {source}:
+     {reason}.`; no `Source version:` line → `Spec version not recorded in this document — not
+     checked.`; all equal → nothing.
+   The same line goes into the phase's `### Deviations` (one entry of the judgements'
+   `deviations[]`) and the final message. It is information only: never a question, a wait, a
+   BLOCKED or a pipeline stop; it changes no status, scope, verdict, coverage figure or gate, is
+   never recorded as a product or test defect, and this skill never writes that header line. A hash
+   is never invented and "unchanged" is never said for an entry that was not compared.
 2. **User Story ID or name** — resolved WITHOUT Azure, in this order:
    task input → the approved TC document's frontmatter (`User Story` / `us_id`) →
    the `tc_output_folder` leaf name `US-{id}-{name}` → **ask the user**.

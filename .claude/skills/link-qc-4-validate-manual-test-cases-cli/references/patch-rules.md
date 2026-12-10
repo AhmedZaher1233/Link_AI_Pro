@@ -170,6 +170,23 @@ strings and new PB / Q entries come back `null` or `stale`) → fill only those 
 strings outstanding", never "Arabic page delivered". A hand-edited page is refused by the
 renderer — tell the user what would be lost before `--force`.
 
+## 4b. Spec-folder copy — refresh an existing export, never create one
+
+Skill 3 may have exported a copy of the two markdown files into the spec's folder (the tester's
+choice there). After your last write to `TEST-CASES` / `TEST-DATA` and the render:
+
+- The document's `**Spec-folder copy:**` header line is `—` or absent → nothing to do.
+- It names a folder → for each of `TEST-CASES-{feature}.md` and `TEST-DATA-{feature}.md`: when a
+  file of that name exists there AND its first line is the exported-copy marker naming this
+  document's path as the source, rewrite it as the marker line + the current file's bytes
+  unchanged — marker:
+  `<!-- EXPORTED COPY — source: {project-relative path of the file in {tc_output_folder}} · exported {YYYY-MM-DD} by skill 4 · do not edit: change the source and export again -->`
+  No such file, no marker, or a marker naming another source → write nothing there and say so in
+  the final message.
+- You never ask the export question, never create the folder or a first copy, never touch any
+  other file of that folder (the spec least of all), and never edit the `Spec-folder copy:` line.
+- READ-ONLY and `--audit` runs, and a run that changed nothing → no refresh.
+
 ## 5. Learning file — `learning-file.md`
 
 Base URL per environment (`[type: env]`), common flows walked (name + date), labels and locale
@@ -185,6 +202,11 @@ never an evidence closure written as a user answer.
 
 1. What was written, where (`{tc_output_folder}`), and whether the page is complete or an Arabic
    preview; READ-ONLY runs: "nothing written — approval intact" and the offered authorization.
+   The spec-folder copy when the document names one: refreshed in {folder} / not refreshed and why
+   (§4b).
+1b. **Spec version** (`intake.md` §2b): the alert line repeated when the spec changed since the
+   test cases were generated, the "not checked" line when it could not be compared, otherwise
+   "spec version: unchanged". Information only — it changed nothing in this run.
 2. The walk: all `N` executable TCs walked (no scope gate), and **exactly which TC-IDs still
    ended unobserved** (`inferred`, `draft`, `not-implemented`) and the reason the application
    gave for each.
@@ -231,6 +253,7 @@ never an evidence closure written as a user answer.
 **Feature:** {name} · **Document:** {path} · **Status:** {unchanged PENDING | unchanged APPROVED | APPROVED → PENDING HUMAN REVIEW (changed, authorized)}
 **Browser tool:** playwright-cli {version} ({global | project-local}) · sessions closed · snapshot files removed · **Environment:** {name} ({base URL recorded as [type: env]}) · **Build:** {version | unknown} · **Login:** {attended | secrets file} per role
 **Implementation status:** {Implemented | Partially implemented | Not implemented | Cannot be validated} — {probe · answer · report}
+**Spec version:** {unchanged | ⚠ changed — {source}: {old} → {new} (alert only — re-review with skill 3) | not checked — {reason} | not recorded in the document} · **Spec-folder copy:** {refreshed in {folder} | not refreshed — {reason} | none}
 **Walk:** all {N} executable TCs (no scope gate) · {F} common flows once · not observed: {TC-IDs with reason | none}
 **Needs a human run:** {n} — {TC-IDs (human step pending) | none}
 **Freshness:** {n} stale at intake ({reasons}) · {n} fresh at intake · all re-stamped this run
@@ -266,7 +289,9 @@ never an evidence closure written as a user answer.
 - [ ] playwright-cli probed BEFORE any ask; absent → BLOCKED with the `/sync-skills --tools` hint, nothing installed, no fallback to MCP
 - [ ] ONE combined ask (URL only if not recorded, username + login method per role, implementation status only if unknown, env notes, data-changes permission, authorization only if approved and needed); every question in the `open-questions.md` shape; no unanswered recommendation acted on
 - [ ] No password in chat, on any command line, or in any file; secrets typed by NAME only, attended login otherwise; the substitution probe ran before relying on the secrets file
-- [ ] Document located and classified (pending / approved / re-validate / legacy / invalid); `tc_output_folder` stated once and unchanged
+- [ ] Document located and classified (pending / approved / re-validate / legacy / invalid); `tc_output_folder` stated once and unchanged; an exported copy never taken as the input
+- [ ] Spec-version check run from a real hash (never invented): alert shown in the first and the final message when the spec changed, "not checked" when it could not be compared; nothing blocked, asked, reset or rewritten because of it; `Source version` / `Spec-folder copy` lines untouched
+- [ ] Spec-folder copy: refreshed only when the header names a folder that already holds a marked copy of this document; never created, never another file of that folder touched; none on READ-ONLY / audit
 - [ ] Approved document: read-only unless authorized; `Status` flipped only when something actually changed; publishing again mentioned only when `ADO-MAP.md` exists
 - [ ] Implementation status established live (probe + answer + report) and recorded with evidence; not-implemented TCs never marked validated, enhanced or as defects
 - [ ] Freshness pass run on every stamped TC; stale TCs reset with the reason and reported; nothing skipped on the strength of fresh evidence; history kept

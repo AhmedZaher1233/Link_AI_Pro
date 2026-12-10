@@ -10,6 +10,32 @@ call — check what the task input already provides:
 - Spec or requirement source (file path, or the Azure DevOps story to retrieve)
 - Implementation status, if the tester knows it
 - Output folder, if non-standard
+- **Spec-folder copy (export gate, SKILL.md invariant 18)** — only when a spec folder is known
+  (`spec_export_folder`, §3): the source is a spec FILE in the project outside the QA tree, or
+  `--export-to-spec <folder>` names one. Answered already by `--export-to-spec` /
+  `--no-export-to-spec`, by a confirmed learning-file answer (reused and stated), or by the
+  existing document's `Spec-folder copy:` line (followed and stated) → not asked. Otherwise run
+  the **precedent scan** — the question exists only for a project that already keeps test cases
+  beside its specs:
+  1. *Spec root* = the folder that holds the project's spec folders: the parent of this spec's
+     folder (`docs/specs/resource-request/spec.md` → `docs/specs/`); when the spec file sits
+     among other spec files with no folder of its own, that folder.
+  2. Glob the spec root (read-only, never the QA tree) for test-case markdown: a `.md` file whose
+     name contains `test-cases`, `test_cases` or `testcases` in any letter case (`TEST-CASES-*.md`
+     included), or any `.md` inside a folder named `test-cases` / `testcases`.
+  3. **No hit → do NOT ask.** No copy, `Spec-folder copy: —`, today's behaviour; say it once in
+     the final message ("no spec folder of this project holds test cases — no copy;
+     `--export-to-spec` asks for one"). The scan result is never saved — a later run scans again.
+  4. **A hit → ask**, as one item of the combined intake message, in the open-question shape:
+     *"Other specs of this project keep their test cases in the spec folder ({up to three paths
+     found}). Also save a copy of these test-case files in this spec's folder?"* — **A) Yes**
+     (the recommendation — it follows what the project already does) — also copy
+     `TEST-CASES-{feature}.md` and `TEST-DATA-{feature}.md` to `{spec_export_folder}` (named in
+     full) · **B) No** — keep them only in `{tc_output_folder}`.
+
+  No spec folder known (Azure DevOps story, Word document outside the project, pasted text, a
+  `REQ-*.md` under the QA tree) → never asked, no copy. A pipeline run with no answer → no copy.
+  `--revision` and `--audit` never ask it (`--audit` reports what the scan found).
 - Review-page language (`review_page_language`, §3) — one rule, never a question: *"The output
   language of a run is English unless this run's task input asks for another language
   (`--lang ar` or an explicit sentence). Nothing else decides it: not the source language, not a
@@ -30,7 +56,8 @@ override it.
 **Always state the resolved `tc_output_folder`** (and `requirements_folder` in Case 2) in the
 chat before designing anything — for single-story runs as well as for the multi-story split —
 so the user can override the location before a file is written. Once stated, the path is
-immutable for the run (SKILL.md invariant 9b).
+immutable for the run (SKILL.md invariant 9b). When the export gate said yes, state
+`{spec_export_folder}` in the same line ("copy also in …"); otherwise say nothing about it.
 
 (This skill never asks for an application URL or credentials — it opens no browser. Those
 belong to the optional `link-qc-4-validate-manual-test-cases-cli`.)
@@ -165,6 +192,7 @@ user.** Never invent a URL, a credential, or a spec path.
 | `UserStoryName` | — | `US-{storyID}-{kebab-name}` — identical to the requirement folder name skill 2 used |
 | `tc_output_folder` | `paths.manualTestCases` + `/{spec_level}{UserStoryName}/` | `Testing/Manual_Test/TestCases/[SPEC-{spec_name}/]US-{storyID}-{kebab-name}/` — MUST contain `SPEC-{spec_name}/` whenever the REQ path does; never a flat `US-*` folder for a story whose REQ sits under a `SPEC-*` parent |
 | `requirements_folder` | `paths.requirements` + `/{spec_level}US-{storyID}-{kebab-name}/` | `Testing/Requirements/[SPEC-{spec_name}/]US-{storyID}-{kebab-name}/` |
+| `spec_export_folder` | — | the optional export target (SKILL.md invariant 18). Resolution: `--export-to-spec <folder>` → `{folder}/test-cases/` · else, when the source is a spec FILE inside the project and outside the QA tree (`paths.testingRoot`, `Testing/` by default), `{folder that holds that file}/test-cases/` (`docs/specs/resource-request/spec.md` → `docs/specs/resource-request/test-cases/`) · else empty — no export, never asked. Every story of a multi-story spec shares the folder (file names carry the feature). **Immutable once resolved for the run**; never the QA tree, never outside the project |
 | `white_box_reports` | `paths.whiteBox` | `Testing/White_Box_Testing/` |
 | `learning_file` | `paths.learningFile` | `Testing/project-learning.md` |
 

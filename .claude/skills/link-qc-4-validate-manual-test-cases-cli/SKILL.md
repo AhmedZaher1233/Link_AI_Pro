@@ -15,7 +15,7 @@ description: >
   with playwright-cli", "run the CLI validation", "walk the TCs with the CLI", "re-validate
   TCs", "resolve the test data", "fill the test-data file".
 argument-hint: "[<TEST-CASES path> | <feature> | <user-story-id> | <SPEC folder>] [--authorize-revision] [--audit] [--lang ar|en]"
-allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *render-tc-review.mjs*), Bash(node *selftest.mjs*), Bash(node *capacity.mjs*), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *)
+allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *render-tc-review.mjs*), Bash(node *selftest.mjs*), Bash(node *capacity.mjs*), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *), Bash(sha256sum *), Bash(shasum -a 256 *)
 ---
 
 # Live validation of a manual test-case document through playwright-cli — optional, in place, honest
@@ -100,7 +100,10 @@ Workbench app) stays optional for skill 5.
    as `[type: env]`.
 9. **Write scope.** You write only the story folder's `TEST-CASES-{feature}.md`,
    `TEST-DATA-{feature}.md`, `TC-REVIEW-{feature}.html`, `TC-REVIEW-STRINGS-{feature}.ar.json`,
-   `evidence/PB-{n}-{date}.png` screenshots, the `TC-GENERATION-SUMMARY.md` columns when present, and `{learning_file}`.
+   `evidence/PB-{n}-{date}.png` screenshots, the `TC-GENERATION-SUMMARY.md` columns when present, and `{learning_file}`
+   — plus the refresh of an EXISTING spec-folder copy of the two markdown files, when the
+   document's `Spec-folder copy:` header line names its folder (`references/patch-rules.md` §4b;
+   you never create that export, never ask about it and write nothing else in that folder).
    Never REQ files, specs, steering, source code, `ADO-MAP.md`, the beautified document or
    automation code. `--audit` and READ-ONLY mode write nothing.
 9b. **Resolved paths are immutable for the run** — resolve `tc_output_folder` once, state it,
@@ -183,12 +186,19 @@ Workbench app) stays optional for skill 5.
     go to the learning file's `## Test Data`, never to the Q&A as "confirmed by user". Whatever
     evidence could not decide is asked in the same post-walk message; unanswered → `manual`
     recommended, question open, dependents unchanged (`references/test-data-resolution.md`).
+19. **A changed spec is an alert, never a block.** At intake compare the document's `Source
+    version:` header line (written by skill 3) with the spec / REQ as it is now
+    (`references/intake.md` §2b). Changed → ONE alert line in the first message and in the final
+    message, and the run continues exactly as planned; no line or not checkable → one "not
+    checked" line. Never a question, a wait, a BLOCKED, a status or state change, or a write to
+    that line because of it — the per-TC `req-sha256` freshness of invariant 7 is separate and
+    unchanged.
 
 ## Workflow
 
 | # | Step | Load |
 |---|------|------|
-| 1 | **Intake** — locate the document(s) (path / feature / story id / SPEC folder), read the header (`Status`, `Implementation status`, `MCP validation` stamp, `Review page language`), classify the document state (pending / approved / already validated / legacy 3b stamp / legacy / not a TC document), resolve the profile; state `tc_output_folder`. | `references/intake.md` §1-2 |
+| 1 | **Intake** — locate the document(s) (path / feature / story id / SPEC folder), read the header (`Status`, `Implementation status`, `MCP validation` stamp, `Review page language`), classify the document state (pending / approved / already validated / legacy 3b stamp / legacy / not a TC document), resolve the profile; state `tc_output_folder`; an exported copy (marker first line) is never the input — use the source it names; run the **spec-version check** (alert only, invariant 19). | `references/intake.md` §1-2b |
 | 2 | **Learning file + previous answers** — Index + tag grep (`[type: env]`, `[type: trick]`, `[type: data]`, `## Common Flows`, `## Locale Knowledge`), the model sections' Q&A (3, 4, and a legacy 3b section if present). | `references/learning-file.md`, `references/open-questions.md` §1 |
 | 3 | **Probe playwright-cli FIRST** — absent → BLOCKED (`/sync-skills --tools`). Then ONE combined ask: base URL — the `[E1]` row (unless recorded), the username of each referenced account still `unknown` in `TEST-DATA` §1, login method per account (attended / secrets file with `A{n}_USER` / `A{n}_PASSWORD` names), implementation status (only when the header says not yet checked), environment notes, data changes allowed (yes / no), and the revision authorization when the document is APPROVED and you expect changes — WAIT. Record every answer except anything secret. | `references/browser-cli.md` §1, `references/intake.md` §3 |
 | 4 | **Parse the set** — TCs and their current `Validation` + evidence stamps (and which validator wrote each), common flows (shared step prefixes) and unique tails, executable count, risk signals (they order the walk, never exclude), data-changing TCs, data items from `TEST-DATA`, open `PB-*` and `Q-*` entries, and the reviewer's open comments (`REVIEW-COMMENTS-{feature}.md` beside the document, `Reviewer comment` lines, or text pasted in chat) — each is a hint for the walk (what to look at, what the reviewer doubts), never a state and never a design change; the **data plan** — per item the ways evidence already confirms (learning file + the automation project's helpers found through the manifest paths and by search + the application's source code + creating TCs), its priority and the preparation candidates. | `references/discovery-plan.md` §1, `references/tc-format-contract.md`, `references/test-data-resolution.md` §1-§3 |
@@ -200,7 +210,7 @@ Workbench app) stays optional for skill 5.
 | 8 | **Walk — every TC** — sessions per account, login per the chosen method, discovery plan, targeted budget (snapshot once per new screen, each common flow once, every TC's unique tail), every token resolved per ID, stop at a `[HUMAN]` step (`draft — not app-validated (human step pending)`), `[API]` / `[DB]` lines out of tool (`… (api/db step — automation only)`), data-changing rules, secondary-locale policy, correction rules, outcome rule, validation states, failure rule; one progress line per screen; **prepare** every `MISSING` item with an available way before its dependents (the nine steps: temporary seed or UI journey, identifiers captured, verified on the oracle, stamped values read back, seed deleted). | `references/walk-rules.md` §2-§7, `references/browser-cli.md` §2-§9, `references/test-data-resolution.md` §4 |
 | 9 | **Test-data resolution** — one read-only look per item on its listing screen → READY / MISSING / UNKNOWN; advanced facts (exact values, required states, extra accounts, creation ways actually available) noted for the patch; then decide the way and priority of every item, log the preparations (kept → `READY`, removed → `MISSING`; `NOT CREATABLE` with evidence), close data questions by evidence, and ONE post-walk ask — keep / clean-up for every prepared record plus whatever stays undecided — WAIT only when something was prepared or is undecided. | `references/patch-rules.md` §3, `references/test-data-resolution.md` §5-§7 |
 | 10 | **Self-review** — the twelve checks; own findings fixed in place. | `references/self-review.md` |
-| 11 | **Write back** — authorization check → `TEST-CASES` patch (states + stamps with `tool: cli` and `outcome-check`, wording, header counts + progress, enhancement log append, PB upsert with screenshots, Q entries, findings) → `TEST-DATA` patch (statuses, ways, priorities, prepared-this-run, closed / open Qs) → comments: each handled entry `answered` / `declined` with a one-line Response (a design change it asks for is `answered` with the route `skill 3 --revision`; `html-page.md` §7b) → render (English by default; under `--lang ar`: `--write-skeleton` → fill `ar` → `--write`) → learning file → clean up only the prepared records the user asked to remove (default keep) → close every run session, delete the run's snapshot files → final message (incl. "Needs a human run") + structured return. | `references/patch-rules.md`, `references/html-page.md`, `references/browser-cli.md` §8, `references/test-data-resolution.md` §4, §6 |
+| 11 | **Write back** — authorization check → `TEST-CASES` patch (states + stamps with `tool: cli` and `outcome-check`, wording, header counts + progress, enhancement log append, PB upsert with screenshots, Q entries, findings) → `TEST-DATA` patch (statuses, ways, priorities, prepared-this-run, closed / open Qs) → comments: each handled entry `answered` / `declined` with a one-line Response (a design change it asks for is `answered` with the route `skill 3 --revision`; `html-page.md` §7b) → render (English by default; under `--lang ar`: `--write-skeleton` → fill `ar` → `--write`) → refresh an existing spec-folder copy (`patch-rules.md` §4b) → learning file → clean up only the prepared records the user asked to remove (default keep) → close every run session, delete the run's snapshot files → final message (incl. "Needs a human run") + structured return. | `references/patch-rules.md`, `references/html-page.md`, `references/browser-cli.md` §8, `references/test-data-resolution.md` §4, §6 |
 
 Load a reference only when its step runs. A default run needs `intake.md`, `browser-cli.md`,
 `learning-file.md`, `discovery-plan.md`, `walk-rules.md`, `patch-rules.md`,
@@ -222,7 +232,8 @@ never opens a screen beyond the probe.
 ## Permissions
 
 Read-only tools plus `Write`/`Edit` inside the paths of invariant 9, `Bash` **only** for the two
-scripts in this skill's `scripts/` folder and for `playwright-cli` (global) /
+scripts in this skill's `scripts/` folder, one read-only hash command per source file
+(`sha256sum` / `shasum -a 256`, for the spec-version check) and for `playwright-cli` (global) /
 `npx --no-install playwright-cli` (project-local) commands inside the run's own named sessions
 (`references/browser-cli.md` §2). Never `state-save`, never `--persistent`, never `install`,
 never `npm`, never a command against a session you did not open. No MCP server of any kind: no
@@ -247,7 +258,8 @@ the header lines `Implementation status`, `MCP validation` (counts + the stamp `
 `## Enhancement Log` (append), `## Potential Bugs` (upsert; `pb-meta` gains `screenshot:`),
 `## Open Questions` and the `## Open Findings` buckets; `Status` only per invariant 5. You never
 touch a design field (incl. `Tags`), the summary-table design columns, the coverage /
-traceability / manual-only tables (invariant 6), the frozen anchors, a `[HUMAN]` marker or a
+traceability / manual-only tables (invariant 6), the header lines `Source version` and
+`Spec-folder copy` (skill 3's records — read, never written), the frozen anchors, a `[HUMAN]` marker or a
 reference token (`[E{n}]` / `[A{n}]` / `[D{n}]` stay as written; no literal ever replaces one).
 A TC with a `[HUMAN]` step ends `draft — not app-validated (human step pending)` with
 `outcome-check: human step pending`; a TC with an `[API]` / `[DB]` line ends `draft — not
