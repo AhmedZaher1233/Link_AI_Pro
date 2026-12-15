@@ -130,8 +130,13 @@ for (const [server, label] of [['playwright', 'Playwright MCP'], ['azure-devops'
 }
 
 const su = scanSuite(root);
-row('QA Skills', su.missing.length || su.invalid.length ? 'FAIL' : (su.uppercaseDir ? 'WARN' : 'PASS'), `${su.present.length}/${SKILLS.length} present` + (su.missing.length ? `; missing: ${su.missing.join(', ')}` : '') + (su.invalid.length ? `; invalid front-matter: ${su.invalid.join(', ')}` : '') + (su.uppercaseDir ? `; folder is .claude/${su.skillsDir.split('/').pop()} (canonical: .claude/skills)` : '') + (Object.keys(su.versions).length ? `; versions: ${Object.entries(su.versions).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''));
+row('QA Skills', su.missing.length || su.invalid.length ? 'FAIL' : (su.uppercaseDir ? 'WARN' : 'PASS'), `${su.install === 'plugin' ? `plugin ${su.plugin.name ?? 'link-qc'} ${su.plugin.version ?? 'unversioned'} — ` : ''}${su.present.length}/${SKILLS.length} present` + (su.missing.length ? `; missing: ${su.missing.join(', ')}` : '') + (su.invalid.length ? `; invalid front-matter: ${su.invalid.join(', ')}` : '') + (su.uppercaseDir ? `; folder is .claude/${su.skillsDir.split('/').pop()} (canonical: .claude/skills)` : '') + (Object.keys(su.versions).length ? `; versions: ${Object.entries(su.versions).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''));
 if (su.legacy.length) row('Legacy skill folders', 'WARN', su.legacy.map((l) => `${l.folder} → ${l.replacement === null ? 'retired, no replacement' : l.replacement}`).join(', ') + ' — renamed or retired; run /sync-skills (--apply removes them once the replacement is in place, a retired one at once)');
+// Delivered by the plugin: no project copies, no /sync-skills command file and no git source to compare with — the
+// two sync rows are replaced by ONE row that says so (and warns when the project still holds copies of our skills).
+if (su.install === 'plugin') {
+  row('Skill delivery', su.projectCopies.length ? 'WARN' : 'PASS', `Claude Code plugin ${su.plugin.name ?? 'link-qc'} ${su.plugin.version ?? 'unversioned'} — updated by the plugin system, never by a skills download` + (su.projectCopies.length ? `; the project ALSO holds ${su.projectCopies.length} copy folder(s) of our skills (${su.projectCopies.join(', ')}) — each of those skills is listed twice and the project copy is the stale one; delete those folders (the plugin is the installed suite)` : ''));
+} else {
 let sync = null;
 if (args['sync-report'] && isFile(args['sync-report'])) { try { sync = JSON.parse(read(args['sync-report'])); } catch {} }
 // versions[] (sync --check): a skill whose SKILL.md metadata.version is behind the source is BEHIND even when no file
@@ -141,6 +146,7 @@ const versioned = (sync?.versions || []).filter((v) => v.sourceVersion || v.inst
 const versionNote = versioned.length ? '; versions: ' + versioned.map((v) => `${v.skill} ${v.installedVersion ?? 'unversioned'} → ${v.sourceVersion ?? 'unversioned'} (${v.versionStatus})`).join(', ') : '';
 row('Skills current', sync ? (sync.summary?.updated || sync.summary?.new || behindV.length ? 'WARN' : (sync.error ? 'NOT_RUN' : 'PASS')) : 'NOT_RUN', sync ? (sync.error ? `sync check failed: ${sync.error}` : `vs ${sync.source?.ref ?? 'source'}: ${sync.summary?.current ?? 0} current, ${sync.summary?.updated ?? 0} behind, ${sync.summary?.new ?? 0} missing` + versionNote) : 'no --sync-report given (run sync-qa-skills.mjs --check)');
 row('sync-skills cmd', isFile(path.join(root, SYNC_COMMAND)) ? 'PASS' : 'FAIL', SYNC_COMMAND);
+}
 
 const mf = scanManifest(root);
 row('Manifest', mf.exists && mf.valid ? 'PASS' : (mf.exists ? 'FAIL' : 'WARN'), mf.exists ? (mf.valid ? `schema ${mf.schemaVersion}, generated ${mf.generatedOn}, ${mf.deviations} deviation(s)` : 'invalid JSON') : 'Testing/qa-manifest.json missing (written by Mode B/C or new-project run)');

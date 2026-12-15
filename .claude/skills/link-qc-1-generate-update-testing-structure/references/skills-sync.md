@@ -62,6 +62,24 @@ What the script does:
    `--check` output file to `validate-setup.mjs --sync-report` so the `Skills current` row is
    measured, not guessed.
 
+## Plugin install
+
+The same skills are also delivered as the Claude Code plugin `link-qc` (built from the source repository by
+`plugin/build-plugin.mjs`). The scripts decide which delivery is in use from where they run (`lib.mjs`
+`scanPluginInstall`) — never from a flag: preflight reports `suite.install: plugin` + `suite.plugin` (name, version),
+and `sync-qa-skills.mjs` reports `install.mode: plugin`.
+
+* **Nothing is downloaded or copied.** No source fetch, no `.claude/skills/` folder, no command file, no replace
+  plan (`replace.needsConfirmation` is false — the replace question is never asked), no legacy removal. `--check` /
+  `--apply` cover only the `.mcp.json` migration (step 5) and, with `--tools`, the optional tools (step 6).
+* **Updates** arrive through the plugin system (`/plugin`, or automatically when auto-update is on) and show the
+  plugin's what's-new notice at the next session start. Never tell a plugin user to run a skills download.
+* **Validation rows:** `QA Skills` is measured on the plugin's skills folder and names the plugin version; `Skills
+  current` and `sync-skills cmd` are replaced by ONE row, `Skill delivery` (PASS; WARN when the project still holds
+  copies of our skill folders — `suite.projectCopies` — because each of those skills is then listed twice and the
+  project copy is the stale one). Skill 1 reports those folders and deletes them only when the user says so.
+* The plugin's `/sync-skills` command (`/link-qc:sync-skills`) is the same thin wrapper for the two remaining jobs.
+
 After any `SKILL.md` or the command changed: tell the user to reload the Claude Code session;
 do not claim a newly installed skill is available until the environment lists it.
 

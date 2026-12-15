@@ -795,6 +795,41 @@ variables), the 7-step "Set or replace the PAT", or a missing PAT scope. The use
 
 ---
 
+## The plugin — one install for the whole organization
+
+The same skills are also delivered as ONE Claude Code plugin, `link-qc`, published to the organization's library —
+visible to members of the organization only. A tester installs it once (`/plugin` → *Organization library* →
+`link-qc`); it then works in every project.
+
+| | `/sync-skills` (project copies) | the `link-qc` plugin |
+|---|---|---|
+| Where the skills live | `<project>/.claude/skills/` | the plugin cache on the tester's machine — nothing in the project |
+| Skill name | `/link-qc-5-test-run-automation` | `/link-qc:5-test-run-automation` (the plugin ships each skill without the `link-qc-` prefix) |
+| Getting a new version | the tester runs `/sync-skills` | the plugin system updates it (automatic for an organization library; `/plugin` otherwise) |
+| Told what changed | no | yes — a notice at the next session start, once per update |
+| `/sync-skills` | downloads the skills, migrates `.mcp.json`, `--tools` | `/link-qc:sync-skills`: the `.mcp.json` migration and `--tools` only |
+
+**The update notice.** After an install or an update the plugin shows, once, `Link QC plugin updated: 1.0.0 → 2.0.0`
+followed by the lines of `plugin/WHATS-NEW.md` for every version the tester has not seen. Nothing is shown again
+until the next version.
+
+**One delivery per machine.** A project that still holds `link-qc-*` folders under `.claude/skills/` shows every
+skill twice once the plugin is installed, and the project copy is the stale one. Skill 1 (audit) lists those folders
+in its `Skill delivery` row; delete them. Skill 1's scripts recognise a plugin install by themselves — they never
+download or copy skills into a project then.
+
+**Releasing a new plugin version (maintainers):**
+
+1. Change the skills as usual under `.claude/skills/` (keep writing project paths — the build translates them).
+2. Bump `version` in `plugin/plugin.json` — without a bump nobody sees the update notice (the library has its own version counter and delivers whatever is published).
+3. Add a `## x.y.z — date` section on top of `plugin/WHATS-NEW.md`: 1 to 8 short lines a tester will understand.
+   The build refuses a version without it.
+4. `npm run test:plugin`, then `npm run build:plugin` → `~/.link-ai-pro/plugin-build/link-qc/` (outside the repository on purpose — a publish skips git-ignored files; never edit it).
+5. Publish that folder to the organization's library — in Claude Code: *"publish the plugin in ~/.link-ai-pro/plugin-build/link-qc to my
+   organization"* (it shows the file list and asks before anything is sent; an administrator may have to approve).
+
+---
+
 ## Keeping projects up to date
 
 ```

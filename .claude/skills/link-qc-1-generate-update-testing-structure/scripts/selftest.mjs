@@ -39,15 +39,23 @@
 //        invalid → 1), QA_MAX_WORKERS / manifest execution.maxWorkers only lower, QA_LEDGER=off = exclusive execution, a torn
 //        ledger.json; validate-setup's Execution limits / Coordination directory rows; the constants agree with skill 5.
 //   16   Automation type definitions (skill 5): scanAutomationTypes() + the validate-setup row `Automation types`.
+//   17   Plugin install: scanPluginInstall() decides from the script's own location ({root}/skills/<skill>/scripts beside
+//        {root}/.claude-plugin/plugin.json — the source layout is `project`); scanSuite() then reads the plugin's skills
+//        folder and lists the project's leftover copies; from a plugin copy of the scripts preflight reports
+//        `suite.install: plugin`, validate-setup replaces `Skills current` + `sync-skills cmd` with `Skill delivery`
+//        (PASS, WARN with project copies) and sync-qa-skills --check / --apply fetch nothing and write no skill folder.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { parseArgs, print, run, planMcpMigration, applyMcpMigration, detectAdoHosting, scanMcp, scanPat, inspectAdoEntry, inspectAdoAttachmentsEntry, scanAdoAttachments, adoAttachmentsLauncherAssetPath, ADO_SERVER, ADO_CLOUD_PACKAGE, ADO_SELF_HOSTED_PACKAGE, PAT_VAR_CLOUD, PAT_VAR_SELF_HOSTED, PAT_VARS, DOCX_SERVER, DOCX_ARGS, planReplace, SKILLS, ADO_ATTACHMENTS_SERVER, ADO_ATTACHMENTS_LAUNCHER, ADO_ATTACHMENTS_PACKAGE_PIN, skillVersion, compareSemver, versionStatus, scanSuite, argValues, syncSummary, scanExecutionLimits, scanAutomationTypes, CAPACITY_DEFAULT_CEILING, CAPACITY_AUTO_MAX, CAPACITY_FALLBACK_CEILING, CAPACITY_WORKER_DEMAND, CAPACITY_DIR_VAR, CAPACITY_MAX_WORKERS_VAR } from './lib.mjs';
+import { scanPluginInstall, projectSkillCopies, pluginSkillFolder, SKILL_RENAMES, parseArgs, print, run, planMcpMigration, applyMcpMigration, detectAdoHosting, scanMcp, scanPat, inspectAdoEntry, inspectAdoAttachmentsEntry, scanAdoAttachments, adoAttachmentsLauncherAssetPath, ADO_SERVER, ADO_CLOUD_PACKAGE, ADO_SELF_HOSTED_PACKAGE, PAT_VAR_CLOUD, PAT_VAR_SELF_HOSTED, PAT_VARS, DOCX_SERVER, DOCX_ARGS, planReplace, SKILLS, ADO_ATTACHMENTS_SERVER, ADO_ATTACHMENTS_LAUNCHER, ADO_ATTACHMENTS_PACKAGE_PIN, skillVersion, compareSemver, versionStatus, scanSuite, argValues, syncSummary, scanExecutionLimits, scanAutomationTypes, CAPACITY_DEFAULT_CEILING, CAPACITY_AUTO_MAX, CAPACITY_FALLBACK_CEILING, CAPACITY_WORKER_DEMAND, CAPACITY_DIR_VAR, CAPACITY_MAX_WORKERS_VAR } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const here = path.dirname(fileURLToPath(import.meta.url));
+// Cases 1-16 describe a PROJECT install; the harness-only override keeps them so when this harness itself runs from a
+// plugin copy (the children it spawns inherit it). Case 17 removes it for the plugin copy it builds.
+process.env.QA_SUITE_INSTALL = 'project';
 const fixtures = path.join(here, 'fixtures', 'mcp');
 const template = path.join(here, '..', 'assets', 'mcp.template.json');
 const results = [];
@@ -445,6 +453,66 @@ for (const [id, fixture, expectDocxAction] of [[1, 'cloud.mcp.json', 'mcp-added'
   const rowsOk = rWarn?.status === 'WARN' && /npm install --save-dev @types\/node typescript/.test(rWarn.reason) && rPass?.status === 'PASS' && rNa?.status === 'NOT_RUN';
   check(16, 'automation type definitions: @types/node + typescript declared AND installed (hoisted counts) in the automation root (manifest → Testing/Automation → root), only for a Playwright project; validate-setup row WARN with the install command / PASS / NOT_RUN',
     scanOk && rowsOk, { sNone, sDeclared, sOk, sHoisted, sManifest, sNotPw, sNoPkg, rWarn, rPass, rNa });
+}
+
+// ---- 17. Plugin install: decided by the scripts' own location; nothing downloaded, nothing copied ----
+{
+  const skill1 = SKILLS[0];
+  const plug = path.join(tmp, 'plugin-root');
+  fs.mkdirSync(path.join(plug, '.claude-plugin'), { recursive: true });
+  fs.writeFileSync(path.join(plug, '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'link-qc', version: '9.9.9' }));
+  const stub = (name, extra = '') => '---\nname: ' + name + '\ndescription: stub\n' + extra + '---\n# ' + name + '\n';
+  for (const s of SKILLS) {
+    fs.mkdirSync(path.join(plug, 'skills', s), { recursive: true });
+    fs.writeFileSync(path.join(plug, 'skills', s, 'SKILL.md'), stub(s, s === SKILLS[1] ? 'metadata:\n  version: "4.5.6"\n' : ''));
+  }
+  fs.cpSync(path.join(here, '..'), path.join(plug, 'skills', skill1), { recursive: true }); // the real skill 1, scripts and assets
+  const plugScripts = path.join(plug, 'skills', skill1, 'scripts');
+  const install = scanPluginInstall(path.join(plugScripts, 'lib.mjs'));
+  const notPlugin = scanPluginInstall(path.join(tmp, 'suite', '.claude', 'skills', skill1, 'scripts', 'lib.mjs')); // a project layout (case 13's root)
+  const detectOk = install.plugin === true && install.name === 'link-qc' && install.version === '9.9.9' && install.skillsDir.endsWith('/plugin-root/skills')
+    && notPlugin.plugin === false && scanPluginInstall().plugin === false; // the override is on for the harness itself
+  // a project that still holds copies: one current folder, one legacy folder, one foreign skill (never ours)
+  const legacyName = Object.keys(SKILL_RENAMES)[0];
+  const dirty = path.join(tmp, 'plugin-project-dirty'), clean = path.join(tmp, 'plugin-project-clean');
+  for (const d of [SKILLS[1], legacyName, 'some-other-skill']) fs.mkdirSync(path.join(dirty, '.claude', 'skills', d), { recursive: true });
+  fs.mkdirSync(clean, { recursive: true });
+  const su = scanSuite(dirty, install);
+  const copies = ['.claude/skills/' + SKILLS[1], '.claude/skills/' + legacyName].sort();
+  const suiteOk = su.install === 'plugin' && su.plugin.version === '9.9.9' && su.present.length === SKILLS.length && su.missing.length === 0
+    && su.versions[SKILLS[1]] === '4.5.6' && stable([...su.projectCopies].sort()) === stable(copies) && su.legacy.length === 0
+    && scanSuite(clean, install).projectCopies.length === 0 && stable(projectSkillCopies(dirty).sort()) === stable(copies)
+    && scanSuite(dirty, { plugin: false }).install === 'project';
+  // the plugin ships a skill folder WITHOUT the suite prefix: read under either name, reported under the canonical one
+  const plugShort = path.join(tmp, 'plugin-root-short');
+  for (const s of SKILLS) {
+    fs.mkdirSync(path.join(plugShort, 'skills', pluginSkillFolder(s)), { recursive: true });
+    fs.writeFileSync(path.join(plugShort, 'skills', pluginSkillFolder(s), 'SKILL.md'), stub(pluginSkillFolder(s), s === SKILLS[1] ? 'metadata:\n  version: "4.5.6"\n' : ''));
+  }
+  const suShort = scanSuite(clean, { plugin: true, name: 'link-qc', version: '9.9.9', root: plugShort, skillsDir: path.join(plugShort, 'skills') });
+  const shortOk = pluginSkillFolder(skill1) === skill1.slice('link-qc-'.length) && pluginSkillFolder('find-skills') === 'find-skills'
+    && stable(suShort.present) === stable(SKILLS) && suShort.missing.length === 0 && suShort.invalid.length === 0 && suShort.versions[SKILLS[1]] === '4.5.6';
+  // the scripts of the plugin copy, run without the override: location decides
+  const env = { ...process.env }; delete env.QA_SUITE_INSTALL;
+  const runJson = (script, argv) => { const r = spawnSync(process.execPath, [path.join(plugScripts, script), ...argv], { encoding: 'utf8', env, timeout: 180000 }); try { return JSON.parse(r.stdout); } catch { return { parseError: (r.stdout || r.stderr || '').slice(0, 300) }; } };
+  const pre = runJson('preflight.mjs', ['--root', clean]);
+  const rowsOf = (root) => runJson('validate-setup.mjs', ['--root', root]).rows || [];
+  const item = (rows, name) => rows.find((r) => r.item === name) || null;
+  const rClean = rowsOf(clean), rDirty = rowsOf(dirty);
+  const rowsOk = item(rClean, 'Skill delivery')?.status === 'PASS' && /plugin link-qc 9\.9\.9/.test(item(rClean, 'Skill delivery').reason)
+    && item(rDirty, 'Skill delivery')?.status === 'WARN' && item(rDirty, 'Skill delivery').reason.includes(legacyName)
+    && item(rClean, 'QA Skills')?.status === 'PASS' && /^plugin link-qc 9\.9\.9 — /.test(item(rClean, 'QA Skills').reason)
+    && !item(rClean, 'Skills current') && !item(rClean, 'sync-skills cmd') && !item(rDirty, 'Legacy skill folders');
+  const before = stable(fs.readdirSync(path.join(dirty, '.claude', 'skills')).sort());
+  const chk = runJson('sync-qa-skills.mjs', ['--check', '--target', dirty]);
+  const app = runJson('sync-qa-skills.mjs', ['--apply', '--replace', '--yes', '--no-mcp', '--target', clean]);
+  const syncOk = chk.install?.mode === 'plugin' && chk.source?.method === 'plugin' && !chk.error && chk.files?.length === 0 && chk.versions?.length === 0
+    && chk.replace?.needsConfirmation === false && stable([...(chk.projectCopies || [])].sort()) === stable(copies) && /installed as the Claude Code plugin/.test(chk.hint || '')
+    && stable(fs.readdirSync(path.join(dirty, '.claude', 'skills')).sort()) === before
+    && app.install?.mode === 'plugin' && !app.error && stable(app.applied) === '[]' && !fs.existsSync(path.join(clean, '.claude'));
+  check(17, 'plugin install: decided from the location of the scripts (source layout = project); the suite is read from the plugin (a skill folder with or without the suite prefix), project copies listed; preflight suite.install plugin; validate-setup Skill delivery PASS / WARN replaces the two sync rows; sync fetches nothing and writes no skill folder (even with --replace --yes)',
+    detectOk && suiteOk && shortOk && pre.suite?.install === 'plugin' && pre.suite?.present?.length === SKILLS.length && rowsOk && syncOk,
+    { detectOk, suiteOk, shortOk, preInstall: pre.suite?.install ?? pre, rowsOk, delivery: [item(rClean, 'Skill delivery'), item(rDirty, 'Skill delivery')], syncOk, chk: { install: chk.install, source: chk.source, error: chk.error, files: chk.files?.length, hint: chk.hint }, app: { install: app.install, error: app.error, applied: app.applied } });
 }
 
 try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}

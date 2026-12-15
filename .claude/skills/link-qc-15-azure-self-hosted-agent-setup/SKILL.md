@@ -2,7 +2,7 @@
 name: link-qc-15-azure-self-hosted-agent-setup
 description: Configures the local Windows machine that Claude Code is running on as an Azure DevOps self-hosted pipeline agent - inspects the machine, validates prerequisites, finds the PAT securely, lists or creates agent pools, downloads and verifies the official Azure Pipelines agent, registers it as a Windows service, verifies it is online, troubleshoots failures and writes a configuration report. Use this skill whenever the user wants to make "this machine", "my PC", "this server" or "this box" an Azure DevOps / Azure Pipelines / VSTS / TFS build or release agent, set up or re-register a self-hosted agent, add this machine to an agent pool, create a self-hosted agent pool, fix an offline or failing self-hosted agent on this machine, or remove/unregister the local agent - even if they only say "set up an ADO agent here" or "why is my agent offline". Windows only; local machine only.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Azure DevOps self-hosted agent setup (local Windows machine)

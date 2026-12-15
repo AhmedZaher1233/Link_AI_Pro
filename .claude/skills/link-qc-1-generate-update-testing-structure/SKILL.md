@@ -63,7 +63,10 @@ only what the resolved mode permits.
 9. **One canonical skills source.** Skills 1-16, 3L, 4L and 5L come only from
    `https://github.com/AhmedZaher1233/Link_AI_Pro` through `scripts/sync-qa-skills.mjs`; they
    are never authored, copied from Downloads, or taken from another project. The skills folder
-   is `.claude/skills/` (lowercase).
+   is `.claude/skills/` (lowercase). **Installed as the `link-qc` plugin** (preflight
+   `suite.install: plugin`): the plugin system is the delivery — nothing is downloaded or copied
+   into `.claude/skills/`, no replace question exists, and step 3 runs the same script only for
+   the `.mcp.json` migration and `--tools` (`references/skills-sync.md` "Plugin install").
 10. **Ask before assuming.** On an existing project the mode is the user's choice; a missing
     input (Azure DevOps hosting / organization — a User Story URL when the git remote is not an
     Azure DevOps URL —, output location) is asked once, in one message, after checking the

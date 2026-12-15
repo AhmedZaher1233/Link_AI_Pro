@@ -89,7 +89,7 @@ OUTPUT — WHAT YOU GET
   Validation table: Node.js · NPM · Playwright · Playwright cfg · Automation types · Playwright CLI · Playwright CLI
   browser · Python + Pillow · .gitignore · Folder layout · Steering Docs · L1/L2 generic ·
   Learning File · .mcp.json · Azure DevOps hosting · PAT env var · Execution limits · Coordination directory · Browser secrets file · Playwright MCP · Azure DevOps
-  MCP · Docx MCP · Azure DevOps attachments MCP · Figma MCP · QA Skills · Skills current · sync-skills cmd ·
+  MCP · Docx MCP · Azure DevOps attachments MCP · Figma MCP · QA Skills · Skills current · sync-skills cmd (plugin install: Skill delivery instead of these two) ·
   Manifest — each PASS / WARN / FAIL / NOT_RUN, never PASS without the check having run (the playwright-cli,
   Python + Pillow, Automation types, Azure DevOps attachments MCP and Figma MCP rows are WARN at worst: skills 4, 5b, skill 9's playwright-cli route, the attachments
   server and link-qc-6-ui-testing's extras are optional).

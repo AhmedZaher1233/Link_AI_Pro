@@ -1,5 +1,5 @@
 SKILL: link-qc-15-azure-self-hosted-agent-setup — Link (QC) skill 15
-VERSION: 1.0.0 (SKILL.md front-matter metadata.version)
+VERSION: 1.0.1 (SKILL.md front-matter metadata.version)
 WHAT IT DOES: Turns the Windows machine Claude Code is running on into an Azure DevOps self-hosted pipeline agent: checks the machine, finds the PAT, lists or creates the agent pool, downloads and verifies the official Azure Pipelines agent, registers it as a Windows service, verifies it is online, troubleshoots failures and writes a setup report. Also: "why is my agent offline", re-register, remove. Windows only, this machine only. Beside the chain: gates nothing; its usual follow-up is skill 16 (the Classic pipeline for the Playwright automation).
 
 ============================================================

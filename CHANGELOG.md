@@ -6,6 +6,48 @@ their next `/sync-skills`, so every entry under *Unreleased* is a release once i
 
 ## [Unreleased]
 
+### The skills as a Claude Code plugin for the organization — `link-qc` 2.0.0 (plugin), with an update notice
+
+Asked for by the user (2026-12-10): one install per tester, organization only, a notice of what changed, a simple
+update. The skills are NOT moved or forked — the plugin is a build of `.claude/skills/`, and `/sync-skills` keeps
+working for projects that use copies. No skill's `metadata.version` changed (no skill behaviour changed in a project
+install).
+
+- **New `plugin/` (authoring tooling, never synced):**
+  - `plugin.json` — the manifest; its `version` is the plugin version (2.0.0: the library's 1.0.0 of 2026-10-27 still
+    carries the pre-renumbering skills 3b / 3c / 4-publish).
+  - `WHATS-NEW.md` — tester-facing release notes, one section per version; `hooks/whats-new.mjs` (SessionStart) shows
+    the sections a tester has not seen, once per update (`systemMessage`), and is silent otherwise.
+  - `build-plugin.mjs` — builds `~/.link-ai-pro/plugin-build/link-qc/` (outside the repository: a publish skips git-ignored files, and the build fails on an ignored out folder) from `lib.mjs` `SKILLS`: LF-normalised copies, project paths in
+    instruction text rewritten to a `{suite}` token defined by a notice at the top of every `SKILL.md`, everything
+    else byte-identical; verifies the result and fails on a version without release notes or a reference that does
+    not resolve. `selftest-plugin.mjs` (7 cases). `commands/sync-skills.md` — `/link-qc:sync-skills`.
+  - `npm run build:plugin` · `check:plugin` · `test:plugin`.
+- **link-qc-1-generate-update-testing-structure:** the scripts decide the delivery from where they run
+  (`lib.mjs` `scanPluginInstall`, `projectSkillCopies`). From a plugin: `scanSuite` reads the plugin's skills folder
+  (`install`, `plugin`, `projectCopies` — new keys, `install: project` otherwise); `validate-setup.mjs` names the plugin
+  version in `QA Skills` and replaces `Skills current` + `sync-skills cmd` with `Skill delivery` (WARN when the project
+  still holds copies of our folders); `sync-qa-skills.mjs` fetches nothing and writes no skill folder or command
+  (`install`, `projectCopies` in the payload) — the `.mcp.json` migration and `--tools` are unchanged. A project
+  install behaves exactly as before. Self-test case 17 (18 cases). `SKILL.md` invariant 9, `skills-sync.md` "Plugin
+  install", `validation-contract.md`, `INPUT.txt`.
+- **Short skill names in the plugin (user decision, 2026-12-15):** the build ships every skill as
+  `skills/{N}-{purpose}/` with the same front-matter `name` — `/link-qc:5-test-run-automation`, not
+  `/link-qc:link-qc-5-test-run-automation`. Instruction text, the command file and the release notes follow
+  (`renameSkills`; a skill typed as a command becomes `/link-qc:{N}-…`); new guards `skill-name-left` and
+  `skill-name-clash`. The source folders, `SKILLS`, `SKILL_RENAMES` and `/sync-skills` are unchanged. Scripts stay
+  byte-identical: `lib.mjs` reads a plugin's skill folder under either name (`SKILL_PREFIX`, `pluginSkillFolder`,
+  `pluginSkillDir`; self-test case 17), and **link-qc-15 1.0.1** finds skill 1's `set-azure-devops-pat.ps1` under either
+  folder name. Inside a plugin the harnesses' mirror cases report `skipped` (siblings are looked up by the full name).
+- **Build guards found while publishing:** `--name` (the same build under another plugin name), `MAX_FOLDERS` 11 (the
+  library refuses a path more than 12 folders deep — two maintainer-only fixtures of skill 5 are left out and listed in
+  `omitted[]`), `skill-description-tag` / `skill-description-length` (the library refuses an XML-looking tag in a
+  description — **link-qc-8-sync-bugs-azure:** `<page>` → `{page}` in the description), `nested-skill`.
+- **link-qc-9-retesting:** the folder was nested inside `link-qc-6-ui-testing/` since 2026-12-03 (commit ed5eeb7), so
+  `/sync-skills` reported it `MISSING-IN-SOURCE` and no consumer received its updates; moved back to
+  `.claude/skills/link-qc-9-retesting/` (content unchanged; the Azure MCP guide is 8 identical copies again).
+- **README, CLAUDE.md, AGENTS.md:** the plugin delivery, the release steps, the build rules.
+
 ### Spec version recorded in the TC document (alert only) and an optional copy of the test cases in the spec folder
 
 Two additions asked for by the user (2026-12-10). Both are prose rules — no script, renderer, golden or TC hash changed

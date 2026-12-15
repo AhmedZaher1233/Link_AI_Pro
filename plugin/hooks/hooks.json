@@ -1,0 +1,17 @@
+{
+  "description": "Shows the Link QC plugin's what's-new notice once after an install or an update.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/whats-new.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

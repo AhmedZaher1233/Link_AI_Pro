@@ -38,15 +38,19 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseArgs, argValues, syncSummary, print, run, isDir, isFile, read, actualName, skillVersion, versionStatus, planMcpMigration, applyMcpMigration, resolveUvx, planTools, planReplace, REPLACE_WARNING, SYNC_COMMAND, SKILLS, SKILL_RENAMES, SOURCE_REPO, DOCX_SERVER, PLAYWRIGHT_CLI_PACKAGE, PLAYWRIGHT_CLI_BIN, PLAYWRIGHT_CLI_IGNORE, PYTHON_PACKAGES } from './lib.mjs';
+import { scanPluginInstall, projectSkillCopies, parseArgs, argValues, syncSummary, print, run, isDir, isFile, read, actualName, skillVersion, versionStatus, planMcpMigration, applyMcpMigration, resolveUvx, planTools, planReplace, REPLACE_WARNING, SYNC_COMMAND, SKILLS, SKILL_RENAMES, SOURCE_REPO, DOCX_SERVER, PLAYWRIGHT_CLI_PACKAGE, PLAYWRIGHT_CLI_BIN, PLAYWRIGHT_CLI_IGNORE, PYTHON_PACKAGES } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const mode = args.apply ? 'apply' : 'check';
 const target = path.resolve(args.target || process.cwd());
 const branch = args.branch && args.branch !== true ? args.branch : 'main';
 const only = argValues(process.argv.slice(2), 'only'); // repeated --only (and a comma list) — parseArgs keeps only the last
-const wanted = only.length ? SKILLS.filter((s) => only.includes(s)) : SKILLS;
-const OWNED = ['.claude/skills', '.claude/commands/sync-skills.md', `.mcp.json (${DOCX_SERVER} entry + legacy word entries only — never azure-devops / azure-devops-attachments, never .claude/mcp-launchers/)`, `with --tools: the global ${PLAYWRIGHT_CLI_PACKAGE} package, its chromium browser, the ${PLAYWRIGHT_CLI_IGNORE} line of .gitignore, and the Python packages ${PYTHON_PACKAGES.join(' + ')} when a Python interpreter exists (link-qc-6-ui-testing annotation fallback)`];
+// Installed as the `link-qc` plugin (lib.mjs scanPluginInstall): the plugin system delivers the skills, so this script
+// downloads NOTHING and never writes a skill folder or the command into the project — no source fetch, no replace, no
+// legacy removal. What is left is what a plugin cannot do for a project: the .mcp.json migration and --tools.
+const install = scanPluginInstall();
+const wanted = install.plugin ? [] : only.length ? SKILLS.filter((s) => only.includes(s)) : SKILLS;
+const OWNED = install.plugin ? [`.mcp.json (${DOCX_SERVER} entry + legacy word entries only)`, 'with --tools: the optional tools — never a skill folder, never the /sync-skills command file'] : ['.claude/skills', '.claude/commands/sync-skills.md', `.mcp.json (${DOCX_SERVER} entry + legacy word entries only — never azure-devops / azure-devops-attachments, never .claude/mcp-launchers/)`, `with --tools: the global ${PLAYWRIGHT_CLI_PACKAGE} package, its chromium browser, the ${PLAYWRIGHT_CLI_IGNORE} line of .gitignore, and the Python packages ${PYTHON_PACKAGES.join(' + ')} when a Python interpreter exists (link-qc-6-ui-testing annotation fallback)`];
 const migrateMcp = !args['no-mcp'];
 const installTools = Boolean(args.tools);
 const replaceMode = Boolean(args.replace);
@@ -61,23 +65,24 @@ if (mode === 'apply' && replaceMode && !args.yes) fail('replace needs confirmati
 
 // 1. Fetch the source into a temp folder (sparse clone, fallback to raw download).
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-skills-'));
-let source = { repo: SOURCE_REPO, branch, ref: null, method: null };
-const clone = run(`git clone --quiet --depth 1 --filter=blob:none --sparse --branch ${branch} ${SOURCE_REPO}.git "${tmp}"`, undefined, 120000);
+let source = install.plugin ? { repo: `plugin ${install.name ?? 'link-qc'}`, branch: null, ref: install.version, method: 'plugin' } : { repo: SOURCE_REPO, branch, ref: null, method: null };
+const clone = install.plugin ? { ok: false } : run(`git clone --quiet --depth 1 --filter=blob:none --sparse --branch ${branch} ${SOURCE_REPO}.git "${tmp}"`, undefined, 120000);
 if (clone.ok) {
   run(`git -C "${tmp}" sparse-checkout set .claude/skills .claude/commands`, undefined, 60000);
   const log = run(`git -C "${tmp}" log -1 --format=%h_%ad --date=short`);
   source.ref = log.ok ? log.out : null; source.method = 'git-sparse-clone';
-} else {
+} else if (!install.plugin) {
   try { await rawDownload(tmp); source.method = 'raw-download'; }
   catch (e) { cleanup(); fail(`source unreachable (${e.message}) — local skills unchanged`); }
 }
-const srcSkills = path.join(tmp, '.claude', actualName(path.join(tmp, '.claude'), 'skills') || 'skills');
+const srcSkills = install.plugin ? install.skillsDir : path.join(tmp, '.claude', actualName(path.join(tmp, '.claude'), 'skills') || 'skills');
 if (!isDir(srcSkills)) { cleanup(); fail('source has no .claude/skills folder'); }
 
 // 2. Resolve the target skills folder (and detect an uppercase legacy folder).
 const targetClaude = path.join(target, '.claude');
-const existingName = actualName(targetClaude, 'skills');
+const existingName = install.plugin ? null : actualName(targetClaude, 'skills'); // plugin: the project's skills folder is never read as ours, renamed or written
 const uppercaseDir = existingName !== null && existingName !== 'skills';
+const projectCopies = install.plugin ? projectSkillCopies(target) : [];
 const targetSkills = path.join(targetClaude, 'skills');
 
 // 3. Diff.
@@ -218,7 +223,7 @@ if (mode === 'apply') {
     else { fs.renameSync(from, viaTmp); fs.renameSync(viaTmp, targetSkills); }
     applied.push({ action: 'renamed', from: `.claude/${existingName}`, to: '.claude/skills', via: useGit ? 'git mv' : 'fs.rename' });
   }
-  if (replaceMode) applied.push(...applyReplace());
+  if (replaceMode && !install.plugin) applied.push(...applyReplace());
   for (const f of files) {
     if (replaceMode && f.skill !== 'commands') continue; // skill folders were replaced whole above
     if (!['NEW', 'UPDATED'].includes(f.status) && !(replaceMode && f.status === 'SKIPPED')) continue;
@@ -286,6 +291,8 @@ const toolsReport = { ...tools, after: mode === 'apply' && installTools ? planTo
 const toolFailed = applied.filter((a) => a.action === 'tool-failed');
 const hints = [];
 if (legacySkills.length) hints.push(`legacy skill folder(s) ${legacySkills.map((l) => l.folder + (l.replacement === null ? ' (retired)' : '')).join(', ')} — renamed or retired; --apply removes each one once its replacement is in place (a retired one at once)`);
+if (install.plugin) hints.push(`the suite is installed as the Claude Code plugin ${install.name ?? 'link-qc'} ${install.version ?? ''} — skills arrive and update with the plugin; nothing is downloaded or copied into the project (this run covers the .mcp.json migration${installTools ? ' and the optional tools' : ' — and the optional tools with --tools'})`);
+if (projectCopies.length) hints.push(`the project still holds ${projectCopies.length} copy folder(s) of our skills (${projectCopies.join(', ')}) — with the plugin installed each is listed twice and the project copy is the stale one; delete them (never done by this script)`);
 if (mode === 'check') hints.push('read-only check — nothing copied' + (mcp.actions.length ? `; .mcp.json migration planned: ${mcp.actions.join(', ')} (skip with --no-mcp)` : ''));
 if (mode === 'check' && replace.needsConfirmation) hints.push(`clean replace available: --apply --replace --yes deletes and re-downloads ${replace.deleteAndRedownload.length} Link skill folder(s)${replace.lost.length ? `, losing ${replace.edited} local edit(s) and ${replace.extra} extra file(s)` : ''} — ask the user with replace.confirmText first`);
 const replaced = applied.filter((a) => ['replaced', 'installed'].includes(a.action)), replaceFailed = applied.filter((a) => a.action === 'replace-failed');
@@ -305,7 +312,7 @@ if (rerunFailed) hints.push(rerunFailed);
 const outdated = versions.filter((v) => ['update-available', 'pre-versioning'].includes(mode === 'apply' && v.statusAfter ? v.statusAfter : v.versionStatus));
 if (outdated.length) hints.push(`skill versions behind the source: ${outdated.map((v) => `${v.skill} ${v.installedAfter ?? v.installedVersion ?? 'unversioned'} → ${v.sourceVersion}`).join(', ')}${mode === 'check' ? ' — /sync-skills updates them' : ' — files were skipped (local edits); --force or --replace to update'}`);
 print({
-  tool: 'sync-qa-skills', mode, target, source, owned: OWNED, skillsChecked: wanted,
+  tool: 'sync-qa-skills', mode, target, source, install: install.plugin ? { mode: 'plugin', name: install.name, version: install.version, skillsDir: install.skillsDir } : { mode: 'project' }, projectCopies, owned: OWNED, skillsChecked: wanted,
   uppercaseDir: uppercaseDir ? `.claude/${existingName}` : null,
   versions, files: files.map(({ src, ...rest }) => rest), summary, localOnlySkills, legacySkills, replace, mcp: mcpReport, tools: toolsReport, applied,
   reloadRequired: skillMdChanged || mcpChanged,

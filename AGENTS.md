@@ -79,6 +79,7 @@ project**, not to this repo. Do not create them here.
   agents/                                  empty
 docs/steering/                             L1 / L2 / L3 quality-authority documents
 README.md                                  the full user-facing documentation — keep it current
+plugin/                                    the Claude Code plugin `link-qc` — manifest, tester release notes, what's-new hook, build + self-test (its output goes to `~/.link-ai-pro/plugin-build/`, outside the repository)
 ```
 
 Every skill folder has `SKILL.md` (what Codex follows) and `INPUT.txt` (what the user must
@@ -110,7 +111,7 @@ node .Codex/skills/link-qc-1-generate-update-testing-structure/scripts/selftest.
   Change a name there first, then everywhere it is echoed in prose.
 - **Skill versions** (`skillVersion` / `compareSemver` / `versionStatus` in `lib.mjs`): the ONE source of a
   skill's version is its SKILL.md front-matter `metadata:` → `version: "x.y.z"` (Agent Skills form; only skill 5
-  declares one besides the two pipeline skills (15 and 16, 1.0.0 each) — 3.5.0; 5L carries its own, 1.7.0). `sync-qa-skills.mjs` reports `versions[]` (installed vs source, `versionStatus` current ·
+  declares one besides the two pipeline skills (15 — 1.0.1, 16 — 1.0.0) — 3.5.0; 5L carries its own, 1.7.0). `sync-qa-skills.mjs` reports `versions[]` (installed vs source, `versionStatus` current ·
   update-available · ahead-of-source · not-installed · pre-versioning · unversioned; `--apply` adds
   `installedAfter` / `statusAfter`, a self re-run `installedBefore`); `scanSuite().versions` feeds the
   `QA Skills` row and a version behind the source makes `Skills current` WARN. Bump rule: **MAJOR** — a
@@ -463,6 +464,66 @@ node .claude/skills/link-qc-16-azure-classic-playwright-pipeline/scripts/build-d
   pipeline run are `NOT_RUN` in this repo.
 - Templates, examples and fixtures carry placeholders only — no organization, project, repository, branch, pool or
   variable-group name of a real project; a variable group per environment is user input, never a default.
+
+## The plugin — the second delivery (`plugin/`)
+
+The skills reach a tester in ONE of two ways, from the same source: project copies through `/sync-skills`, or the Claude
+Code plugin `link-qc` published to the organization's library (user decision, 2026-12-10). The plugin is a BUILD of
+`.claude/skills/` — nothing under `.claude/skills/` is plugin-specific, and the build output is never edited. It is written OUTSIDE the repository (`~/.link-ai-pro/plugin-build/<name>/`): a publish sends only the files git does not ignore, so a build under an ignored folder ships the manifest alone — the build fails there (`out-git-ignored`).
+
+```bash
+node plugin/build-plugin.mjs [--out <dir>] [--extra <skill,…>] [--name <plugin name>] [--check] [--pretty]     # default out: ~/.link-ai-pro/plugin-build/link-qc
+node plugin/selftest-plugin.mjs --pretty
+```
+
+- `plugin/plugin.json` is the manifest and its `version` is THE plugin version (the skills' own `metadata.version` are
+  unchanged and still reported per skill). The library delivers whatever is published as its current version (it keeps its own version counter and does not read this field), but testers get the what's-new notice only when it is bumped, so bump it for every publish — same MAJOR / MINOR / PATCH
+  rule as a skill, judged for the suite as a whole. `plugin/WHATS-NEW.md` is the tester-facing release note: one
+  `## x.y.z — date` section per version, newest first, 1-8 one-line bullets; the build FAILS when the manifest version
+  has no section on top. `CHANGELOG.md` stays the technical history.
+- `plugin/hooks/whats-new.mjs` (SessionStart, zero dependencies) shows those notes ONCE after an install or an update:
+  state `{CLAUDE_PLUGIN_DATA}/whats-new.json` (kept across updates), `systemMessage` for the user + `additionalContext`
+  for the model, every newer section since the last seen version (capped at 12 lines), silent on the same version, a
+  downgrade, an unwritable state folder or any error; exit code always 0. It reads only the plugin's own files.
+- `build-plugin.mjs` copies `lib.mjs` `SKILLS` (the sync set; `--extra` adds a helper skill) — the files git knows, text
+  normalised to LF — and rewrites ONLY instruction text (`SKILL.md`, `INPUT.txt`, `README.md`, `references/**.md|.txt`):
+  `.claude/skills/link-qc-5-…` → `{suite}/5-…`, plus one notice at the top of every `SKILL.md` that defines
+  `{suite}` as the parent of `${CLAUDE_SKILL_DIR}` (a reference file is read raw, so it cannot carry a variable).
+  **The plugin ships every skill under its SHORT name** (user decision, 2026-12-15): the folder and the front-matter
+  `name` without the suite prefix (`lib.mjs` `pluginSkillFolder`: `link-qc-5-test-run-automation` →
+  `5-test-run-automation`), because the plugin name is already in front of every skill (`/link-qc:5-test-run-automation`);
+  in the same instruction text, the commands file and `WHATS-NEW.md` every full skill name becomes the short one
+  (`renameSkills`: a name typed as a command, `/link-qc-5-…`, becomes `/link-qc:5-…`; a longer legacy name is left alone).
+  The SOURCE folders keep `link-qc-…` — a project copy has no plugin name in front, and `SKILLS` / `SKILL_RENAMES` /
+  `/sync-skills` are unchanged.
+  Scripts, assets, fixtures and goldens are byte-identical with the source, so mirrors stay mirrors and every harness
+  passes inside the build. It verifies the result (name = folder, the notice once, no project path and no full skill name left
+  (`skill-name-left`), every `{suite}/…` and `../{skill}/…` reference exists, hook parses) and exits 1 on FAIL, leaving no build behind; it
+  replaces only an earlier build of the same plugin. `claude plugin validate <out folder>` is the second check.
+- **Keep writing project paths in the skills** (`.claude/skills/link-qc-N-…/scripts/x.mjs`, sibling references as
+  `../link-qc-N-…/`) — the build translates them; never write `{suite}`, `${CLAUDE_PLUGIN_ROOT}` or a cache path into
+  a skill. A path the build cannot resolve fails it (`broken-reference`).
+- **Skill 1 decides the delivery from where its scripts run** (`lib.mjs` `scanPluginInstall`:
+  `{root}/skills/<skill>/scripts` beside `{root}/.claude-plugin/plugin.json`; `QA_SUITE_INSTALL=project` is the
+  harness-only override): `scanSuite` then reads the plugin's skills folder — each skill under its short folder or,
+  for an older build, the full one (`pluginSkillDir`), always reported under its canonical `SKILLS` name — (`install: plugin`, `plugin`,
+  `projectCopies`), `validate-setup.mjs` replaces `Skills current` + `sync-skills cmd` with ONE row `Skill delivery`
+  (WARN when the project still holds copies of our folders — each skill is then listed twice), and
+  `sync-qa-skills.mjs` fetches nothing, writes no skill folder or command and keeps only the `.mcp.json` migration and
+  `--tools` (`plugin/commands/sync-skills.md` = `/link-qc:sync-skills`, a wrapper for those two jobs). Never copy
+  skills into a project from a plugin install, never delete a project's copies without the user's yes.
+- `selftest-plugin.mjs` (7 cases; exits non-zero on mismatch): the build gate (short names), the rewrite ≡ source + token + short names + notice,
+  untouched files byte-identical and the mirrors still equal, determinism and the output-folder guard, the
+  release-notes guard, the hook as a process (install / update / same / downgrade / broken state / unwritable), and
+  skill 1 inside the build. Run it after a change to `plugin/`, to `SKILLS`, to a path form in a skill or to skill 1's
+  sync / scan code.
+- **A script that looks for a SIBLING skill by folder name must accept both names** (`link-qc-N-…` in a project,
+  `N-…` in the plugin): today `lib.mjs` `pluginSkillDir` and skill 15's `Get-PatNotFoundGuidance`. The harnesses' mirror
+  cases look for the full name only, so inside a plugin they report `skipped` (the source repository is where mirrors are
+  checked) — never a failure.
+- **Publishing is outward-facing and the user's call:** build, then publish the out folder to the organization's
+  library only when asked; installing from the library, the published plugin's notice and a tester's update are
+  `NOT_RUN` in this repo.
 
 ## Mirrored files — skills 3 and 4
 

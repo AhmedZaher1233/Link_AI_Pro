@@ -1,7 +1,7 @@
 ---
 name: link-qc-8-sync-bugs-azure
 description: >
-  Link (QC) skill 8. Two-way bug sync between the story's bug reports (skill 5's BUG-REPORT-{feature}.md, skill 6's UI-Visual-QA-<page>.md) and Azure DevOps through the azure-devops MCP: create the bugs that are not in Azure yet and push local status changes (md → Azure), pull developer states back as retest candidates (Azure → md), or both. Asks ONCE which direction to run unless --direction is given. Trigger on: "sync bugs to Azure", "publish the bug report", "push bug status", "pull bug states from DevOps", "which bugs did the developers resolve", "update bugs both ways". Runs after skill 5 or skill 6 produced bugs and whenever developer states change; not a gate.
+  Link (QC) skill 8. Two-way bug sync between the story's bug reports (skill 5's BUG-REPORT-{feature}.md, skill 6's UI-Visual-QA-{page}.md) and Azure DevOps through the azure-devops MCP: create the bugs that are not in Azure yet and push local status changes (md → Azure), pull developer states back as retest candidates (Azure → md), or both. Asks ONCE which direction to run unless --direction is given. Trigger on: "sync bugs to Azure", "publish the bug report", "push bug status", "pull bug states from DevOps", "which bugs did the developers resolve", "update bugs both ways". Runs after skill 5 or skill 6 produced bugs and whenever developer states change; not a gate.
 argument-hint: "[BUG-REPORT-*.md | UI-Visual-QA-*.md | story ID] [--direction md-to-azure | azure-to-md | both] [--only BUG-n,…] [--dry-run]"
 allowed-tools: Read, Grep, Glob, Write, Edit, mcp__azure-devops, mcp__azure-devops-attachments__create_work_item_attachment, mcp__azure-devops-attachments__delete_work_item_attachment
 disable-model-invocation: true

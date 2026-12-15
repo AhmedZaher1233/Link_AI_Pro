@@ -499,8 +499,11 @@ function Get-PatNotFoundGuidance {
     $suite  = $null
     try {
         $skillsDir = Split-Path -Parent (Split-Path -Parent $ScriptRoot)
-        $candidate = Join-Path $skillsDir 'link-qc-1-generate-update-testing-structure\scripts\set-azure-devops-pat.ps1'
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $suite = $candidate }
+        # A project copy keeps the suite prefix; the plugin ships the folder without it.
+        foreach ($folder in @('link-qc-1-generate-update-testing-structure', '1-generate-update-testing-structure')) {
+            $candidate = Join-Path $skillsDir (Join-Path $folder 'scripts\set-azure-devops-pat.ps1')
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) { $suite = $candidate; break }
+        }
     } catch { }
     $lines = New-Object System.Collections.Generic.List[string]
     $lines.Add('No valid Azure DevOps PAT was found (checked .mcp.json, environment variables, Credential Manager, SecretManagement). Do NOT paste the PAT into the chat.')

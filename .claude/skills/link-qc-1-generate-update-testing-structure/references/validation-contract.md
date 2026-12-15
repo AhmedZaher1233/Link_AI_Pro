@@ -33,6 +33,7 @@ five MCP probe rows, whose results Claude passes in via `--mcp` (`figma=` and
 | QA Skills | 19/19 skill folders (1-16, 3L, 4L and 5L) with valid front-matter; the reason lists each installed `metadata.version` (versioned skills only) | folder is `.claude/Skills` (uppercase) | any missing or invalid |
 | Skills current | `sync --check` report: all CURRENT and no skill version behind | some BEHIND / missing, or a `versions[]` entry `update-available` / `pre-versioning` (the reason names installed → source per versioned skill) | — (`NOT_RUN` without a report) |
 | sync-skills cmd | `.claude/commands/sync-skills.md` present | — | missing |
+| Skill delivery (plugin install only — replaces `Skills current` and `sync-skills cmd`) | the suite runs from the `link-qc` plugin; the reason names the plugin version | the project also holds copies of our skill folders (listed twice; delete them) | — |
 | Manifest | `Testing/qa-manifest.json` parses | missing (Mode A on a pre-manifest project) | invalid JSON |
 
 `overall`: FAIL if any row FAIL; PARTIAL if any WARN or NOT_RUN; else PASS.

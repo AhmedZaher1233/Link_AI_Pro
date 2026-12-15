@@ -331,7 +331,38 @@ export function detectAdoHosting(url) {
   return { hosting: 'self-hosted', orgUrl: `${origin}/${tfs ? 'tfs/' : ''}${collection}`, organization: null, collection, project };
 }
 
-export function scanSuite(root) {
+// How the suite reached this machine. Two deliveries, one source:
+//   project — copies under <project>/.claude/skills, kept current by /sync-skills (sync-qa-skills.mjs);
+//   plugin  — the `link-qc` Claude Code plugin ({plugin root}/skills/<skill>/…, built by plugin/build-plugin.mjs of the
+//             source repository), kept current by the plugin system. Nothing is ever copied into a project then.
+// Decided from where THIS file runs ({plugin root}/skills/{skill 1}/scripts/lib.mjs beside
+// {plugin root}/.claude-plugin/plugin.json) — never from a flag, a setting or the project. Read-only.
+// The plugin names a skill folder WITHOUT the suite prefix (`5-test-run-automation`: the plugin name is already in front,
+// `/link-qc:5-test-run-automation`); a build before that kept the full name. Both are read (pluginSkillDir) and every
+// answer uses the canonical name of SKILLS.
+export const SKILL_PREFIX = 'link-qc-';
+export const pluginSkillFolder = (s) => (s.startsWith(SKILL_PREFIX) ? s.slice(SKILL_PREFIX.length) : s);
+export function pluginSkillDir(skillsDir, s) {
+  const shortDir = path.join(skillsDir, pluginSkillFolder(s));
+  return isDir(shortDir) ? shortDir : path.join(skillsDir, s);
+}
+// QA_SUITE_INSTALL=project is the HARNESS-ONLY override (selftest.mjs sets it so its project-install cases read the
+// same wherever the harness itself runs); it never applies to an explicit libFile.
+export function scanPluginInstall(libFile = null) {
+  if (!libFile && process.env.QA_SUITE_INSTALL === 'project') return { plugin: false };
+  libFile = libFile || fileURLToPath(import.meta.url);
+  const skillsDir = path.resolve(path.dirname(libFile), '..', '..');
+  const pluginRoot = path.dirname(skillsDir);
+  const manifest = path.join(pluginRoot, '.claude-plugin', 'plugin.json');
+  if (path.basename(skillsDir) !== 'skills' || !isFile(manifest)) return { plugin: false };
+  let json = null;
+  try { json = JSON.parse(read(manifest)); } catch {}
+  return { plugin: true, root: pluginRoot.replace(/\\/g, '/'), skillsDir: skillsDir.replace(/\\/g, '/'),
+    name: typeof json?.name === 'string' ? json.name : null, version: typeof json?.version === 'string' ? json.version : null };
+}
+
+export function scanSuite(root, install = scanPluginInstall()) {
+  if (install.plugin) return scanPluginSuite(root, install);
   const claude = path.join(root, '.claude');
   const dirName = actualName(claude, 'skills');
   const skillsDir = dirName ? path.join(claude, dirName) : null;
@@ -347,12 +378,45 @@ export function scanSuite(root) {
     } else missing.push(s);
   }
   return {
+    install: 'project', plugin: null, projectCopies: [],
     skillsDir: skillsDir ? path.relative(root, skillsDir).replace(/\\/g, '/') : null,
     uppercaseDir: dirName !== null && dirName !== 'skills',
     present, missing, invalid, versions,
     syncCommand: isFile(path.join(root, SYNC_COMMAND)),
     localOnly: skillsDir ? fs.readdirSync(skillsDir).filter((e) => isDir(path.join(skillsDir, e)) && !SKILLS.includes(e) && !(e in SKILL_RENAMES)) : [],
     legacy: skillsDir ? fs.readdirSync(skillsDir).filter((e) => isDir(path.join(skillsDir, e)) && e in SKILL_RENAMES).map((e) => ({ folder: e, replacement: SKILL_RENAMES[e] })) : [],
+  };
+}
+
+// Our folders (current and legacy names) a PROJECT still holds under .claude/skills — with the plugin installed each
+// of them is a second copy of a skill (listed twice, and the project copy is the stale one). Reported, never deleted.
+export function projectSkillCopies(root) {
+  const claude = path.join(root, '.claude');
+  const dirName = actualName(claude, 'skills');
+  if (!dirName) return [];
+  try { return fs.readdirSync(path.join(claude, dirName)).filter((e) => isDir(path.join(claude, dirName, e)) && (SKILLS.includes(e) || e in SKILL_RENAMES)).map((e) => `.claude/${dirName}/${e}`); }
+  catch { return []; }
+}
+
+// The suite as the plugin delivers it: the same answer shape as a project scan, read from the plugin's skills folder.
+function scanPluginSuite(root, install) {
+  const present = [], missing = [], invalid = [], versions = {};
+  for (const s of SKILLS) {
+    const f = path.join(pluginSkillDir(install.skillsDir, s), 'SKILL.md');
+    if (isFile(f) && nonEmpty(f)) {
+      const text = read(f);
+      const fm = frontMatter(text);
+      if (fm && fm.name && fm.description) present.push(s); else invalid.push(s);
+      const v = skillVersion(text);
+      if (v) versions[s] = v;
+    } else missing.push(s);
+  }
+  return {
+    install: 'plugin', plugin: { name: install.name, version: install.version, root: install.root },
+    projectCopies: projectSkillCopies(root),
+    skillsDir: install.skillsDir, uppercaseDir: false,
+    present, missing, invalid, versions,
+    syncCommand: false, localOnly: [], legacy: [],
   };
 }
 
