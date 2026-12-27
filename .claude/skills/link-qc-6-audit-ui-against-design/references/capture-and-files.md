@@ -9,7 +9,7 @@ Create any folder that doesn't exist yet.
 
 **Pick the base directory first.** `<base>` is the project's existing
 QA/testing root if there is one — in a project set up by
-`link-qc-1-generate-update-testing-structure` that is the `Testing/` root recorded in
+`link-qc-0-setup-qa-project-foundation` that is the `Testing/` root recorded in
 `Testing/qa-manifest.json` (so the audit folder is `Testing/UI-Testing/`);
 otherwise a `testing/`, `qa/`, `tests/`, or `e2e/` directory at or near the repo
 root; if there is none, `<base>` is the repo root itself. Everything below is

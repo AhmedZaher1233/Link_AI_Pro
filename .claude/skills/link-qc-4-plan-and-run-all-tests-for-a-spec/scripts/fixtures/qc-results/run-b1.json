@@ -1,0 +1,45 @@
+{
+ "config": {},
+ "suites": [
+  {
+   "title": "orders.spec.ts",
+   "file": "orders.spec.ts",
+   "specs": [],
+   "suites": [
+    {
+     "title": "Orders",
+     "specs": [
+      {
+       "title": "[TC-003] Validate that a new order is saved and listed",
+       "ok": true,
+       "tags": [],
+       "file": "orders.spec.ts",
+       "tests": [
+        {
+         "projectName": "chromium",
+         "expectedStatus": "passed",
+         "status": "expected",
+         "results": [
+          {
+           "status": "passed",
+           "duration": 2100,
+           "retry": 0,
+           "attachments": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "stats": {
+  "expected": 1,
+  "unexpected": 0,
+  "skipped": 0,
+  "flaky": 0
+ }
+}

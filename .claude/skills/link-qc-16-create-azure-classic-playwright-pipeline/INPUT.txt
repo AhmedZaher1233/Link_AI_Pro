@@ -1,6 +1,6 @@
-SKILL: link-qc-16-azure-classic-playwright-pipeline — Link (QC) skill 16
-VERSION: 1.0.0 (SKILL.md front-matter metadata.version)
-WHAT IT DOES: Creates, validates and maintains an Azure DevOps CLASSIC build pipeline (never YAML) that runs the project's existing Playwright automation (Testing/Automation — written by skill 5 or its lite twin, or by hand) on an agent pool: values from one variable group per environment instead of the local .env, TestModule selection, a first run without retries, reruns of only the failed tests behind a failure-rate threshold, final results in the Tests tab, the Playwright HTML report as an artifact, and a Production safety gate. Beside the chain: gates nothing, no other skill needs it.
+SKILL: link-qc-16-create-azure-classic-playwright-pipeline — Link (QC) skill 16
+VERSION: 3.0.0 (SKILL.md front-matter metadata.version)
+WHAT IT DOES: Creates, validates and maintains an Azure DevOps CLASSIC build pipeline (never YAML) that runs the project's existing Playwright automation (Testing/Automation — written by the lite automation skill 5.2, or by hand) on an agent pool: values from one variable group per environment instead of the local .env, TestModule selection, a first run without retries, reruns of only the failed tests behind a failure-rate threshold, final results in the Tests tab, the Playwright HTML report as an artifact, and a Production safety gate. Beside the chain: gates nothing. Skill 5.2 can run one story on it (--run-on azure).
 
 ============================================================
 INPUT — WHAT YOU MUST PROVIDE
@@ -8,7 +8,8 @@ INPUT — WHAT YOU MUST PROVIDE
 ALWAYS REQUIRED (asked in ONE message when not given):
   1. Branch that holds the automation — always from you, never a default.
   2. Agent pool — chosen from the project's pools (a self-hosted pool needs an online agent: skill 15,
-     link-qc-15-azure-self-hosted-agent-setup, makes a Windows machine one).
+     link-qc-15-setup-azure-devops-self-hosted-agent, makes a Windows machine one). An application behind a VPN needs a
+     self-hosted agent on a machine with a machine-wide, always-on VPN; otherwise the Microsoft-hosted pool is enough.
   3. Target environment — Testing / Staging / Production — and the variable group of each environment (your names).
   4. TestModule — All or one module the repository really has.
   5. RetryCount (proposed 2) and FailureRateThreshold % (proposed 10).
@@ -17,7 +18,7 @@ FOUND, NOT ASKED (asked only when discovery fails):
   Organization and project — the azure-devops entry of .mcp.json; repository — listed from the project.
 
 PREREQUISITES:
-  - The suite's Azure DevOps PAT (skill 1's set-azure-devops-pat script, run by you in your own terminal) with these
+  - The suite's Azure DevOps PAT (skill 0's set-azure-devops-pat script, run by you in your own terminal) with these
     scopes added: Project and Team Read · Code Read (Read & Write only if Claude pushes the ci/ folder) ·
     Build Read & Execute · Variable Groups Read · Agent Pools Read · Test Management Read.
   - Node.js 18+ on this machine (the skill's scripts). No npm dependency.
@@ -35,7 +36,9 @@ ASKED DURING THE RUN — each before the action:
 OUTPUT — WHAT YOU GET
 ============================================================
 Azure DevOps   — Classic build definition(s): by default one per environment ({name}-Testing / -Staging / -Production),
-                 Production isolated behind the gate step; verified by read-back.
+                 Production isolated behind the gate step; verified by read-back. One per environment for the whole team:
+                 an existing one is reused, never doubled. Named {project}-Playwright-{environment}.
+Learning file  — one [type: env] line naming the pipeline (Testing/project-learning.md, when it exists).
 Your repository — {automation root}/ci/: run-playwright-ci.mjs, production-safety-scan.mjs, production-gate.mjs,
                  lib/common.mjs, README.md, modules.json, env-map.json, production-safety-approvals.json; three
                  .gitignore lines. No existing test, config or package file changes.
@@ -46,10 +49,11 @@ Final message  — configuration, execution options, retry logic, Production saf
 Scratch files  — preflight.json, inspection.json, tasks.json, pipeline-config.json, defs/ — removed at the end or named.
 
 WHAT IT IS NOT:
-  - Not the story's run report: TEST-RUN-REPORT / BUG-REPORT still come from skill 5 (or 5L / 13).
-  - Not Test Plan outcomes: that is skill 7. Tests-tab results are build results.
-  - A test that passes only after a rerun is reported as a finding for skill 5 / 9, never as plain green.
-  - Data-changing [API] / [DB] tests do not run in the pipeline (they need skill 5's runner and its per-TC consent).
+  - A story run (scripts/pipeline-run.mjs, called by skill 5.2) runs a tester's own branch, never Production.
+  - Not the story's run report: TEST-RUN-REPORT / BUG-REPORT still come from skill 5.2 (or 13).
+  - Not Test Plan outcomes: Tests-tab results are build results.
+  - A test that passes only after a rerun is reported as a finding for skill 5.2 / 8, never as plain green.
+  - Data-changing [API] / [DB] tests do not run in the pipeline (their helpers refuse every change there).
 
 WHEN TO RUN IT: once the automation exists on a branch and should run on a schedule-free, on-demand pipeline; again to
 add a module, change the retry options, fix a failing build, or before a Production run.

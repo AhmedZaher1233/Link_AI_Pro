@@ -1,7 +1,7 @@
 {
   "name": "link-qc",
-  "version": "2.0.0",
-  "description": "Link QC pipeline: requirements review, manual test case design and live validation, Playwright automation and manual runs, visual UI audits, Azure DevOps sync and retesting, white-box analysis, business-rule discovery and Azure pipeline setup.",
+  "version": "5.0.0",
+  "description": "Link QC pipeline: risk-based test strategy, requirements review, lite manual test case design and live validation, lite Playwright automation and manual runs, visual UI audits, bug retesting with Azure DevOps, white-box analysis, business-rule discovery, Arabic / English spelling checks, Azure pipeline setup and run control of all tests for one spec.",
   "author": {
     "name": "Link QC maintainers"
   },

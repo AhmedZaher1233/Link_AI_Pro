@@ -153,7 +153,7 @@ const builtIn = /^(CI|NODE_ENV|HOME|PATH|TF_BUILD|PWDEBUG|DEBUG|PLAYWRIGHT_.*|BU
 out.alternateEnvFiles = [...out.alternateEnvFiles];
 // Names read through a custom reader (read('NAME'), pick('NAME'), `${prefix}_PASSWORD` …) appear as string literals.
 out.envReadViaLiteral = Object.fromEntries([...declared].filter((n) => !out.envUsage[n] && literalRefs[n]).map((n) => [n, [...literalRefs[n]]]));
-// PW_* names the project does not declare are run-time switches of its own runner (the Link QC automation skill sets
+// PW_* names the project does not declare are run-time switches of its own runner (a Link QC local runner sets
 // them per command). They are never variable-group variables; the few a pipeline needs go in env-map.json "constants".
 const runnerVar = /^PW_[A-Z0-9_]+$/;
 out.runnerEnv = Object.keys(out.envUsage).filter((n) => !declared.has(n) && runnerVar.test(n)).sort();
@@ -182,7 +182,7 @@ for (const [k, v] of Object.entries(out.moduleCandidates)) {
 if (out.dotenvLoading.some((d) => d.override)) out.warnings.push('dotenv is loaded with override:true – a committed .env would override pipeline values. The orchestrator hides the .env during runs; keep --hide-dotenv enabled.');
 if (out.dotenvFiles.some((d) => d.gitTracked)) out.warnings.push('A .env file is tracked by git. Do not read or reuse its values; recommend removing secrets from source control.');
 
-// The Link QC automation skill's footprint. When detected, read references/suite-automation.md before designing modules.
+// The footprint of Link QC automation (manifest / runner helpers). When detected, read references/suite-automation.md before designing modules.
 const suiteManifest = path.join(testing, 'qa-manifest.json');
 const suiteHelpers = files.filter((f) => /[\\/]helpers[\\/](progress-reporter|steps|admission|rate-limit)\.ts$/.test(f)).map(rel);
 out.linkQcSuite = { detected: fs.existsSync(suiteManifest) || suiteHelpers.length > 0, manifest: fs.existsSync(suiteManifest) ? rel(suiteManifest) : null, helpers: suiteHelpers };

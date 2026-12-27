@@ -1,4 +1,4 @@
-SKILL: link-qc-2-review-requirements
+SKILL: link-qc-2-review-requirements-for-testability
 WHAT IT DOES: Reviews a requirement / user story / spec for completeness (incl. priority,
 upward traceability, notifications, audit trail, AR/EN localization and Hijri dates, SLA and
 time rules, calculations, cancel/withdraw/edit flows, existing-data impact, lists and exports,
@@ -155,7 +155,7 @@ OUTPUT — WHAT YOU GET (review reports only — at most 2 files per spec per ro
                              spec or story, shared by all roles, updated on every gate)
   Testing/project-learning.md                   (updated: glossary, business rules, Q&A)
 
-  NOT written: any REQ-*.md or other requirement file. If skill 3 needs a REQ file, it builds
+  NOT written: any REQ-*.md or other requirement file. If skill 3L needs a REQ file, it builds
   its own from the source.
 
-WHEN TO RUN: after skill 1, before skill 3.
+WHEN TO RUN: after skill 0, before skill 3L.

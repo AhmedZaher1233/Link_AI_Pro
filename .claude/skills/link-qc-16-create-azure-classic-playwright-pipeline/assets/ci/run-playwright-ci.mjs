@@ -22,12 +22,21 @@
 //     --results-dir "$(Common.TestResultsDirectory)/playwright" \
 //     --report-dir "$(Build.ArtifactStagingDirectory)/playwright-report" \
 //     [--hide-dotenv "Testing/.env,Testing/.env.local"] [--gate-result <path>]
+//
+// STORY RUN (never Production): when the pipeline variable QC_STORY_SPECS is set, the module is ignored and the named
+// specs run as smoke -> smoke gate -> positive -> negative, without retries. The values are read from the environment,
+// never from the command line (a queue-time value inside a script line could inject a command), and validated here:
+//   QC_STORY_SPECS       spec files relative to this folder, comma-separated
+//   QC_STORY_TCS         optional TC-IDs, comma-separated – only these run (a re-run of healed test cases)
+//   QC_STORY_WORKERS     default 1
+//   QC_STORY_SMOKE_GATE  failure % above which positive / negative do not start (default 30), or "off"
+// final/summary.json then has kind "story". Extra exit code: 3 = the application did not answer from this agent.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {
   parseArgs, log, readJson, writeJson, rmrf, resolvePlaywrightCli, playwrightVersion, versionAtLeast,
-  run, escapeXml, escapeHtml, escapeRegex, flattenReport, countStatuses,
+  run, stripAnsi, escapeXml, escapeHtml, escapeRegex, flattenReport, countStatuses,
 } from './lib/common.mjs';
 
 const ENVIRONMENTS = ['Testing', 'Staging', 'Production'];
@@ -349,9 +358,157 @@ function buildReportIndex(summary, finals, phases) {
 </body></html>`;
 }
 
+// ---------------------------------------------------------------- story run
+const STORY_STAGE_LIMIT_MS = 35 * 60 * 1000; // per stage, so one hung test cannot use up the job and lose every result
+const TAG_END = '(?![A-Za-z0-9_-])';
+
+/** The story selection from the environment, or null for a module run. Anything unexpected stops the run. */
+function storyFromEnv() {
+  const get = (n) => { const v = String(process.env[n] ?? '').trim(); return /^\$\(.*\)$/.test(v) ? '' : v; };
+  const list = (v) => v.split(',').map((s) => s.trim()).filter(Boolean);
+  const specs = list(get('QC_STORY_SPECS'));
+  const tcs = list(get('QC_STORY_TCS'));
+  if (!specs.length) { if (tcs.length) fail('QC_STORY_TCS is set without QC_STORY_SPECS.'); return null; }
+  for (const s of specs) {
+    if (!/^[A-Za-z0-9_][A-Za-z0-9_./-]*\.(spec|test)\.[cm]?[jt]sx?$/.test(s) || s.split('/').includes('..')) fail('QC_STORY_SPECS holds a value that is not a spec file of this project.');
+    if (!fs.existsSync(path.resolve(cwd, s))) fail(`Story spec not found on this branch: ${s}`);
+  }
+  if (tcs.some((t) => !/^TC-[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/.test(t))) fail('QC_STORY_TCS holds a value that is not a TC-ID.');
+  const workers = get('QC_STORY_WORKERS') || '1';
+  if (!/^[1-9]\d?$/.test(workers)) fail('QC_STORY_WORKERS must be a whole number from 1 to 99.');
+  const gate = (get('QC_STORY_SMOKE_GATE') || '30').toLowerCase();
+  if (gate !== 'off' && !(/^\d{1,3}$/.test(gate) && Number(gate) <= 100)) fail('QC_STORY_SMOKE_GATE must be 0-100 or "off".');
+  return { specs, tcs, workers: Number(workers), gate: gate === 'off' ? null : Number(gate) };
+}
+
+/** Does the application answer from this machine? Any HTTP answer except 502 / 503 / 504 counts, a certificate problem too. */
+async function probeApplication(url) {
+  if (!/^https?:\/\//i.test(url || '')) return { checked: false, ok: true, reason: 'no base URL variable to check' };
+  if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy) return { checked: false, ok: true, reason: 'the agent uses a proxy' };
+  let reason = '';
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise((r) => { setTimeout(r, Number(process.env.QC_STORY_PROBE_PAUSE_MS || 10000)); });
+    try {
+      const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
+      if (![502, 503, 504].includes(res.status)) return { checked: true, ok: true, reason: `HTTP ${res.status}` };
+      reason = `HTTP ${res.status}`;
+    } catch (e) {
+      const code = String((e.cause && e.cause.code) || e.name || 'no answer');
+      if (/CERT|SELF_SIGNED|TLS|UNABLE_TO/i.test(code)) return { checked: true, ok: true, reason: code };
+      reason = code;
+    }
+  }
+  return { checked: true, ok: false, reason };
+}
+
+async function runStory(cfg, story) {
+  if (cfg.environment === 'Production') fail('A story run is never allowed on Production – use a module run behind the Production Safety Gate.');
+  const map = fs.existsSync(cfg.modulesFile) ? readJson(cfg.modulesFile) : {};
+  const config = cfg.configFile || path.resolve(cwd, map.defaultConfig || 'playwright.config.ts');
+  if (!fs.existsSync(config)) fail(`Playwright config not found: ${config}`);
+  log.info(`Story run              : ${story.specs.join(', ')}${story.tcs.length ? ` – only ${story.tcs.join(', ')}` : ''}`);
+  log.info(`Workers / smoke gate   : ${story.workers} / ${story.gate === null ? 'off' : `${story.gate}%`}`);
+  const env = buildChildEnv(cfg.environment, cfg.envMapFile);
+  env.CI = env.CI || 'true';
+  const envMap = cfg.envMapFile ? readJson(cfg.envMapFile) : {};
+  // The results become an artifact, where Azure DevOps masks nothing: a secret's value never reaches the error text.
+  const secrets = Object.entries(envMap.variables || {}).filter(([, s]) => s.secret).map(([n]) => env[n]).filter((v) => v && v.length >= 4);
+  const mask = (s) => secrets.reduce((t, v) => t.split(v).join('***'), stripAnsi(s));
+
+  rmrf(cfg.resultsDir);
+  rmrf(cfg.reportDir);
+  fs.mkdirSync(cfg.reportDir, { recursive: true });
+  const finalDir = path.join(cfg.resultsDir, 'final');
+  const stages = [];
+  const tests = [];
+  const infraErrors = [];
+  const phases = [];
+  const finals = [];
+  const finish = (outcome, reason, code) => {
+    const count = (list) => ({ passed: 0, failed: 0, skipped: 0, notRun: 0, ...list.reduce((c, t) => { const k = { PASS: 'passed', FAIL: 'failed', SKIP: 'skipped', NOT_RUN: 'notRun' }[t.status]; c[k] = (c[k] || 0) + 1; return c; }, {}) });
+    for (const s of stages) Object.assign(s, count(tests.filter((t) => t.stage === s.name)));
+    const totals = count(tests);
+    writeJson(path.join(finalDir, 'summary.json'), {
+      kind: 'story', schema: 'qc-story-run/1', outcome, reason: reason || null, environment: cfg.environment, specs: story.specs, onlyTcs: story.tcs,
+      workers: story.workers, smokeGate: story.gate, totals, stages, tests, infraErrors: infraErrors.map(mask), playwrightVersion: playwrightVersion(cwd),
+      commit: process.env.BUILD_SOURCEVERSION || null, branch: process.env.BUILD_SOURCEBRANCH || null, buildId: process.env.BUILD_BUILDID || null,
+    });
+    for (const p of phases) {
+      const html = path.join(p.runDir, 'html');
+      if (fs.existsSync(path.join(html, 'index.html'))) fs.cpSync(html, path.join(cfg.reportDir, path.basename(p.runDir)), { recursive: true });
+    }
+    fs.writeFileSync(path.join(cfg.reportDir, 'index.html'), `<!doctype html><meta charset="utf-8"><title>Story run</title><h1>Story run – ${escapeHtml(outcome)}</h1><p>${escapeHtml(reason || '')}</p><p>${totals.passed} passed, ${totals.failed} failed, ${totals.skipped} skipped, ${totals.notRun} not run</p><ul>${phases.map((p) => `<li><a href="${path.basename(p.runDir)}/index.html">${path.basename(p.runDir)}</a></li>`).join('')}</ul>`);
+    log.setVar('PW_REPORT_READY', 'true');
+    if (finals.length) {
+      fs.writeFileSync(path.join(finalDir, 'junit-final.xml'), buildJUnit(finals, `Playwright ${cfg.environment} story`, true));
+      log.setVar('PW_RESULTS_READY', 'true');
+    }
+    log.section(`Story run: ${outcome}`);
+    log.info(`${totals.passed} passed, ${totals.failed} failed, ${totals.skipped} skipped, ${totals.notRun} not run${reason ? ` – ${reason}` : ''}`);
+    for (const e of infraErrors) log.error(mask(e));
+    doCleanup();
+    process.exitCode = code; // not process.exit(): exiting right after a fetch crashes Node on Windows
+  };
+
+  const probe = await probeApplication(env[envMap.baseUrlVariable || 'BASE_URL']);
+  log.info(`Application check      : ${probe.checked ? (probe.ok ? 'answers' : 'NO ANSWER') : 'not checked'} (${probe.reason})`);
+  if (!probe.ok) {
+    log.error('The application did not answer from this agent. If it needs a VPN, check the machine-wide VPN of the agent machine.');
+    finish('environment_unreachable', `the application did not answer from the agent (${probe.reason}) – VPN?`, 3);
+    return;
+  }
+  hideDotenv(cfg.hideDotenv);
+  const cli = resolvePlaywrightCli(cwd);
+  const only = story.tcs.length ? `(?=[\\s\\S]*[\\[,]\\s*(?:${story.tcs.join('|')})\\s*[,\\]])` : '';
+  const stageGrep = (tag) => `^(?=[\\s\\S]*${tag}${TAG_END})${only}`;
+  const plan = [{ name: 'smoke', tag: '@smoke' }, { name: 'positive', tag: '@positive', invert: true }, { name: 'negative', tag: '@negative', invert: true }];
+  let closed = null;
+  for (const st of plan) {
+    if (closed) { stages.push({ name: st.name, state: 'not started' }); continue; }
+    log.section(`Story run – ${st.name}`);
+    const extraArgs = [...story.specs.map(escapeRegex), '--grep', stageGrep(st.tag), ...(st.invert ? ['--grep-invert', `@smoke${TAG_END}`] : []),
+      '--workers', String(story.workers), `--global-timeout=${STORY_STAGE_LIMIT_MS}`, '--pass-with-no-tests'];
+    const r = await runPhase({ label: st.name, runDir: path.join(cfg.resultsDir, st.name), unit: { name: st.name, config }, cli, extraArgs, env });
+    phases.push(r);
+    const mine = r.report ? r.flat.tests.filter((t) => /\[[^\]]*TC-[^\]]*\]/.test(t.title)) : [];
+    if (!r.report) infraErrors.push(r.error);
+    else for (const e of r.flat.errors) { const m = String(e.message || e.value || '').split('\n')[0]; if (!/no tests found/i.test(m)) infraErrors.push(`${st.name}: ${m}`); }
+    // a failed setup test (sign-in) has no TC-ID: it is named as the reason its dependants did not run
+    const broken = r.report ? r.flat.tests.filter((t) => !mine.includes(t) && t.status === 'failed') : [];
+    for (const b of broken) infraErrors.push(`${st.name}: ${b.title} failed – ${b.error.split('\n')[0]}`);
+    for (const t of mine) {
+      const status = !t.executed || t.rawStatus === 'interrupted' ? 'NOT_RUN' : t.status === 'passed' ? 'PASS' : t.status === 'skipped' ? 'SKIP' : 'FAIL';
+      const note = (t.annotations.find((x) => /^(skip|fixme)$/i.test(x.type || '')) || {}).description || null;
+      const error = status === 'FAIL' ? mask(t.error).slice(0, 4000) : null;
+      const rel = (p) => path.relative(cfg.resultsDir, p).split(path.sep).join('/');
+      const files = t.attachments.filter((x) => fs.existsSync(x.path) && !rel(x.path).startsWith('..'));
+      tests.push({
+        tc: (/TC-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*/.exec(t.title) || [null])[0], title: t.titlePath.join(' › '), file: t.file, line: t.line, project: t.project, stage: st.name, status,
+        reason: status === 'SKIP' ? note : status === 'NOT_RUN' ? (broken.length ? `the setup test failed: ${broken[0].title}` : 'not started before the stage ended') : null,
+        durationMs: t.duration, error, screenshots: files.filter((x) => /^image\//.test(x.contentType || '')).map((x) => rel(x.path)),
+        trace: (files.filter((x) => x.name === 'trace').map((x) => rel(x.path)))[0] || null,
+      });
+      finals.push({ ...t, unit: st.name, initialStatus: t.status, finalStatus: status === 'NOT_RUN' ? 'skipped' : t.status, finalDuration: t.duration, attempts: [{ label: 'run', status: t.status }], lastError: mask(t.error), lastStack: mask(t.stack), lastRawStatus: t.rawStatus });
+    }
+    stages.push({ name: st.name, state: r.report ? 'finished' : 'no results' });
+    if (st.name === 'smoke' && story.gate !== null) {
+      const ran = mine.filter((t) => t.executed && t.status !== 'skipped');
+      const bad = ran.filter((t) => t.status === 'failed').length;
+      if (!ran.length) closed = 'smoke gate closed: no smoke test gave a verdict';
+      else if (bad * 100 > story.gate * ran.length) closed = `smoke gate closed: ${bad} of ${ran.length} smoke tests failed (${(bad / ran.length * 100).toFixed(0)}% > ${story.gate}%)`;
+      if (closed) log.warn(closed);
+    }
+  }
+  if (!tests.length && !closed && !infraErrors.length) infraErrors.push('No test of the story matched the selection (specs, TC-IDs, @smoke / @positive / @negative tags).');
+  if ((!tests.length && !closed) || stages.some((s) => s.state === 'no results')) { finish('error', infraErrors[0], 2); return; }
+  finish(closed ? 'smoke_gate_closed' : 'completed', closed, tests.some((t) => t.status === 'FAIL') || closed ? 1 : infraErrors.length ? 2 : 0);
+}
+
 // ---------------------------------------------------------------- main
 async function main() {
   const cfg = validateInputs();
+  const story = storyFromEnv();
+  if (story) { await runStory(cfg, story); return; }
   log.section('Playwright CI – configuration');
   log.info(`Environment            : ${cfg.environment}`);
   log.info(`TestModule             : ${cfg.module}`);

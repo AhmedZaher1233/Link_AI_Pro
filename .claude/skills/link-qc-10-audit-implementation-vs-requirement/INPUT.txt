@@ -1,4 +1,4 @@
-SKILL: link-qc-10-white-box-testing
+SKILL: link-qc-10-audit-implementation-vs-requirement
 WHAT IT DOES: Audits the CODEBASE against a requirement — traces where/how it is
 implemented, finds gaps, potential bugs, and concrete reproduction scenarios.
 (First run auto-profiles the repository and caches the profile.)
@@ -33,8 +33,8 @@ OUTPUT — WHAT YOU GET
     US-{id}-{name}/                         ← REQ directly under Requirements/, ADO story, free text
       {RequirementID}-{Feature}-analysis.md
   The report folder mirrors the story's folder under Testing/Requirements/ exactly (same
-  layout skill 3 uses for TCs). Older flat reports at the root are read as context only.
+  layout skill 3L uses for TCs). Older flat reports at the root are read as context only.
   Testing/project-learning.md               ← updated: system rules learned, module map, Q&A
 
 WHEN TO RUN: any time you need "is this story actually implemented, and where are the
-bugs?" — typically before or alongside skill 3.
+bugs?" — typically before or alongside skill 3L.

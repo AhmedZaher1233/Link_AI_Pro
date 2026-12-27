@@ -3,7 +3,7 @@
 This skill has **no scope gate and no sampling**. Every TC of the approved document is executed
 in full and separately, one after another, in stage order — smoke, then positive, then negative —
 with one row, one image and one status each. Nothing is skipped because a common flow was already
-seen in another TC, because skill 4 validated it, or because an earlier phase passed it. The only
+seen in another TC, because skill 5.1 validated it, or because an earlier phase passed it. The only
 TCs a phase leaves unexecuted are the ones the application or the data keep out of reach
 (`execution-rules.md` §3), each with its reason, each listed.
 
@@ -29,7 +29,8 @@ Read every TC and build the plan:
 7. **Executable set** `N` — every TC minus the not-implemented set. `T` is the document's total.
    A data-changing TC without authorization and a TC whose data is `MISSING` stay in `N` (they
    are executed as far as "SKIP with reason" — a row each, counted).
-8. **Order inside a stage** — document order. No parallel groups, no reordering for shared data:
+8. **Order inside a stage** — document order; when the test strategy gives priorities (intake.md §2c),
+   Critical first, then High, Medium and Low, document order inside each. No parallel groups, no reordering for shared data:
    a manual run is strictly serial, one TC at a time, so the `### Run plan` sub-section (optional)
    is one row `all · serial · 1 · {N} · manual run (playwright-cli)` with `**Decisions:** 0 field ·
    0 inferred · 0 fail-safe`.
@@ -59,7 +60,7 @@ of the approved document" — and the full run follows.
 
 ## 3. Progress — one line per TC completion, and the log file
 
-**Chat**: one line per TC (5b's own shape — skill 5 reports per stage instead), the tool appended,
+**Chat**: one line per TC, the tool appended,
 printed after every TC, no prose between refreshes:
 
 ```

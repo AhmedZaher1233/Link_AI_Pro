@@ -1,4 +1,4 @@
-// Text engine for validate-automation.mjs — no rule knowledge lives here.
+// Text engine (comment / string stripper, brace balancing, import resolution, argv + output) — no rule knowledge lives here.
 // Node >= 18, zero dependencies. Nothing in this file writes to disk.
 //
 // This is deliberately NOT a JavaScript/TypeScript parser. It strips comments and
@@ -10,9 +10,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-/* ---------------- argv + output (copied verbatim from skill 1's lib.mjs) ----------------
+/* ---------------- argv + output (copied verbatim from skill 0's lib.mjs) ----------------
    Not imported across skill folders: /sync-skills copies one skill folder at a time,
-   so skill 5 must run even when skill 1 is not present. */
+   so this folder must run even when skill 0 is not present. */
 
 export function parseArgs(argv) {
   const out = { _: [] };

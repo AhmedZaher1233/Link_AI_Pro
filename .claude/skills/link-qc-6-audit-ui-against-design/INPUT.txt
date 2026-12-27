@@ -1,4 +1,4 @@
-SKILL: link-qc-6-ui-testing
+SKILL: link-qc-6-audit-ui-against-design
 WHAT IT DOES: Visual UI QA audit. Compares an implemented screen (live URL through the
 Playwright MCP, or screenshots) against an approved design (Figma through the Figma MCP,
 design screenshots, or a live reference site) — or, with no design, against the codebase's own
@@ -38,7 +38,7 @@ ASKED DURING THE RUN — ONE message, before the browser opens (Step 1A/1B):
                                            an exported image of the frame
   9. Whether narrow widths are in scope  — only when the app's CSS has no width media queries
 
-PREREQUISITES (checked by link-qc-1-generate-update-testing-structure):
+PREREQUISITES (checked by link-qc-0-setup-qa-project-foundation):
   - Playwright MCP server in .mcp.json   — required for live URLs (validate-setup row "Playwright MCP")
   - Figma MCP                            — optional, Figma designs only (row "Figma MCP";
                                            mcp-setup.md §2c: remote OAuth server, no token in files)
@@ -51,7 +51,7 @@ OUTPUT — WHAT YOU GET
 ============================================================
 
 Written under <base>/UI-Testing/ (<base> = the Testing/ root from qa-manifest.json in a
-project set up by skill 1; otherwise the project's testing root or the repo root):
+project set up by skill 0; otherwise the project's testing root or the repo root):
 
   Expected-UI/<page-slug>_<lang>.png      approved design images + _sources.md (one row per image)
   Actual-UI/<page-slug>_<lang>.png        implementation full-page capture (+ _segments/ per region,

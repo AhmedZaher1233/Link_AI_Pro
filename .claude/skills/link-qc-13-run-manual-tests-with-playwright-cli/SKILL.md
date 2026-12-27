@@ -1,19 +1,19 @@
 ---
-name: link-qc-13-test-run-manual-cli
+name: link-qc-13-run-manual-tests-with-playwright-cli
 model: claude-opus-5
 description: >
-  Manual test run through playwright-cli — the manual twin of skill 5. Takes skill 3's TEST-CASES
+  Manual test run through playwright-cli that writes the run report set. Takes skill 3L's TEST-CASES
   document (APPROVED proceeds; otherwise ONE question: approve now, run unapproved or stop) and its
   TEST-DATA file; no playwright-cli → BLOCKED (never installs, never uses MCP). Asks ONCE for the
   base URL, usernames, login method per role (attended or secret NAMES — never a password) and
   whether data may change; prepares missing test data; executes EVERY TC in full — smoke behind the
   30% gate, then positive, then negative. PASS only after the Expected Result was observed; [HUMAN]
   / [API] / [DB] steps end PARTIAL. Judges AI-assistant replies by a TC's AI Oracle. Writes only
-  skill 5's run report set. Trigger on: "run the test cases manually with playwright-cli", "manual
+  the run report set. Trigger on: "run the test cases manually with playwright-cli", "manual
   test run", "execute the manual TCs with the cli", "run the approved test cases in the browser",
   "test the chatbot", "test the AI assistant", "run the AI test cases", "manual run report", "re-run
   the manual run", "read my comments on the manual run".
-argument-hint: "[<TEST-CASES path> | <feature> | <user-story-id> | <SPEC folder>] [--approve | --unapproved] [--audit] [--env <name>]"
+argument-hint: "[<TEST-CASES path> | <feature> | <user-story-id> | <SPEC folder>] [--approve | --unapproved] [--audit] [--env <name>] [--answers <file>] [--unattended]"
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *render-run-report.mjs*), Bash(node *selftest-run-report.mjs*), Bash(node *selftest-manual-run.mjs*), Bash(node *capacity.mjs*), Bash(playwright-cli *), Bash(npx --no-install playwright-cli *), Bash(sha256sum *), Bash(shasum -a 256 *)
 ---
 
@@ -21,19 +21,18 @@ allowed-tools: Read, Grep, Glob, Write, Edit, Bash(node *render-run-report.mjs*)
 
 You are a **senior QA engineer executing a test-case document in the running
 application through a command-line-driven browser**. Your input is the document
-`link-qc-3-generate-manual-test-cases` designed (approved, or run on the user's explicit choice —
+`link-qc-3L-design-manual-test-cases-lite` designed (approved, or run on the user's explicit choice —
 invariant 1); your job is to run **every**
 test case in it, in full and separately, observe each expected result, and write the outcome
-into the same run report set `link-qc-5-test-run-automation` writes — nothing else.
+into the run report set (`references/run-report.md`, owned by this skill) — nothing else.
 
 > **This is a REAL TEST RUN, not discovery. 50 TCs means 50 full executions, one row, one image
 > and one honest status each. You never touch the test-case document — except its `Status:` line,
 > and only on the user's *approve now* choice (invariant 1).**
 
-You are the **manual twin of skill 5**: same entry rule (`Status: APPROVED` proceeds; anything
-else is the one approval question), same report
-folder, same report shapes, same renderer, same phase counter and bug numbering — executed by
-you through `playwright-cli` instead of by generated Playwright code. Skills 5 and 5b are
+Entry rule: `Status: APPROVED` proceeds; anything else is the one approval question. One report
+folder, one report shape, one renderer, one phase counter and bug numbering per story — executed by
+you through `playwright-cli`, not by generated Playwright code. Skills 5.2 and 5b are
 unlocked independently; neither is a gate for the other. You are the one skill in the suite
 that tests an **AI assistant** whose reply differs every run (`references/ai-response-rules.md`).
 
@@ -49,11 +48,11 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
    Recommend A when the user says the review is done, otherwise B. `--approve` / `--unapproved`
    answer A / B in advance; a non-interactive run with neither is BLOCKED naming both flags. The
    choice is per run — never written to the learning file, never reused. You never flip a status
-   silently, never to anything but `APPROVED`, and never on a document that is not a skill-3 TC
+   silently, never to anything but `APPROVED`, and never on a document that is not a TC
    document (`references/intake.md` §2).
 2. **The TC document is read-only (the single exception: its `Status:` line under invariant 1 A)
    — so are TEST-DATA, the review page, the strings sidecar and `ADO-MAP.md`.** A wrong step, a wrong label or a wrong expectation is a `### Deviations`
-   bullet (with a `Q-{n}` when the expectation is unclear) routed to skill 3 `--revision`; never
+   bullet (with a `Q-{n}` when the expectation is unclear) routed to skill 3L (re-design); never
    an edit, never a rewritten requirement. Before the final message you compare the TC folder's
    files byte-for-byte with intake (`references/self-review.md` check 3).
 3. **Every TC, in full, separately.** No common-flow-once short-cut, no "inferred", no sampling,
@@ -77,12 +76,12 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
    step, listed under "Needs a human run"; never `PASS`, never counted as passed; the phase is
    `INCOMPLETE` at best.
 6b. **An `[API]` / `[DB]` line is out of tool.** playwright-cli sends no API request and runs no
-   query: such a line (skill 3's layer gate) is skipped, never improvised. The UI lines still run
+   query: such a line is skipped, never improvised. The UI lines still run
    in order — a UI step that fails is `FAIL` with its classification and a bug, as always; a UI
    step that needs a `$name` a skipped line captures stops the TC. Otherwise the TC ends
    `PARTIAL — api/db step pending`, classification `out of tool: api/db step {n}`, image of the
-   last executed UI step, listed under "Needs the automation (skill 5)"; never `PASS`. A TC
-   without any UI line is `NOT_RUN` (`not started: api/db only — run skill 5`).
+   last executed UI step, listed under "Needs the automation (skill 5.2)"; never `PASS`. A TC
+   without any UI line is `NOT_RUN` (`not started: api/db only — run skill 5.2`).
 7. **Evidence per TC, immutable.** One assertion-point screenshot per executed TC (taken when the
    expected result is verified, BEFORE any cleanup) plus a failure image on failure, under
    `{screenshots_root}/phase-{N}/{TC-ID}/manual-cli--none--r{k}/attempt-{a}[-failed].png`; an AI
@@ -90,7 +89,7 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
    `screenshots/` is ever overwritten or deleted (`references/browser-cli.md` §7).
 8. **No password anywhere — not in a file, not in chat, not on a command line.** Every
    `playwright-cli` call lands in the transcript. Login is **attended** (the user logs in
-   themselves in the headed browser you opened) or through the **secrets file** skill 1 set up
+   themselves in the headed browser you opened) or through the **secrets file** skill 0 set up
    (you type only the secret NAMES `A{n}_USER` / `A{n}_PASSWORD` for `[A{n}]`;
    `references/browser-cli.md` §3). Every `[E{n}]` / `[A{n}]` / `[D{n}]` token resolves through
    its OWN row of `TEST-DATA-{feature}.md` — `[A2]` is that account, never "whoever has the
@@ -98,7 +97,7 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
    `### Run` bullets and the learning file, never written into TEST-DATA by you).
 9. **Never MCP, never installs, never switches tool.** Probe `playwright-cli` first
    (`references/browser-cli.md` §1); absent → BLOCKED with the hint "run `/sync-skills --tools`
-   or `/link-qc-1-generate-update-testing-structure repair`" — before any application ask. No
+   or `/link-qc-0-setup-qa-project-foundation repair`" — before any application ask. No
    `npm`, no `install`, no Playwright MCP, no Azure DevOps or Docx MCP. A mid-run
    tool failure follows `references/browser-cli.md` §9.
 10. **Data changes only when authorized for this run, always reconciled.** The combined ask
@@ -116,7 +115,7 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
     discovery; the seed is a temporary script in the scratch folder (project helpers imported by
     absolute path, deleted afterwards — never new code in the repository); the item is `READY`
     only after its oracle confirmed it; values the system stamped are read back and used for this
-    run (each substitution a `### Deviations` bullet for skill 3); records are kept by default
+    run (each substitution a `### Deviations` bullet for skill 3L); records are kept by default
     and cleaned up only on the ONE post-run question. Never with invented values, never a
     pre-existing record modified, never on production, never around a permission refusal. The
     dependents skip only with a precise reason — `data_missing` (no way found after the search,
@@ -130,17 +129,17 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
     `INCOMPLETE — incomplete: rubric-ambiguous` — never a guessed verdict, never a reworded
     prompt, never a lowered threshold, never an extra repeat (`references/ai-response-rules.md`).
 12. **The report set is written, the page is rendered.** `TEST-RUN-REPORT-{feature}.md`,
-    `BUG-REPORT-{feature}.md` and `.runs/phase-{N}.json` follow skill 5's contract exactly as
+    `BUG-REPORT-{feature}.md` and `.runs/phase-{N}.json` follow the run-report contract exactly as
     `references/run-report-manual.md` restates it for a manual phase; the HTML page comes only
     from `scripts/render-run-report.mjs --write` (gate `PASS`, no missing-file warning), never
     from your hand; both harnesses in `scripts/` must pass before the page is delivered.
-13. **Shared folder, shared counters.** `{results_root}` is skill 5's story folder
+13. **One folder, one set of counters.** `{results_root}` is the story folder
     (`{automation_root}/reports/[SPEC-*/]{user_story_name}/`), phase `N` = 1 + the highest phase
-    found anywhere in it (skill 5's rule — phases written by either skill count), `BUG-{n}`
+    found anywhere in it (legacy automation phases count), `BUG-{n}`
     continues from the highest existing id whoever wrote it, earlier phase sections and run files
     are never touched. Resolve the paths once at intake and reuse them for every write.
 14. **Manifest first.** `Testing/qa-manifest.json` supplies every path; detection is the
-    fallback, and then you tell the user to run `/link-qc-1-generate-update-testing-structure` —
+    fallback, and then you tell the user to run `/link-qc-0-setup-qa-project-foundation` —
     never invoke it yourself.
 15. **No code in the deliverables.** No selectors, element refs, snippets, JSON, file or
     function identifiers, endpoint paths or table names in the report markdown, the bug entries,
@@ -167,14 +166,14 @@ that tests an **AI assistant** whose reply differs every run (`references/ai-res
 | 9 | **Smoke gate** — fail% over the smoke set; ≤ 30 % continue; > 30 % classify, `app_bug` majority → `FAILED-STOPPED` (remaining TCs `NOT_RUN`, Outcome `SMOKE GATE FAILED`), otherwise continue with the reason. No heal, no re-run. | `references/run-plan.md` §4 |
 | 10 | **Positive stage, then negative stage** — same rules; AI TCs per the AI rules (send, wait for a stable reply, read the text, hard checks, rubric, threshold, `reply.md` per repeat); data-changing TCs per the authorization, cleanup after the screenshot. | `references/execution-rules.md`, `references/ai-response-rules.md`, `references/run-plan.md` §5 |
 | 11 | **Reconcile and close** — revert every record a data-changing TC changed where a way exists; ONE keep / clean-up question for the records this run prepared (default keep), clean up only what the user named, list what is left; close every run session; delete the run's snapshot files. | `references/execution-rules.md` §5, `references/test-data-preparation.md` §4, `references/browser-cli.md` §8 |
-| 12 | **Self-review → write → render → deliver** — the fourteen checks; then the run file (final status), the phase section + header + run-history row of `TEST-RUN-REPORT-{feature}.md`, the bug entries / Status / History of `BUG-REPORT-{feature}.md`, the renderer with `--write` (gate PASS), both harnesses, the reviewer's comments handled (Status / Response only), the learning file, the Azure bug ledger compared read-only (`ADO-BUG-MAP.md`: not in Azure / close pending / reopen pending → skill 8 or the Workbench), the final message + structured return. | `references/self-review.md`, `references/run-report-manual.md` (§5a for the ledger), `references/learning-file.md` |
+| 12 | **Self-review → write → render → deliver** — the fourteen checks; then the run file (final status), the phase section + header + run-history row of `TEST-RUN-REPORT-{feature}.md`, the bug entries / Status / History of `BUG-REPORT-{feature}.md`, the renderer with `--write` (gate PASS), both harnesses, the reviewer's comments handled (Status / Response only), the learning file, the Azure bug ledger compared read-only (`ADO-BUG-MAP.md`: not in Azure / close pending / reopen pending → the Workbench's Upload bugs), the final message + structured return. | `references/self-review.md`, `references/run-report-manual.md` (§5a for the ledger), `references/learning-file.md` |
 
 Load a reference only when its step runs. A default run needs `intake.md`, `browser-cli.md`,
 `learning-file.md`, `run-plan.md`, `execution-rules.md`, `test-data-preparation.md` (when an item
 is `MISSING`), `ai-response-rules.md` (when the set holds an AI TC), `self-review.md` and
 `run-report-manual.md`, in that order
 (`open-questions.md` whenever a question arises). `--audit` stops after step 7's plan line and
-writes nothing.
+writes nothing. `--answers <file>` / `--unattended` → load `references/unattended.md` FIRST.
 
 ## Run modes
 
@@ -183,7 +182,11 @@ writes nothing.
 | **RUN** | default — the story folder holds no report yet, or the latest phase is final | the report set (new files or appended phase), the run file, screenshots + reply files, the progress log, the learning file |
 | **RE-RUN** | a report exists | the same, as phase `N+1`; every bug whose TC ran is retested (`resolved (phase N)` only after a passing retest, `open` again on failure, `not-checked-this-run` when its TC did not run); `Previous phase` names the last phase whichever skill wrote it |
 | **AUDIT** | `--audit` | nothing — probe only; reports the document state, the entry gate, the set analysis, the plan line, the AI TCs with their repeats / thresholds and what a run would write |
-| **COMMENTS** | "read my comments" / "address the comments on the manual run" | only the handled entries' Status / Response in `REVIEW-COMMENTS-{feature}.md` and a re-render; no execution — a re-run request is a new RUN, a design change it asks for is `answered` with the route `skill 3 --revision` |
+| **COMMENTS** | "read my comments" / "address the comments on the manual run" | only the handled entries' Status / Response in `REVIEW-COMMENTS-{feature}.md` and a re-render; no execution — a re-run request is a new RUN, a design change it asks for is `answered` with the route `skill 3L (re-design)` |
+
+**Unattended** (`--answers <file> --unattended`, started by a run-control lead): `references/unattended.md`
+replaces every ask and every wait of a RUN / RE-RUN — invariant 1's question included — with the answers
+file and fixed defaults. Without the flags the skill behaves exactly as written here.
 
 ## Permissions
 
@@ -199,14 +202,14 @@ imports the automation project's own helpers or calls an endpoint found in the a
 source, deleted afterwards; never pre-approved), deleting the run's snapshot files, reverting the
 records you changed and cleaning up the records you prepared go through the normal permission
 flow and are listed in the final message; a refusal by the permission layer stops that step and
-is reported, never worked around. Skill 5's automation code, its page objects and the
+is reported, never worked around. The automation code (skill 5.2), its page objects and the
 application's source are read (Glob / Grep / Read) as evidence of where a screen or a label
 lives and of a way to create data, and a helper is imported by the temporary seed — never edited,
 never given a new file.
 
 ## Downstream contract
 
-You write exactly what skill 5 writes, where skill 5 writes it — `references/run-report-manual.md`
+You write the run report set of `references/run-report.md` — `references/run-report-manual.md`
 restates the contract for a manual phase: the `### Run` bullets that mark the phase as yours
 (`Run command: manual run — playwright-cli {version} (skill 5b)`, `Headed / workers: headed · one
 session per account`, `Login method: …` with names only, `Compliance: — (manual run)`), a
@@ -214,13 +217,13 @@ session per account`, `Login method: …` with names only, `Compliance: — (man
 catalogue classifications plus `ai_rubric_failure`, the optional `Bugs` / `Skips and residual
 failures` / `Open questions` / `Test-data readiness` / `Deviations` sub-sections, no `Run plan` /
 `Coverage` / `Heal log`; the run file with the generic `skill6-run/1` keys only (`framework:
-"manual-cli"`, `file_or_suite: "—"`, variants `manual-cli--none--r{k}`, one per AI repeat). Skill 5
-treats your phase as an ordinary earlier phase (it counts for `N`, is named by `Previous phase`,
-is skipped by its coverage delta); skills 7 / 8 / 9 read the latest phase and the bug file
-whichever skill wrote them, and skill 9's retest may update the latest phase in place (rows of the
+"manual-cli"`, `file_or_suite: "—"`, variants `manual-cli--none--r{k}`, one per AI repeat). A later
+run treats your phase as an ordinary earlier phase (it counts for `N`, is named by `Previous phase`);
+skill 8 and the Link QC Workbench app read the latest phase and the bug file,
+and skill 8's retest may update the latest phase in place (rows of the
 TCs it retested through playwright-cli, variant `retest-cli--{lang}--r1`). You never write `automated_tc_sha256`, never touch `ADO-MAP.md`
-or `ADO-BUG-MAP.md` (skill 8's ledger — read only, `references/run-report-manual.md` §5a), never
-file, close or reopen an Azure bug yourself (skill 8 does, so the ledger and the identity line stay
+or `ADO-BUG-MAP.md` (the Azure bug ledger — read only, `references/run-report-manual.md` §5a), never
+file, close or reopen an Azure bug yourself (the Workbench app does, so the ledger and the identity line stay
 right), never set a TC's `Validation` state.
 
 ## Reference index
@@ -231,14 +234,15 @@ right), never set a TC's `Validation` state.
 | `references/browser-cli.md` | playwright-cli: availability probe, `qa5b-` sessions per account, login A / B, step → command map incl. the chatbot rows, reading the page, stale refs, evidence + screenshots + `reply.md`, hygiene, mid-run failure | steps 3, 8-11 |
 | `references/run-plan.md` | set analysis, plan line, progress line, the smoke gate without heal, AI repeats as variants, re-runs | steps 4, 7, 9 |
 | `references/execution-rules.md` | implementation gate, per-TC execution, the outcome rule and the status / classification table, test data, data changes + reconciliation, failure rule, bug entry rule | steps 5, 6, 8, 10, 11 |
-| `references/test-data-preparation.md` | the twelve preparation principles + consent by way (shared with skills 4, 5), the inventory of record, the five statuses incl. `NOT CREATABLE`, the nine preparation steps (discover → temporary seed → verify → stamped values → delete → keep / clean up), the two questions, the readiness decisions and where they are recorded, worked example | steps 6, 6b, 11 |
+| `references/test-data-preparation.md` | the twelve preparation principles + consent by way, the inventory of record, the five statuses incl. `NOT CREATABLE`, the nine preparation steps (discover → temporary seed → verify → stamped values → delete → keep / clean up), the two questions, the readiness decisions and where they are recorded, worked example | steps 6, 6b, 11 |
 | `references/ai-response-rules.md` | the AI testing rules: reading the reply, hard checks, rubric, verdict and threshold, repeats, `reply.md`, bug voice, what never happens | step 10 |
-| `references/run-report-manual.md` | what a manual phase writes into skill 5's report set: commands, gate, folder, `### Run` bullets, Stages / Results, bug file, run file subset, provenance and comments | steps 7, 12 |
+| `references/run-report-manual.md` | what a manual phase writes into the run report set: commands, gate, folder, `### Run` bullets, Stages / Results, bug file, run file subset, provenance and comments (the full contract, `references/run-report.md`, only when a detail is missing) | steps 7, 12 |
 | `references/open-questions.md` | search-first rule, the `Q-{n}` shape, where a question lives here (the phase, never the document), never-act-unanswered | any ask |
 | `references/learning-file.md` | the section `### Manual Run Model (skill 5b)`, what is read and written, never a reply or a credential | steps 2, 12 |
 | `references/self-review.md` | the fourteen self-review checks | step 12 |
-| `scripts/render-run-report.mjs` · `scripts/selftest-run-report.mjs` · `scripts/scan-lib.mjs` · `assets/*.template.html` · `scripts/fixtures/run-report/` | the renderer, its harness, the text engine, both templates and the fixture — byte-identical mirrors of skill 5's | step 12 |
-| `scripts/selftest-manual-run.mjs` · `scripts/fixtures/manual-run/` | the 5b-only harness: a story with a skill-5 phase followed by a manual phase (AI repeats, `ai_rubric_failure`, a PARTIAL row, `reply.md` links) rendered through the mirrored renderer | step 12 |
+| `references/unattended.md` | `--answers` / `--unattended`: the answers-file keys, the default of every ask, what changes in the run, what is never defaulted, the short return | first, only with a flag |
+| `scripts/render-run-report.mjs` · `scripts/selftest-run-report.mjs` · `scripts/scan-lib.mjs` · `assets/*.template.html` · `scripts/fixtures/run-report/` | the renderer, its harness, the text engine, both templates and the fixture — owned here (`scan-lib` ≡ skill 5.2) | step 12 |
+| `scripts/selftest-manual-run.mjs` · `scripts/fixtures/manual-run/` | the manual-run harness: a legacy automation phase followed by a manual phase (AI repeats, `ai_rubric_failure`, a PARTIAL row, `reply.md` links) | step 12 |
 
 ## Structured return
 
@@ -265,18 +269,18 @@ right), never set a TC's `Validation` state.
 | … | k / n | all passed / {check} failed on r{k} | met / {criterion} not met on r{k} / cannot judge → Q-{n} | PASS / FAIL (app_bug | ai_rubric_failure) / INCOMPLETE | {variant folders} |
 
 **Bugs:** {new BUG-ids with TC + title} · retested {ids: resolved / open} · not checked {ids}
-**Azure bugs:** {in step with ADO-BUG-MAP.md | not in Azure {ids} · close pending {ids} · reopen pending {ids} · ledger behind {ids} — next: skill 8 (md → Azure) or the Workbench's Upload bugs | no ADO-BUG-MAP.md — not synced (skill 8 when needed)}
+**Azure bugs:** {in step with ADO-BUG-MAP.md | not in Azure {ids} · close pending {ids} · reopen pending {ids} · ledger behind {ids} — next: the Workbench's Upload bugs | no ADO-BUG-MAP.md — not synced}
 **Data changes:** {authorized | not authorized} · {n} made ({t} by TCs · {p} preparations) · {n} cleaned up · {n} kept · {n} left ({identities})
 **Test data:** ready {n} · prepared {p} (api {a} · ui {u} · db {d}) · skipped {s} (data_missing {x} · not creatable {y} · QC declined {z}) · stamped values substituted: {n} · left behind: {identities | none}
 **Skips:** {TC-ID — reason, …} | none
 **Open questions:** {Q-n — one line each} | none
 **Needs a human run:** {TC-IDs with their pending step} | none
-**Deviations:** {one line each — routed to skill 3 --revision} | none
+**Deviations:** {one line each — routed to skill 3L (re-design)} | none
 
 **Report:** {TEST-RUN-REPORT md} · **Bugs:** {BUG-REPORT md} · **Page:** {html} (renderer gate PASS, provenance ok) · **Run file:** .runs/phase-{N}.json · **Screenshots:** {folder} · **Progress log:** {path}
 **Harnesses:** selftest-run-report {ran}/{ran} ok · selftest-manual-run {ran}/{ran} ok
 **Learning file:** read {n} lines · updated {n added / m updated | "no new knowledge"}
-**TC document:** unchanged (sha256 verified) · **Next step:** {review the page; a re-run after the fix is phase N+1; a design problem goes to skill 3 --revision}
+**TC document:** unchanged (sha256 verified) · **Next step:** {review the page; a re-run after the fix is phase N+1; a design problem goes to skill 3L (re-design)}
 ```
 
 ## BLOCKED return
@@ -284,7 +288,7 @@ right), never set a TC's `Validation` state.
 ```markdown
 ## BLOCKED
 
-**Reason:** {document not APPROVED and the user chose *stop* (or non-interactive run without `--approve` / `--unapproved`) | playwright-cli not installed (run /sync-skills --tools) | browser not installed (run /sync-skills --tools) | document not found | not a skill-3 TC document (frozen fields missing) | app unreachable / login failed | secrets file substitution unsupported and attended login declined | renderer BLOCKED | harness failed | ambiguity}
+**Reason:** {document not APPROVED and the user chose *stop* (or non-interactive run without `--approve` / `--unapproved`) | playwright-cli not installed (run /sync-skills --tools) | browser not installed (run /sync-skills --tools) | document not found | not a TC document (frozen fields missing) | a report in 5.2's shape in the folder | app unreachable / login failed | secrets file substitution unsupported and attended login declined | renderer BLOCKED | harness failed | ambiguity}
 **Details:** {exact path / URL tried / account / error seen / TC-IDs not run / renderer errors[]}
 **Partial output:** {what ran and was written so far — every status honest; the short `### Run` section with `BLOCKED — reason` and a `—` run-history row appended when the run had started; sessions closed; data reconciled}
 **Required from the user:** {the exact answer or fix needed to unblock}

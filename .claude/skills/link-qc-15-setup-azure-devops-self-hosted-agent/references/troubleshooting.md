@@ -12,7 +12,7 @@ Read this when a script returns `status: error`, when `Get-AzDoAgentDiagnostics.
 
 | Code | Meaning | What to do |
 |---|---|---|
-| `PAT_NOT_FOUND` | No PAT in `.mcp.json`, env vars (Process/User/Machine), Credential Manager, or SecretManagement | Ask the user to run skill 1's `set-azure-devops-pat.ps1` (or this skill's `Set-AzDoPat.ps1`) in their own terminal, or to fix the token `.mcp.json` references. Never ask them to paste the PAT in chat. |
+| `PAT_NOT_FOUND` | No PAT in `.mcp.json`, env vars (Process/User/Machine), Credential Manager, or SecretManagement | Ask the user to run skill 0's `set-azure-devops-pat.ps1` (or this skill's `Set-AzDoPat.ps1`) in their own terminal, or to fix the token `.mcp.json` references. Never ask them to paste the PAT in chat. |
 | `AUTH_FAILED` | 401, a redirect, or HTTP 203 with an HTML sign-in page | PAT expired/revoked/typo, or it belongs to a different organization. Also check the organization URL spelling. |
 | `FORBIDDEN` | 403 | PAT scope too narrow (needs Agent Pools Read & manage) or the user lacks pool permissions. |
 | `NETWORK` | No HTTP response at all | DNS, firewall, proxy or TLS. Run the prerequisite script and read the reachability checks. |

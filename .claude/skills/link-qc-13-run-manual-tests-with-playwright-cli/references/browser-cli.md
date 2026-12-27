@@ -4,7 +4,7 @@
 one Bash call per action, a named session that keeps cookies and pages between calls, page
 snapshots written to `.playwright-cli/*.yml`, targeted reads (`find`, element `snapshot`, `eval`).
 There is no tool schema to load and no page tree forced into the context — the same mechanics as
-skill 4. Everything below is about issuing commands; what to execute, how to judge it and what
+skill 5.1. Everything below is about issuing commands; what to execute, how to judge it and what
 each outcome is called is `execution-rules.md`. Every command is pre-approved only as
 `playwright-cli …` or `npx --no-install playwright-cli …` (SKILL.md front-matter); `--help
 [command]` is the reference when a flag below does not exist in the installed version — never
@@ -17,7 +17,7 @@ guess a flag, read the help.
    as `{pw}` for the whole run and print the version in the structured return.
 2. Neither works → **BLOCKED** immediately: "playwright-cli is not installed — run
    `/sync-skills --tools` (installs playwright-cli and its browser) or
-   `/link-qc-1-generate-update-testing-structure repair`, then re-run this skill". No application ask, no
+   `/link-qc-0-setup-qa-project-foundation repair`, then re-run this skill". No application ask, no
    credentials question, no `npm` command from you, no fallback to the Playwright MCP server.
 3. Browser check happens with the first `open` (§2): an error naming a missing browser
    executable → the same BLOCKED with the same hint (`install-browser` is sync's job, not yours).
@@ -46,17 +46,17 @@ guess a flag, read the help.
   before any BLOCKED return; then `{pw} list` and mention "sessions closed" in the final message.
   Never `close-all` / `kill-all`: other work on the machine may own sessions.
 - **Machine capacity — one hold per session, BEFORE its `open`.** A playwright-cli browser counts against the same
-  machine worker ceiling as skill 5's Playwright runs and skill 9's browsers. Skill 5's script, called by path (never
-  copied): `node .claude/skills/link-qc-5-test-run-automation/scripts/capacity.mjs hold acquire --run-id {runId}
+  machine worker ceiling as every other Playwright browser (skill 8). Skill 5.2's script, called by path (never
+  copied): `node .claude/skills/link-qc-5.2-automate-and-run-playwright-tests-lite/scripts/capacity.mjs hold acquire --run-id {runId}
   --session {session} --label "playwright-cli {session}" --wait 600000 --strict` — `{runId}` =
   `skill5b-{storyId}-{yyyymmddThhmmZ}` (UTC), one per invocation; `{session}` = the `-s=` name above.
   - Exit 0 → keep the payload's `token`, `open`, then once `capacity.mjs hold track --token {token}` (records the
     session's daemon and browser). Acquiring the same session again — a re-`open` after "no session" — reuses its hold;
     a browser is never counted twice.
-  - Exit 1 after the wait (the machine is at its ceiling — a skill 5 run or other browsers use it) → never open the
+  - Exit 1 after the wait (the machine is at its ceiling — other browsers use it) → never open the
     browser anyway: every not-yet-executed TC of that account is `NOT_RUN — not started: admission timeout (machine at its worker ceiling)`, reported, never PASS. Exit 2 → **BLOCKED** with the payload's `error`.
-  - Skill 5 not installed (no `capacity.mjs` at that path) → **BLOCKED**: "machine coordination unavailable — install
-    link-qc-5-test-run-automation with /sync-skills". Never a browser outside the ceiling.
+  - Skill 5.2 not installed (no `capacity.mjs` at that path) → **BLOCKED**: "machine coordination unavailable — install
+    link-qc-5.2-automate-and-run-playwright-tests-lite with /sync-skills". Never a browser outside the ceiling.
   - After each `close`: `capacity.mjs hold release --token {token} --wait 30000 --strict` — exit 0 = confirmed closed;
     exit 1 = the session still runs: `close` it again and release again; still 1 → name it in the final message (the
     hold stays until a process table shows the session gone). Never `--force`, `sweep` or `reclaim`, never edit the
@@ -77,8 +77,8 @@ menu, the landing screen's heading); not found → report exactly what the page 
 more, then the failure rule (`execution-rules.md` §6). Works with SSO / MFA; the model never sees
 a credential.
 
-**B. Secrets file.** The user ran skill 1's `set-playwright-secrets.ps1` / `.sh` once (the script
-is skill 1's and is never edited here); it stores `{NAME}_USER` / `{NAME}_PASSWORD` entries in a
+**B. Secrets file.** The user ran skill 0's `set-playwright-secrets.ps1` / `.sh` once (the script
+is skill 0's and is never edited here); it stores `{NAME}_USER` / `{NAME}_PASSWORD` entries in a
 dotenv file outside the repository and points the user-level variable
 `PLAYWRIGHT_MCP_SECRETS_FILE` at it (the CLI shares that setting with the Playwright MCP backend,
 which substitutes a secret NAME typed into a field with its value and masks the value in every

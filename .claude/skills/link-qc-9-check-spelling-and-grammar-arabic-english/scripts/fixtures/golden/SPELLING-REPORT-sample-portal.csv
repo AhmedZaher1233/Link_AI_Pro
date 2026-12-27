@@ -1,0 +1,7 @@
+﻿bug_id,language,wrong_text,correct_text,mistake_type,severity,priority,confidence,source,element,occurrences,affected,context
+SP-1,ar,انشاء حساب,إنشاء حساب,Spelling,Major,High,clear,src/i18n/ar.json:12 (auth.register.title),title,3,2,انشاء حساب جديد
+SP-2,en,Sucessfully,Successfully,Spelling,Major,High,clear,src/i18n/en.json:40 (common.saved),message,4,1,"Your changes were saved sucessfully, thank you."
+SP-3,ar,"المنتجات , الطلبات",المنتجات، الطلبات,Punctuation,Minor,Medium,clear,src/i18n/ar.json:55 (home.intro),body,1,1,"تصفح المنتجات , الطلبات والفواتير"
+SP-4,en,"He said ""ok"" | done","He said ""OK"" | done",Style,Trivial,Low,needs review,src/app/help/help.component.html:18,body,1,1,"Line one
+Line two"
+SP-5,en,Their is no data,There is no data,Grammar,Minor,Medium,clear,src/i18n/en.json:77 (table.empty),message,2,1,Their is no data to show.

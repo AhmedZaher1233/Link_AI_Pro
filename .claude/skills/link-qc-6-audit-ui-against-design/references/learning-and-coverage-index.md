@@ -93,7 +93,7 @@ Over successive audits this file becomes the project's de-facto UI spec: the
 question list shrinks, and more findings become provable rather than judgment
 calls.
 
-In a project set up by skill 1, also write each confirmed rule as one tagged
+In a project set up by skill 0, also write each confirmed rule as one tagged
 line into `Testing/project-learning.md` — `## UI Knowledge` / `## Locale
 Knowledge` for the fact, `### UI Visual QA Model (skill 6) → #### Questions
 and Answers` for the `[type: qa]` line with `(confirmed by user {date})` — so

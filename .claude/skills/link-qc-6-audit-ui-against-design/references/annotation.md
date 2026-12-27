@@ -90,7 +90,7 @@ and for the implementation whenever DOM injection isn't possible.
 
 Requires Python with Pillow (and `numpy` for the colour-detection technique).
 **Verify the interpreter before relying on it** — the command differs by
-environment (`python`, `python3`, or `py` on Windows); skill 1's
+environment (`python`, `python3`, or `py` on Windows); skill 0's
 `validate-setup.mjs` reports it as the `Python + Pillow` row and
 `/sync-skills --tools` installs Pillow + numpy when Python is present. If
 Python or Pillow isn't available, fall back to the DOM-highlight method above

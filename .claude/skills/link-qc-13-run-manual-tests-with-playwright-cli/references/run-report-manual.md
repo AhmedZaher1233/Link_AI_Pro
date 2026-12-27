@@ -1,19 +1,17 @@
-# The run report of a manual phase — what this skill writes into skill 5's report set (steps 7, 12)
+# The run report of a manual phase — what this skill writes into the run report set (steps 7, 12)
 
-This skill writes **exactly the files, shapes and vocabulary of skill 5's run-report contract**
-(`link-qc-5-test-run-automation/references/run-report.md` — the owner of the contract; read it
-when a detail is missing here). This file restates only what a **manual phase** fills in
-differently. The renderer, its harness, `scan-lib.mjs`, both templates and the fixture under
-`scripts/` are byte-identical mirrors of skill 5's (checked by harness case 28); the page is
-produced by them and never by hand.
+This skill writes **exactly the files, shapes and vocabulary of the run-report contract**
+(`run-report.md`, owned by this skill — read it when a detail is missing here). This file restates
+only what a **manual phase** fills in. The renderer, its harness, `scan-lib.mjs`, both templates and
+the fixture under `scripts/` are this skill's; the page is produced by them and never by hand.
 
 ## 1. Commands (from the project root)
 
 ```bash
-node .claude/skills/link-qc-13-test-run-manual-cli/scripts/render-run-report.mjs --report {results_root}/TEST-RUN-REPORT-{feature}.md --pretty            # dry run: payload, gate, mismatches
-node .claude/skills/link-qc-13-test-run-manual-cli/scripts/render-run-report.mjs --report {results_root}/TEST-RUN-REPORT-{feature}.md --write --pretty    # writes TEST-RUN-REPORT-{feature}.html beside it
-node .claude/skills/link-qc-13-test-run-manual-cli/scripts/selftest-run-report.mjs --pretty      # the mirrored harness (29 cases) — must pass before delivery
-node .claude/skills/link-qc-13-test-run-manual-cli/scripts/selftest-manual-run.mjs --pretty      # the 5b-only harness (a manual phase after an automation phase) — must pass before delivery
+node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/render-run-report.mjs --report {results_root}/TEST-RUN-REPORT-{feature}.md --pretty            # dry run: payload, gate, mismatches
+node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/render-run-report.mjs --report {results_root}/TEST-RUN-REPORT-{feature}.md --write --pretty    # writes TEST-RUN-REPORT-{feature}.html beside it
+node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/selftest-run-report.mjs --pretty      # the renderer's harness — must pass before delivery
+node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/selftest-manual-run.mjs --pretty      # the manual-run harness (a manual phase after a legacy automation phase) — must pass before delivery
 ```
 
 `--force` only for a hand-edited page the user asked you to replace. The renderer never prints
@@ -27,7 +25,7 @@ the page) · `BLOCKED` (nothing written — fix the markdown) · `NOT_RUN` (repo
 manual phase must leave `mismatches[]` empty and must not raise `evidence-file-missing`,
 `run-file-missing`, `bug-report-missing` or `unknown-classification`.
 
-## 3. Folder — skill 5's story folder, shared counters
+## 3. Folder — the story's reports folder, one set of counters
 
 ```text
 {automation_root}/reports/[SPEC-{spec-name}/]{user_story_name}/        ← {results_root}, the TC folder's exact leaf
@@ -41,23 +39,23 @@ manual phase must leave `mismatches[]` empty and must not raise `evidence-file-m
 ```
 
 - **Phase `N`** = 1 + the highest phase found in `.runs/phase-*.json`, `## Phase N` headings and
-  legacy `phase-N.*` files of `{results_root}` — phases written by skill 5 and by this skill both
-  count. Resolved once at intake; a BLOCKED entry gate consumes no phase.
-- **Whitelist** = skill 5's: nothing is created in the story folder beyond the files above
-  (`automation-inventory.md` and `coverage/` are skill 5's; you never touch `artifacts/`, which
-  skill 5 treats as scratch). Your reply files live beside the screenshots, in the immutable tree.
+  legacy `phase-N.*` files of `{results_root}` — legacy automation phases and manual phases both
+  count. Resolved once at intake; a BLOCKED entry gate consumes no phase. A report in another shape
+  (skill 5.2's `## Run {n}` file) is never appended to or rewritten — BLOCKED (`intake.md` §1).
+- **Whitelist** (`run-report.md` §3): nothing is created in the story folder beyond the files above
+  (`automation-inventory.md`, `coverage/` and `artifacts/` are legacy — never touched). Your reply files live beside the screenshots, in the immutable tree.
 - **Immutability**: earlier phase sections, earlier run files and everything under
-  `screenshots/` are never edited, renamed or deleted — by either skill.
+  `screenshots/` are never edited, renamed or deleted — by any skill.
 
 ## 4. `TEST-RUN-REPORT-{feature}.md` — the manual phase section
 
-**Header** (rewritten for the latest phase, as skill 5 does): `Latest phase`, `Latest run`,
+**Header** (rewritten for the latest phase): `Latest phase`, `Latest run`,
 `Status`, `Latest results` (` · {x} partial` exactly when a PARTIAL row exists), `Compliance: —
 (manual run)`, `Azure DevOps: local | linked` (linked only when an `ADO-MAP.md` exists at the
 source revision — you never touch it), `Run file`, `Screenshots`, `Progress log`, `Earlier
 phases` (kept). **Run history**: ONE new row; add the `Partial` column to the table the first
 time any phase holds a PARTIAL row.
-**A report that holds `## Overall`** (written by skill 5 3.3): add or update the Overall row of every TC of your phase (`Status`, `Phase` = N, `Stage`, `Worker` `—`) and recount its `**Overall results:**` line — the renderer compares both with the Results tables. An `Expected failure` column or a `### Workers` sub-section in skill 5's phases stays as written; your phase needs neither (an existing `Expected failure` column gets `0`).
+**A report that holds `## Overall`** (legacy): add or update the Overall row of every TC of your phase (`Status`, `Phase` = N, `Stage`, `Worker` `—`) and recount its `**Overall results:**` line — the renderer compares both with the Results tables. An `Expected failure` column or a `### Workers` sub-section in a legacy phase stays as written; your phase needs neither (an existing `Expected failure` column gets `0`).
 
 **`## Phase N — YYYY-MM-DD`** then:
 
@@ -72,7 +70,7 @@ of a plan estimate) · `Run file` · `Progress log` · `Screenshots` · `Complia
 · `Azure DevOps` · `Data changes: {authorized | not authorized} · {n} made ({t} by TCs · {p}
 preparations) · {n} cleaned up · {n} kept · {n} left` · `Data preparation: e2e {n} · api helper
 {n} · api from source {n} (user yes) · db {n} (user yes) · kept {n} · cleaned up {n}` (only when
-an item was prepared) · `Previous phase: .runs/phase-{N-1}.json (skill 5 | skill 5b) | none`.
+an item was prepared) · `Previous phase: .runs/phase-{N-1}.json (skill 5 | skill 5b) | none` (`skill 5` = a legacy automation phase).
 
 `### Stages` — required for every executed outcome:
 `| Stage | Total | Passed | Failed | Incomplete | Skipped | Not run[ | Partial] |` with the rows
@@ -108,16 +106,16 @@ readiness` (`**Verdict:** READY | READY-WITH-SKIPS ({n} TCs)[ — {p} gaps prepa
 Effective stamped values · Verified on · Cleanup`, `Decision` ∈ `READY` · `prepared (api|ui|db)` ·
 `skip — data_missing` · `skip — not creatable` · `skip — QC declined` (`test-data-preparation.md`
 §5; the renderer counts them and shows a `Decisions:` line) — or `all ready`) · `### Deviations`
-(bullets routed to skill 3 `--revision`, incl. "repeats share one conversation", any skill 4
+(bullets routed to skill 3L (re-design), incl. "repeats share one conversation", any skill 5.1
 state this run contradicts, every stamped-value substitution `D{n} "{item}": {field} — TC says
-{literal}, the system stamped {value}; the observation used the stamped value — route to skill 3
---revision`, every record left behind, or `- none`). You never write `Run plan`, `Coverage`, `Unverified
+{literal}, the system stamped {value}; the observation used the stamped value — route to skill 3L
+(re-design)`, every record left behind, or `- none`). You never write `Run plan`, `Coverage`, `Unverified
 assumptions` or `Heal log`.
 
 ## 5. `BUG-REPORT-{feature}.md`
 
-Skill 5's §5 unchanged: `### BUG-n — {title}` entries (`n` continues from the highest existing id
-whichever skill wrote it; never reused), fields `TC-ID` · `Requirement` · `Severity` ·
+`run-report.md` §5 unchanged: `### BUG-n — {title}` entries (`n` continues from the highest existing id
+whoever wrote it; never reused), fields `TC-ID` · `Requirement` · `Severity` ·
 `Environment` · `Browser: Chromium (playwright-cli)` · `Language` · `Build` · `Found in phase` ·
 `Status` (`open` · `resolved (phase N)` · `not-checked-this-run`) · `Root cause` (when observed,
 else `—`) · `Steps to reproduce` (ordered, from login) · `Expected` · `Actual` · `Screenshot`
@@ -129,8 +127,8 @@ after a passing retest in this phase; a bug whose TC did not run → `not-checke
 
 ### 5a. The Azure bug ledger — read, never written
 
-`ADO-BUG-MAP.md` in the story's TestCases folder (beside `ADO-MAP.md`) is skill 8's ledger, also
-written by the Link QC Workbench. You never write it and never touch Azure DevOps (invariant 9,
+`ADO-BUG-MAP.md` in the story's TestCases folder (beside `ADO-MAP.md`) is the Azure bug ledger, written by
+the Link QC Workbench app (Upload bugs) and skill 8. You never write it and never touch Azure DevOps (invariant 9,
 self-review check 3). When it exists, compare it with the bug file after the phase is written,
 row by (`Source`, `Bug ID`):
 
@@ -141,15 +139,14 @@ row by (`Source`, `Bug ID`):
 | `open` again this phase | `ADO state` Resolved / Closed / Done | **reopen pending in Azure** |
 | any status | `Local status` differs from it | ledger behind the bug file |
 
-Put the result on the final message's `**Azure bugs:**` line with the next step: skill 8
-(md → Azure) or the Workbench's *Upload bugs*. Both search the story for each bug's identity line
-before a create, so neither duplicates a bug the other filed. No ledger → `no ADO-BUG-MAP.md — not
-synced (skill 8 when needed)`.
+Put the result on the final message's `**Azure bugs:**` line with the next step: the Workbench's
+*Upload bugs*. It searches the story for each bug's identity line before a create, so it never
+files a bug twice. No ledger → `no ADO-BUG-MAP.md — not synced`.
 
-When the user asks in this session to file, close or reopen bugs in Azure, do it through skill 8,
-never with a direct Azure DevOps write. A bug filed outside skill 8 has no identity line and no
-ledger row, so the next upload creates a second copy of it. If it was done anyway, the work-item
-IDs go into the ledger (skill 8 repairs the map, or the rows are added by hand — `Bug ID · Source ·
+When the user asks in this session to file, close or reopen bugs in Azure, point to the Workbench's
+*Upload bugs* (a retest that closes or reopens is skill 8) — never a direct Azure DevOps write. A bug
+filed any other way has no identity line and no ledger row, so the next upload creates a second copy
+of it. If it was done anyway, the work-item IDs go into the ledger by hand (`Bug ID · Source ·
 ADO Work Item ID · Story ID · Local status · ADO state · Last sync · Note`) before any upload, and
 the final message says so.
 
@@ -179,17 +176,16 @@ the final message says so.
                       "gaps": [ { "gap", "tcs": [], "decision": "READY | prepared (api|ui|db) | skip — data_missing | skip — not creatable | skip — QC declined",
                                   "source", "provisioning", "identifiers", "stamped_values", "verified_on", "cleanup": "kept | cleaned up | left | null" } ],
                       "predicted_skips": [] },
-  "manual_run": { "skill": "link-qc-13-test-run-manual-cli", "tool": "playwright-cli", "tool_version", "login_methods": { "A1": "attended" } } }
+  "manual_run": { "skill": "link-qc-13-run-manual-tests-with-playwright-cli", "tool": "playwright-cli", "tool_version", "login_methods": { "A1": "attended" } } }
 ```
 
-Paths are POSIX, relative to `{automation_root}`, exactly as skill 5 writes them. `data_readiness`
-holds the same rows as the phase's `### Test-data readiness` table (skill 5's shape plus
-`identifiers`, `stamped_values`, `verified_on`); it is written only when at least one item was
+Paths are POSIX, relative to `{automation_root}`. `data_readiness`
+holds the same rows as the phase's `### Test-data readiness` table; it is written only when at least one item was
 looked at. Not written: `compliance`, `run_plan`, `open_questions`, `coverage_snapshot`,
-`merged`, `heal_log`, `unverified_assumptions`, `timeouts`, `watchdog_events` (the renderer
-ignores them; skill 5's coverage delta skips a file without `coverage_snapshot`). Created with
+`merged`, `heal_log`, `unverified_assumptions`, `timeouts`, `watchdog_events` (legacy keys the
+renderer ignores). Created with
 `status: planning` at step 7, updated after each stage, final at step 12, then immutable — except
-that skill 9's retest may update the LATEST phase in place (skill 5 `run-report.md` §3); while your
+that skill 8's retest may update the LATEST phase in place (`run-report.md` §3); while your
 run file is `planning` / `running`, that retest is blocked.
 
 ## 7. Evidence, provenance, comments

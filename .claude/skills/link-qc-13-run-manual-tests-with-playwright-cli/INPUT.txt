@@ -1,17 +1,17 @@
-SKILL: link-qc-13-test-run-manual-cli
-WHAT IT DOES: The manual twin of link-qc-5-test-run-automation. Takes skill 3's test case
+SKILL: link-qc-13-run-manual-tests-with-playwright-cli
+WHAT IT DOES: A manual test run through playwright-cli. Takes skill 3L's test case
 document (Status: APPROVED proceeds at once; anything else is ONE question — approve now, run
 without approval, or stop) and EXECUTES EVERY test case in it, in full and
 separately, in the RUNNING application through the Playwright command line (playwright-cli) — a
 real test run, not discovery: smoke first behind the 30% smoke gate (no self-heal), then
 positive, then negative; PASS only after the expected result was positively observed; an
 assertion-point screenshot per TC; a [HUMAN] step ends the TC "PARTIAL — human step pending".
-Tests an AI chatbot / assistant whose reply differs every run: a TC that carries skill 3's optional
+Tests an AI chatbot / assistant whose reply differs every run: a TC that carries the optional
 "AI Oracle" field is sent its prompt, the reply TEXT is read, the deterministic hard checks run,
 then Claude judges the rubric per repeat against the TC's threshold; every reply is stored
-verbatim. Writes ONLY skill 5's run report set (TEST-RUN-REPORT / BUG-REPORT markdown, the .runs
-phase file, the rendered HTML page) into skill 5's story folder with the same phase counter and
-bug numbering. It NEVER writes into the TC document, TEST-DATA, the review page or ADO-MAP.
+verbatim. Writes ONLY the run report set (TEST-RUN-REPORT / BUG-REPORT markdown, the .runs
+phase file, the rendered HTML page) into the story's reports folder, one phase counter and one
+bug numbering per story. It NEVER writes into the TC document, TEST-DATA, the review page or ADO-MAP.
 Publishing to Azure DevOps is not required and never asked for.
 
 ============================================================
@@ -39,16 +39,16 @@ ALWAYS REQUIRED:
 
 PREREQUISITES (installed for you — the skill never installs anything itself):
   - playwright-cli + its browser           — installed by `/sync-skills --tools` (or by
-                                             /link-qc-1-generate-update-testing-structure repair when you
+                                             /link-qc-0-setup-qa-project-foundation repair when you
                                              answer yes to the playwright-cli question). Missing →
                                              the skill stops BEFORE asking for anything (BLOCKED,
                                              with that hint). It never uses an MCP server instead.
   - .playwright-cli/ in .gitignore         — added by the same sync step (snapshots land there).
-  - link-qc-5-test-run-automation         — its scripts/capacity.mjs counts every browser this skill opens
+  - link-qc-5.2-automate-and-run-playwright-tests-lite — its scripts/capacity.mjs counts every browser this skill opens
                                              against the machine's Playwright worker ceiling (one hold per
                                              session, released once the session is confirmed closed). Not
                                              installed → BLOCKED; at the ceiling → it waits up to 10 minutes.
-  - OPTIONAL: a browser secrets file       — run skill 1's scripts/set-playwright-secrets.ps1 (or
+  - OPTIONAL: a browser secrets file       — run skill 0's scripts/set-playwright-secrets.ps1 (or
                                              .sh) ONCE in your own terminal if you want unattended
                                              logins; it stores username / password pairs in a file
                                              outside the repo and points PLAYWRIGHT_MCP_SECRETS_FILE
@@ -57,8 +57,8 @@ PREREQUISITES (installed for you — the skill never installs anything itself):
                                              skill only ever types the secret NAMES. Without it,
                                              you log in yourself (attended login).
   - The automation structure               — Testing/Automation/reports/ and /screenshots/ from
-                                             skill 1; the report lands in the same story folder
-                                             skill 5 uses (no automation code is needed or read).
+                                             skill 0; the report lands in the story's reports
+                                             folder (no automation code is needed or read).
 
 OPTIONAL FLAGS:
   (no scope flag)                There is no scope gate and no sampling: every TC of the document
@@ -69,7 +69,7 @@ OPTIONAL FLAGS:
                                  is. A non-interactive run on an unapproved document without
                                  one of them is BLOCKED.
   (spec version)                 A WARNING, never a stop: the document's "Source version:" line
-                                 (written by skill 3) is compared with the spec / REQ as it is
+                                 (written by skill 3L) is compared with the spec / REQ as it is
                                  now. Changed → one warning line at the start, in the report's
                                  Deviations and in the final message; the run continues.
                                  No line / not comparable → "not checked". A path to an exported
@@ -80,6 +80,16 @@ OPTIONAL FLAGS:
                                  gate, the set (stages, smoke, AI TCs with repeats / thresholds,
                                  human-step TCs, data-changing TCs), the plan line and what a
                                  run would write. Writes NOTHING, asks for nothing else.
+  --answers <file>               A plain text file of "key: value" lines that answers the questions
+                                 below in advance (base URL, usernames, login method by secret
+                                 NAMES, data changes, where the report goes…). Never a password.
+                                 Written by the run-control skill (skill 4) from its approved plan.
+  --unattended                   Never ask and never wait: every question takes its answer from the
+                                 answers file or a fixed, safe default (unknown environment =
+                                 Production = no data change; a login that needs a person = those
+                                 test cases NOT_RUN; missing data is not prepared). The final
+                                 message lists every default used. Without these two flags the
+                                 skill asks exactly as described below.
 
 ASKED DURING THE RUN — ONE message, after the playwright-cli probe:
   2. Application base URL                  — the TEST-DATA "[E1]" row; reused from the learning
@@ -144,7 +154,7 @@ TC ends INCOMPLETE — never a guessed PASS or FAIL. Your confirmed answers (nev
 saved under "Manual Run Model (skill 5b)".
 
 ============================================================
-OUTPUT — WHAT YOU GET (skill 5's story folder, one new phase)
+OUTPUT — WHAT YOU GET (the story's reports folder, one new phase)
 ============================================================
   Testing/Automation/reports/[SPEC-{spec-name}/]US-{id}-{name}/
     TEST-RUN-REPORT-{feature}.md   <- header + ## Run history + one NEW "## Phase N" section:
@@ -159,8 +169,8 @@ OUTPUT — WHAT YOU GET (skill 5's story folder, one new phase)
                                       stamped values and where it was verified / skip —
                                       data_missing / skip — not creatable / skip — QC declined),
                                       Deviations (incl. every value the system stamped in place
-                                      of a TC literal, routed to skill 3 --revision).
-                                      Earlier phases (skill 5's or this skill's): UNCHANGED.
+                                      of a TC literal, routed to skill 3L — a re-design).
+                                      Earlier phases (legacy automation or manual): UNCHANGED.
     BUG-REPORT-{feature}.md        <- one "### BUG-n" per application defect found (incl. an
                                       assistant that fails a hard check or its rubric — "The
                                       assistant doesn't X when asked Y"), Status + History per
@@ -186,6 +196,6 @@ OUTPUT — WHAT YOU GET (skill 5's story folder, one new phase)
 YOUR NEXT STEP: open the page; every FAIL row has a bug entry with its failure image (and, for an
 AI TC, the reply file); every SKIP / NOT_RUN row has its reason; "Needs a human run" lists the
 TCs that stopped at a [HUMAN] step. A re-run after the fix is the next phase. A wrong step or
-expectation listed under Deviations goes back to skill 3 --revision — this skill never edits the
+expectation listed under Deviations goes back to skill 3L (a re-design) — this skill never edits the
 document. Reviewer comments typed on the page are saved to REVIEW-COMMENTS-{feature}.md beside
 the report; "read my comments" handles them.

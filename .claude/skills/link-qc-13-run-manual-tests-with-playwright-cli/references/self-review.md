@@ -77,7 +77,7 @@ human reading the page.
     `not creatable` skip carries its evidence and a learning line; every `QC declined` skip
     follows an actual "no" to the consent ask; every prepared item was verified on its oracle
     **before** any dependent ran, and every stamped-value substitution is a `### Deviations`
-    bullet routed to skill 3 (never a silent change of the expectation, never a `PASS` judged
+    bullet routed to skill 3L (never a silent change of the expectation, never a `PASS` judged
     against the literal the system overrode).
 14. **No seed left, no secret anywhere** — no temporary seed script or captured output remains
     in the scratch folder, nothing of it entered the repository (`git status` of the automation

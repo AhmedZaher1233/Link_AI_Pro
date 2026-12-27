@@ -21,7 +21,7 @@
 //      the version, once; the same version → no output; a newer version → "updated a → b" with only the newer
 //      sections, newest first, capped; a downgrade → no output; a broken state file or an unwritable data folder → no
 //      crash; exit code always 0; the output is one JSON object with systemMessage + SessionStart additionalContext.
-//   7  skill 1 inside the build: its scripts report a plugin install from their own location (preflight
+//   7  skill 0 inside the build: its scripts report a plugin install from their own location (preflight
 //      `suite.install: plugin` with all skills present, validate-setup `Skill delivery`, sync fetching and writing nothing).
 import fs from 'node:fs';
 import os from 'node:os';
@@ -39,7 +39,7 @@ const results = [];
 const check = (id, name, ok, detail = null) => results.push({ id, name, status: ok ? 'PASS' : 'FAIL', detail: ok ? null : detail });
 const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const lf = (buf) => (buf.subarray(0, 8000).includes(0) ? buf : Buffer.from(buf.toString('utf8').replace(/\r\n/g, '\n'), 'utf8'));
-const { SKILLS, pluginSkillFolder: short } = await import(pathToFileURL(path.join(REPO, '.claude', 'skills', 'link-qc-1-generate-update-testing-structure', 'scripts', 'lib.mjs')).href);
+const { SKILLS, pluginSkillFolder: short } = await import(pathToFileURL(path.join(REPO, '.claude', 'skills', 'link-qc-0-setup-qa-project-foundation', 'scripts', 'lib.mjs')).href);
 const srcSkills = path.join(REPO, '.claude', 'skills');
 
 const out = path.join(tmp, 'build-a', 'link-qc');
@@ -60,7 +60,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(here, 'plugin.json'), 'utf
   check(1, 'build gate PASS: manifest, hooks, command, notes and every skill of SKILLS under its short name, name = folder and the notice once',
     payload.gate === 'PASS' && payload.counts.skills === SKILLS.length && skillOk.length === 0 && extras.length === 0 && built?.name === manifest.name && built?.version === manifest.version
       && fs.readdirSync(path.join(out, 'skills')).sort().join() === SKILLS.map(short).sort().join()
-      && /skills\/1-generate-update-testing-structure\/scripts\/sync-qa-skills\.mjs/.test(fs.readFileSync(path.join(out, 'commands', 'sync-skills.md'), 'utf8')),
+      && /skills\/0-setup-qa-project-foundation\/scripts\/sync-qa-skills\.mjs/.test(fs.readFileSync(path.join(out, 'commands', 'sync-skills.md'), 'utf8')),
     { gate: payload.gate, errors: payload.errors, skillOk, extras });
 }
 
@@ -79,13 +79,15 @@ const manifest = JSON.parse(fs.readFileSync(path.join(here, 'plugin.json'), 'utf
     expected = renameSkills(expected, SKILLS, short, 'link-qc').text;
     if (expected !== builtText) wrongDiff.push(`${s}/${rel}`);
   }
-  const r1 = rewritePaths('run `node .claude/skills/link-qc-5-test-run-automation/scripts/x.mjs` and bash "<repo>/.claude/skills/link-qc-1-a/scripts/y.sh" or .claude/skills/{this skill}/scripts/z.mjs');
+  const r1 = rewritePaths('run `node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/x.mjs` and bash "<repo>/.claude/skills/link-qc-1-a/scripts/y.sh" or .claude/skills/{this skill}/scripts/z.mjs');
   const r2 = rewritePaths('The skills folder is `.claude/skills/` (lowercase); `.claude/Skills` is migrated; .claude/skills/some-other-skill stays.');
-  const names = ['link-qc-3-generate-manual-test-cases', 'link-qc-5-test-run-automation', 'find-skills'];
-  const r3 = renameSkills('run /link-qc-5-test-run-automation or `/link-qc-3-generate-manual-test-cases --revision`; node {suite}/link-qc-5-test-run-automation/scripts/x.mjs; ../link-qc-5-test-run-automation/SKILL.md; name: link-qc-5-test-run-automation\nlegacy link-qc-3-generate-manual-test-cases-lite and link-qc-5-template and find-skills stay', names, short, 'link-qc');
-  const renameOk = r3.count === 5 && r3.text === 'run /link-qc:5-test-run-automation or `/link-qc:3-generate-manual-test-cases --revision`; node {suite}/5-test-run-automation/scripts/x.mjs; ../5-test-run-automation/SKILL.md; name: 5-test-run-automation\nlegacy link-qc-3-generate-manual-test-cases-lite and link-qc-5-template and find-skills stay'
-    && renameSkills('x', [], short, 'link-qc').count === 0;
-  const unit = renameOk && r1.count === 3 && r1.text === 'run `node {suite}/link-qc-5-test-run-automation/scripts/x.mjs` and bash "{suite}/link-qc-1-a/scripts/y.sh" or {suite}/{this skill}/scripts/z.mjs'
+  const names = ['link-qc-8-retest-fixed-bugs', 'link-qc-13-run-manual-tests-with-playwright-cli', 'find-skills'];
+  const r3 = renameSkills('run /link-qc-13-run-manual-tests-with-playwright-cli or `/link-qc-8-retest-fixed-bugs --revision`; node {suite}/link-qc-13-run-manual-tests-with-playwright-cli/scripts/x.mjs; ../link-qc-13-run-manual-tests-with-playwright-cli/SKILL.md; name: link-qc-13-run-manual-tests-with-playwright-cli\nlegacy link-qc-8-retest-fixed-bugs-lite and link-qc-13-template and find-skills stay', names, short, 'link-qc');
+  const renameOk = r3.count === 5 && r3.text === 'run /link-qc:13-run-manual-tests-with-playwright-cli or `/link-qc:8-retest-fixed-bugs --revision`; node {suite}/13-run-manual-tests-with-playwright-cli/scripts/x.mjs; ../13-run-manual-tests-with-playwright-cli/SKILL.md; name: 13-run-manual-tests-with-playwright-cli\nlegacy link-qc-8-retest-fixed-bugs-lite and link-qc-13-template and find-skills stay'
+    && renameSkills('x', [], short, 'link-qc').count === 0
+    // a number with a dot: renamed whole, and the dot is a dot (link-qc-5x1-… is another name)
+    && renameSkills('/link-qc-5.1-a-b and ../link-qc-5.1-a-b/SKILL.md, link-qc-5x1-a-b', ['link-qc-5.1-a-b'], short, 'link-qc').text === '/link-qc:5.1-a-b and ../5.1-a-b/SKILL.md, link-qc-5x1-a-b';
+  const unit = renameOk && r1.count === 3 && r1.text === 'run `node {suite}/link-qc-13-run-manual-tests-with-playwright-cli/scripts/x.mjs` and bash "{suite}/link-qc-1-a/scripts/y.sh" or {suite}/{this skill}/scripts/z.mjs'
     && r2.count === 0 && injectNotice('# no front-matter') === null && injectNotice(`---\nname: a\n---\n# A\n`) === `---\nname: a\n---\n\n${NOTICE}\n# A\n`
     && injectNotice(injectNotice(`---\nname: a\n---\n# A\n`)) === injectNotice(`---\nname: a\n---\n# A\n`)
     && isInstructionFile('SKILL.md') && isInstructionFile('references/schemas/x.md') && !isInstructionFile('scripts/fixtures/a/README.md') && !isInstructionFile('assets/t.template.md') && !isInstructionFile('references/pipe.yml');
@@ -104,10 +106,10 @@ const manifest = JSON.parse(fs.readFileSync(path.join(here, 'plugin.json'), 'utf
   }
   const same = (rel, skills) => new Set(skills.map((s) => sha(fs.readFileSync(path.join(out, 'skills', short(s), rel))))).size === 1;
   const having = (rel) => SKILLS.filter((s) => fs.existsSync(path.join(out, 'skills', short(s), rel)));
-  const guide = having('references/azure-mcp-troubleshooting.md'), contract = having('references/qc-contract.md'), shell = having('assets/report-shell.template.html');
+  const guide = having('references/azure-mcp-troubleshooting.md'), contract = having('references/qc-contract.md'), shell = having('assets/report-shell.template.html'), scanLib = having('scripts/scan-lib.mjs');
   check(3, 'scripts, assets, fixtures and goldens are the source bytes (LF); the mirrored files are still byte-identical across skills',
-    changed.length === 0 && compared > 300 && guide.length === 8 && same('references/azure-mcp-troubleshooting.md', guide) && contract.length === 3 && same('references/qc-contract.md', contract) && shell.length === 4 && same('assets/report-shell.template.html', shell),
-    { changed: changed.slice(0, 10), compared, guide: guide.length, contract: contract.length, shell: shell.length });
+    changed.length === 0 && compared > 100 && guide.length === 4 && same('references/azure-mcp-troubleshooting.md', guide) && contract.length === 1 && shell.length === 1 && same('assets/report-shell.template.html', shell) && scanLib.length === 2 && same('scripts/scan-lib.mjs', scanLib),
+    { changed: changed.slice(0, 10), compared, guide: guide.length, contract: contract.length, shell: shell.length, scanLib: scanLib.length });
 }
 
 // ---- 4. deterministic; never deletes a foreign folder ----
@@ -134,7 +136,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(here, 'plugin.json'), 'utf
   fs.mkdirSync(path.join(fake, '.claude'), { recursive: true });
   fs.cpSync(path.join(REPO, 'plugin'), path.join(fake, 'plugin'), { recursive: true });
   // the fake repository needs only lib.mjs (the SKILLS list) — the guard fails before any skill is read
-  const lib = path.join('.claude', 'skills', 'link-qc-1-generate-update-testing-structure', 'scripts', 'lib.mjs');
+  const lib = path.join('.claude', 'skills', 'link-qc-0-setup-qa-project-foundation', 'scripts', 'lib.mjs');
   fs.mkdirSync(path.dirname(path.join(fake, lib)), { recursive: true });
   fs.copyFileSync(path.join(REPO, lib), path.join(fake, lib));
   const bump = { ...manifest, version: '99.0.0' };
@@ -192,7 +194,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(here, 'plugin.json'), 'utf
     { first, second, update, afterUpdate, downgrade, stateAfterDowngrade, broken, unwritable, noManifest, unit });
 }
 
-// ---- 7. skill 1 inside the build: a plugin install, by location ----
+// ---- 7. skill 0 inside the build: a plugin install, by location ----
 {
   const scripts = path.join(out, 'skills', short(SKILLS[0]), 'scripts');
   const project = path.join(tmp, 'tester-project');
@@ -203,7 +205,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(here, 'plugin.json'), 'utf
   const rows = runJson('validate-setup.mjs', ['--root', project]).rows || [];
   const row = (n) => rows.find((r) => r.item === n) || null;
   const sync = runJson('sync-qa-skills.mjs', ['--apply', '--no-mcp', '--target', project]);
-  check(7, 'skill 1 in the build: preflight suite.install plugin with every skill present and the plugin version; validate-setup QA Skills PASS + Skill delivery PASS, no sync rows; sync --apply fetches nothing and leaves the project untouched',
+  check(7, 'skill 0 in the build: preflight suite.install plugin with every skill present and the plugin version; validate-setup QA Skills PASS + Skill delivery PASS, no sync rows; sync --apply fetches nothing and leaves the project untouched',
     pre.suite?.install === 'plugin' && pre.suite.plugin?.version === manifest.version && pre.suite.present?.length === SKILLS.length && pre.suite.missing?.length === 0 && pre.suite.invalid?.length === 0
       && row('QA Skills')?.status === 'PASS' && row('Skill delivery')?.status === 'PASS' && !row('Skills current') && !row('sync-skills cmd')
       && sync.install?.mode === 'plugin' && sync.source?.ref === manifest.version && !sync.error && sync.files?.length === 0 && JSON.stringify(sync.applied) === '[]' && fs.readdirSync(project).length === 0,

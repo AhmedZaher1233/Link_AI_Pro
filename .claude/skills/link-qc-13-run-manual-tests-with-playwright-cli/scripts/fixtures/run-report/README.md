@@ -31,19 +31,18 @@ Regenerate the golden **only for a deliberate renderer or template change**, fro
 root, then re-run the harness and review the diff of the golden before committing:
 
 ```bash
-node .claude/skills/link-qc-5-test-run-automation/scripts/render-run-report.mjs --report .claude/skills/link-qc-5-test-run-automation/scripts/fixtures/run-report/automation/reports/US-1234-create-order/TEST-RUN-REPORT-create-order.md --write --force --out .claude/skills/link-qc-5-test-run-automation/scripts/fixtures/run-report/golden/TEST-RUN-REPORT-create-order.html --strict
-node .claude/skills/link-qc-5-test-run-automation/scripts/render-run-report.mjs --report .claude/skills/link-qc-5-test-run-automation/scripts/fixtures/run-report/automation/reports/US-1234-create-order/TEST-RUN-REPORT-create-order.md --tracker .claude/skills/link-qc-5-test-run-automation/scripts/fixtures/run-report/tracker/TC-STATUS-TRACKER-create-order.md --write --force --out .claude/skills/link-qc-5-test-run-automation/scripts/fixtures/run-report/golden/TEST-RUN-REPORT-create-order.tracker.html --strict
-node .claude/skills/link-qc-5-test-run-automation/scripts/selftest-run-report.mjs --pretty
+node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/render-run-report.mjs --report .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/fixtures/run-report/automation/reports/US-1234-create-order/TEST-RUN-REPORT-create-order.md --write --force --out .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/fixtures/run-report/golden/TEST-RUN-REPORT-create-order.html --strict
+node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/render-run-report.mjs --report .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/fixtures/run-report/automation/reports/US-1234-create-order/TEST-RUN-REPORT-create-order.md --tracker .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/fixtures/run-report/tracker/TC-STATUS-TRACKER-create-order.md --write --force --out .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/fixtures/run-report/golden/TEST-RUN-REPORT-create-order.tracker.html --strict
+node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/selftest-run-report.mjs --pretty
 ```
 
 To look at the page in a browser, render it **beside the fixture markdown** (omit `--out`) so the
 thumbnails and the viewer find the PNG stubs, then delete the generated HTML from the fixture folder.
 
-This whole `fixtures/run-report/` folder, the renderer, the harness, `scan-lib.mjs` and both templates are
-byte-identical in `link-qc-5-test-run-automation` and `link-qc-13-test-run-manual-cli` (harness case 28);
-regenerate the golden in skill 5 and copy the folder to 5b. The golden is rendered through two templates:
-`assets/run-report.template.html` (the body partial) and `assets/report-shell.template.html` (the shared
-report shell, byte-identical in skills 3, 4, 5 and 5b). A shell change changes this golden and
-skill 3's three goldens; regenerate all four (and copy to every mirror). The
+This `fixtures/run-report/` folder, the renderer, the harness and the body template have ONE home — this
+skill (`link-qc-13-run-manual-tests-with-playwright-cli`). The golden is rendered through two templates:
+`assets/run-report.template.html` (the body partial) and `assets/report-shell.template.html` (the report
+shell, a single copy owned here; `scan-lib.mjs` is byte-identical with skill 5.2's — harness case 28). A shell
+change changes these goldens and the manual-run golden; regenerate them all. The
 fixture folder holds no `REVIEW-COMMENTS-create-order.md` on purpose: case 24 writes one into a
 temporary copy.

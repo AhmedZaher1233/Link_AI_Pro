@@ -2,8 +2,8 @@
 
 The shared read-first / ask-second / write-back protocol, the tag vocabulary and the file
 skeleton are defined ONCE, in
-`../link-qc-1-generate-update-testing-structure/references/project-learning-protocol.md`
-(template: `../link-qc-1-generate-update-testing-structure/assets/project-learning.template.md`).
+`../link-qc-0-setup-qa-project-foundation/references/project-learning-protocol.md`
+(template: `../link-qc-0-setup-qa-project-foundation/assets/project-learning.template.md`).
 Read that file when it is present — it is authoritative. This page holds only what is specific
 to the manual CLI run.
 
@@ -25,7 +25,7 @@ not to the model section.
   reset control); they never replace issuing the TC's own steps — every step is executed anyway
   (`execution-rules.md` §2).
 - Before asking anything, grep `#### Questions and Answers` of this skill's section and of
-  skills 5, 4 and 3 for the question's keywords — then follow `open-questions.md` §1.
+  the automation, validation and manual-TC sections (`(skill 5)`, `(skill 5.1)` — older files `(skill 4)` —, `(skill 3)`) for the question's keywords — then follow `open-questions.md` §1.
 - Anything already answered is NOT re-asked. State what you are reusing so the user can override.
   A `[similar: …]` module's entries count as a recommendation requiring confirmation, not a fact.
 
@@ -57,12 +57,12 @@ locator / element ref / command / file path (an element identifier observed inci
 under `## Automation Tricks`, explained in words on the same line). Plain English only; the
 learning file is always English.
 
-## Fallback — skill 1 not present in this project
+## Fallback — skill 0 not present in this project
 
 File missing → create it with the protocol's skeleton (`## Index`, `## Project Knowledge`,
 `## Common Flows`, `## UI Knowledge`, `## Test Data`, `## Locale Knowledge`, `## Automation
 Tricks`, `## Model Notes` with one `### … Model` subsection per skill, each carrying
 `#### Knowledge` and `#### Questions and Answers`), keep the language simple — it is a knowledge
 base, NOT another specification — and tell the user to run
-`/link-qc-1-generate-update-testing-structure` (audit first, then repair) so the foundation is created
+`/link-qc-0-setup-qa-project-foundation` (audit first, then repair) so the foundation is created
 properly.

@@ -1,0 +1,45 @@
+{
+ "config": {},
+ "suites": [
+  {
+   "title": "orders.spec.ts",
+   "file": "orders.spec.ts",
+   "specs": [],
+   "suites": [
+    {
+     "title": "Orders",
+     "specs": [
+      {
+       "title": "[TC-004] Validate that a Viewer cannot open New order",
+       "ok": false,
+       "tags": [],
+       "file": "orders.spec.ts",
+       "tests": [
+        {
+         "projectName": "chromium",
+         "expectedStatus": "passed",
+         "status": "unexpected",
+         "results": [
+          {
+           "status": "failed",
+           "duration": 1800,
+           "retry": 0,
+           "attachments": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "stats": {
+  "expected": 0,
+  "unexpected": 1,
+  "skipped": 0,
+  "flaky": 0
+ }
+}

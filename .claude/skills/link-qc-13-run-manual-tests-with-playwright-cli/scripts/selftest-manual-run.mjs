@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// selftest-manual-run.mjs — the 5b-only harness (NOT mirrored): renders fixtures/manual-run/ — a story
-// whose phase 1 was written by skill 5 (automation) and whose phase 2 was written by this skill
-// (manual run through playwright-cli) — through the MIRRORED renderer and checks what a manual
-// phase must look like on the shared page.
+// selftest-manual-run.mjs — the manual-run harness: renders fixtures/manual-run/ — a story whose
+// phase 1 is a LEGACY automation phase (written by the retired automation skill) and whose phase 2
+// was written by this skill (manual run through playwright-cli) — through render-run-report.mjs
+// and checks what a manual phase must look like on the page.
 //
 // THIS SCRIPT EXITS NON-ZERO ON MISMATCH, ON PURPOSE. It is a test harness, not one of the
 // read-only reporting scripts. A failing case means a manual phase would render wrong: do not
@@ -51,7 +51,7 @@ const section = (html, re) => (html.match(re) || [''])[0];
   if (!fs.existsSync(GOLDEN)) p.push('golden page missing — render it with the command in fixtures/manual-run/README.md');
   else if (norm(r.html || '') !== read(GOLDEN)) p.push('page differs from golden');
   if (r.payload.counts.phases !== 2) p.push('expected 2 phases');
-  check('1 golden page — skill-5 phase 1 + manual phase 2', p, { bytes: (r.html || '').length });
+  check('1 golden page — legacy automation phase 1 + manual phase 2', p, { bytes: (r.html || '').length });
 }
 
 /* 2 — the manual phase is the latest: its counts, its PARTIAL bucket, its outcome and its Run bullets reach the page as written. */
@@ -90,7 +90,7 @@ const section = (html, re) => (html.match(re) || [''])[0];
   check('3 ai_rubric_failure row, repeats as variants, reply.md evidence', p, { replyLinks });
 }
 
-/* 4 — bugs across both skills: BUG-1 (skill 5, phase 1) resolved by the manual retest; BUG-2 in the assistant voice, open, linking reply.md. */
+/* 4 — bugs across both phases: BUG-1 (the legacy automation phase 1) resolved by the manual retest; BUG-2 in the assistant voice, open, linking reply.md. */
 {
   const r = render({ reportPath: REPORT, root: here });
   const p = []; const html = r.html || '';
@@ -103,7 +103,7 @@ const section = (html, re) => (html.match(re) || [''])[0];
   if (/password|secret|token/i.test(b2)) p.push('BUG-2 card carries a secret-shaped word');
   const t = tmpCopy((s) => s, (b) => b.replace('- **Status:** resolved (phase 2)', '- **Status:** open'));
   try { const r2 = render({ reportPath: t.report, root: here }); if (!r2.payload.mismatches.length) p.push('a bug status disagreeing with the phase table was not reported as a mismatch'); } finally { t.cleanup(); }
-  check('4 bug numbering and statuses across skills 5 and 5b', p, { bugs: bugs ? 'payload' : 'counts' });
+  check('4 bug numbering and statuses across the automation phase and the manual phase', p, { bugs: bugs ? 'payload' : 'counts' });
 }
 
 /* 5 — CLI: --strict exits 0 on the fixture; a phase-2 run file missing warns (never blocks); the renderer never writes without --write. */

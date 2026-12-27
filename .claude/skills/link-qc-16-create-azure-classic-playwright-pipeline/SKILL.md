@@ -1,5 +1,5 @@
 ---
-name: link-qc-16-azure-classic-playwright-pipeline
+name: link-qc-16-create-azure-classic-playwright-pipeline
 description: >
   Create, configure, validate and maintain an Azure DevOps CLASSIC build pipeline (never YAML) that runs the
   existing Playwright automation under Testing/Automation on a user-chosen agent pool – one variable group per
@@ -11,14 +11,14 @@ description: >
   DevOps", "set up the test pipeline", "add a module / retry option to the pipeline", "fix the Playwright build",
   "publish Playwright results to the Tests tab", "run the automation against Production".
 metadata:
-  version: "1.0.0"
+  version: "3.0.0"
 ---
 
 # Azure DevOps Classic pipeline for the Playwright automation
 
 You build a **Classic (designer) build pipeline** around the user's *existing* Playwright suite. Everything is derived from the real repository and the real Azure DevOps project. You never substitute YAML, never invent scripts / paths / variables / task inputs, never expose credentials, and never let tests run against Production without a safety assessment and an explicit confirmation for that run.
 
-This is skill 16 of the Link QC suite, beside the chain: it runs what the automation skills (`link-qc-5-test-run-automation`, or its lite twin) wrote, and it needs an agent – `link-qc-15-azure-self-hosted-agent-setup` (skill 15) makes a Windows machine one. It gates nothing and no other skill needs it.
+This is skill 16 of the Link QC suite, beside the chain: it runs what the automation skill (`link-qc-5.2-automate-and-run-playwright-tests-lite`) wrote, and it needs an agent – `link-qc-15-setup-azure-devops-self-hosted-agent` (skill 15) makes a Windows machine one. It gates nothing. Skill 5.2 can run one story on the pipeline it builds (`references/story-run.md`).
 
 ## What the skill contains
 
@@ -28,14 +28,16 @@ This is skill 16 of the Link QC suite, beside the chain: it runs what the automa
 | `scripts/check-permissions.mjs` | Read-only preflight: project, repo, branch, pool/agents (OS, capabilities), variable-group variable **names**, permission evaluation |
 | `scripts/inspect-repo.mjs` | Facts from a local copy: package.json (also above `Testing/`), lock file, Node version, every Playwright config (testDir, projects, browsers, env file use), test folders → `moduleCandidates`, tags, env var names (never values), custom `.env` readers |
 | `scripts/build-definition.mjs` | Classic definition JSON, task ids / inputs validated against the org's own task catalog |
+| `scripts/pipeline-run.mjs` | One story on the existing team pipeline: `status`, `choice`, `push`, `queue`, `wait` – used by skill 5.2, never creates or changes a pipeline |
 | `assets/ci/` | Scripts committed into the user's repo: `run-playwright-ci.mjs` (retry orchestrator), `production-safety-scan.mjs`, `production-gate.mjs`, `lib/common.mjs`, examples, README |
 | `references/pat-authentication.md` | PAT discovery order, validation, scopes, user instructions |
 | `references/classic-pipeline-definition.md` | Modes, task sequence, config schema, create / verify / queue, manual UI fallback, agent prerequisites |
 | `references/environments-and-variables.md` | `.env` → variable groups matrix, secrets, custom readers, hiding env files |
 | `references/production-safety.md` | Assessment, classification, confirmation wording, audit |
 | `references/retry-reporting-deliverables.md` | Retry semantics, output paths, repo changes, deliverables A–G, acceptance checklist |
-| `references/suite-automation.md` | The CI profile of automation written by the suite's automation skills (one shared config, tags, variables, constants, what never runs in a pipeline) – read in Phase 4 when `inspection.json` says `linkQcSuite.detected` |
-| `scripts/selftest.mjs` | Maintainers' harness (PAT discovery, repository inspection, placeholder-only check); never part of a run |
+| `references/suite-automation.md` | The CI profile of automation written with the suite's helpers and tags (one shared config, tags, variables, constants, what never runs in a pipeline) – read in Phase 4 when `inspection.json` says `linkQcSuite.detected` |
+| `references/story-run.md` | The contract of `pipeline-run.mjs`: a story run from the lite automation skill |
+| `scripts/selftest.mjs` | Maintainers' harness (PAT discovery, repository inspection, story runs, placeholder-only check); never part of a run |
 
 Scripts need Node.js 18+ (built-in `fetch`). Run them with `node <skill-dir>/scripts/...` from the repository root. **On Windows Git Bash, prefix calls with `MSYS_NO_PATHCONV=1`** – otherwise an API path such as `/<project>/_apis/...` is rewritten into `C:/Program Files/Git/...` and Azure DevOps answers 400 "potentially dangerous Request.Path". A token that authenticates (`auth` OK) but gets 401 on project calls is missing scopes – probe each scope in §4 of `references/pat-authentication.md` and tell the user exactly which to add.
 
@@ -51,9 +53,13 @@ Read `references/pat-authentication.md`, then run:
 node <skill>/scripts/azdo.mjs auth [--org https://dev.azure.com/<org>] [--mcp-config <path>]
 ```
 
-Order: the mcp.json `azure-devops` entry (`PERSONAL_ACCESS_TOKEN` on a cloud entry, `AZURE_DEVOPS_PAT` on a self-hosted one, `${VAR}` resolved) → the suite's variables `AZURE_DEVOPS_PAT`, `AZURE_DEVOPS_PAT_B64`, then the legacy `PERSONAL_ACCESS_TOKEN` (process, then Windows user, then machine scope – every distinct value is tried; the encoded form is recognised, never encoded twice) → the user runs skill 1's `set-azure-devops-pat` script in their own terminal. The org comes from the MCP entry (args on cloud, `AZURE_DEVOPS_ORG_URL` on a self-hosted server) when not given. On failure report which *source* failed and the corrective step; never print, request, or accept a pasted token. Stop here until it works. You may continue with the **local** phases (4 and 6) meanwhile, but say clearly that nothing in Azure DevOps has been checked yet.
+Order: the mcp.json `azure-devops` entry (`PERSONAL_ACCESS_TOKEN` on a cloud entry, `AZURE_DEVOPS_PAT` on a self-hosted one, `${VAR}` resolved) → the suite's variables `AZURE_DEVOPS_PAT`, `AZURE_DEVOPS_PAT_B64`, then the legacy `PERSONAL_ACCESS_TOKEN` (process, then Windows user, then machine scope – every distinct value is tried; the encoded form is recognised, never encoded twice) → the user runs skill 0's `set-azure-devops-pat` script in their own terminal. The org comes from the MCP entry (args on cloud, `AZURE_DEVOPS_ORG_URL` on a self-hosted server) when not given. On failure report which *source* failed and the corrective step; never print, request, or accept a pasted token. Stop here until it works. You may continue with the **local** phases (4 and 6) meanwhile, but say clearly that nothing in Azure DevOps has been checked yet.
 
 ### Phase 2 – Collect inputs
+
+**One pipeline per environment, shared by the team.** First look for an existing one: `node <skill>/scripts/pipeline-run.mjs status --env "<environment>" --on azure`. Found → say so and offer to **use it** (nothing to create) or to update it; never create a second one beside it. `storyRuns: no: outdated` → offer the update: new `ci/` scripts and the definition's `QC_STORY_*` variables, through the approved `PUT` of `references/classic-pipeline-definition.md` §4.
+
+**Does the application need a VPN?** Ask it with the pool. **No** → the Microsoft-hosted pool `Azure Pipelines` is the recommendation. **Yes** → before anything is created, say in its own message: the pipeline needs a self-hosted agent on a machine connected to that VPN; the VPN must be machine-wide and always on (the agent is a Windows service – a VPN tied to a user's session is gone at sign-out); the agent is installed by `link-qc-15-setup-azure-devops-self-hosted-agent`, which Claude Code must run **on that machine**, and that can be another PC than this one; a dedicated machine is better than a tester's PC (`references/suite-automation.md` §6).
 
 | Input | Source |
 |---|---|
@@ -80,7 +86,7 @@ node <skill>/scripts/check-permissions.mjs --org <org> --project "<project>" --r
 
 Confirms the branch exists, finds the queue id, agents' OS / status / capabilities, variable-group ids and variable names, existing definition names, and Build / Library permissions. If anything required is missing, list it with the needed scope / permission and stop before any write. Group names are the project's own and their casing varies; map by id, never by an assumed name.
 
-The chosen self-hosted pool has no agent online → say so and offer `link-qc-15-azure-self-hosted-agent-setup` (Claude Code runs it ON the machine that should become the agent; this skill never installs one). That skill installs the agent only: Node.js is provided by the pipeline's NodeTool step, and Google Chrome plus OS dependencies are this skill's agent prerequisites (`references/classic-pipeline-definition.md` §7) – after installing them the agent service is restarted so it re-detects its capabilities.
+The chosen self-hosted pool has no agent online → say so and offer `link-qc-15-setup-azure-devops-self-hosted-agent` (Claude Code runs it ON the machine that should become the agent; this skill never installs one). That skill installs the agent only: Node.js is provided by the pipeline's NodeTool step, and Google Chrome plus OS dependencies are this skill's agent prerequisites (`references/classic-pipeline-definition.md` §7) – after installing them the agent service is restarted so it re-detects its capabilities.
 
 ### Phase 4 – Inspect the actual repository (on the user's branch)
 
@@ -110,6 +116,8 @@ Follow `references/environments-and-variables.md`. Build the required-name × gr
 - **per-environment** (default; required when groups share variable names): three definitions, each linked to one group, Production isolated with the gate;
 - **single**: only if group variable names are disjoint.
 
+Name the pipeline `{project}-Playwright-{environment}`: `name` = `{project}-Playwright`, and `environmentLabels` when the team calls the environment something else than Testing / Staging (`{"Testing": "qc2"}`). That name is how a colleague's run finds it.
+
 Explain the choice in a few sentences. Never modify, rename or duplicate the existing groups without explicit approval; prefer the user adding missing variables in the UI.
 
 ### Phase 6 – Prepare the repository's `ci/` folder
@@ -124,7 +132,9 @@ Creating the Production definition is allowed even when the current suite is blo
 
 ### Phase 8 – Create the Classic definition(s)
 
-Per `references/classic-pipeline-definition.md`: fetch the task catalog, write `pipeline-config.json` from verified facts, generate with `build-definition.mjs`, make sure the name is free (never overwrite an existing definition without approval), create via `POST _apis/build/definitions`, then GET it back and verify type, repo, branch, queue, groups, variables and steps. If API creation is impossible, give the manual Classic-editor steps from §6 of that reference – never YAML.
+Per `references/classic-pipeline-definition.md`: fetch the task catalog, write `pipeline-config.json` from verified facts, generate with `build-definition.mjs`, make sure the name is free (never overwrite an existing definition without approval), create via `POST _apis/build/definitions`, then GET it back and verify type, repo, branch, queue, groups, variables and steps. Then add ONE line to `Testing/project-learning.md` (when it exists) under `## Project Knowledge` – replace the line of the same environment, never add a second: `- [module: Project] [type: env] Azure test pipeline for {environment}: "{definition name}" (definition {id}), class {test|staging}.` No tester name, no variable value.
+
+If API creation is impossible, give the manual Classic-editor steps from §6 of that reference – never YAML.
 
 ### Phase 9 – Validate with a real run (non-production first)
 
@@ -147,7 +157,7 @@ The first run executes the selected module(s) with retries forced to 0. Initial 
 - Classic pipeline only; never YAML, never a silent substitute.
 - Branch always comes explicitly from the user; repository structure always comes from inspection of that branch.
 - No invented scripts, paths, variables, task ids or task inputs (the generator validates against the org's catalog).
-- PAT: the suite's own (skill 1's `set-azure-devops-pat`), discovered in the mandated order, validated before use, never displayed, logged, written, committed, put in URLs or on a command line, or requested in chat. Azure DevOps is reached by REST here by design (no MCP tool creates a Classic definition); the Azure sync skills keep their MCP-only rule.
+- PAT: the suite's own (skill 0's `set-azure-devops-pat`), discovered in the mandated order, validated before use, never displayed, logged, written, committed, put in URLs or on a command line, or requested in chat. Azure DevOps is reached by REST here by design (no MCP tool creates a Classic definition); the Azure sync skills keep their MCP-only rule.
 - No project value is a default: organization, project, repository, branch, pool, variable-group names and module names come from the task input, discovery or one question.
 - Secrets: only in Azure DevOps (secret variables), explicitly mapped to the run task, masked; never in repo, scripts, logs or the conversation. Do not open `.env` files to read values.
 - Existing variable groups, definitions, tests and configs are preserved; changes need explicit approval.

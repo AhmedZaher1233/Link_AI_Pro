@@ -1,15 +1,15 @@
 ---
-name: link-qc-15-azure-self-hosted-agent-setup
+name: link-qc-15-setup-azure-devops-self-hosted-agent
 description: Configures the local Windows machine that Claude Code is running on as an Azure DevOps self-hosted pipeline agent - inspects the machine, validates prerequisites, finds the PAT securely, lists or creates agent pools, downloads and verifies the official Azure Pipelines agent, registers it as a Windows service, verifies it is online, troubleshoots failures and writes a configuration report. Use this skill whenever the user wants to make "this machine", "my PC", "this server" or "this box" an Azure DevOps / Azure Pipelines / VSTS / TFS build or release agent, set up or re-register a self-hosted agent, add this machine to an agent pool, create a self-hosted agent pool, fix an offline or failing self-hosted agent on this machine, or remove/unregister the local agent - even if they only say "set up an ADO agent here" or "why is my agent offline". Windows only; local machine only.
 metadata:
-  version: "1.0.1"
+  version: "2.0.0"
 ---
 
 # Azure DevOps self-hosted agent setup (local Windows machine)
 
 This skill turns the Windows machine Claude Code is running on into a working Azure Pipelines agent. It does the work with the PowerShell scripts in `scripts/`; it is not a how-to guide. Every script is safe to re-run, prints a JSON result on stdout, progress on stderr, and saves its result to the run directory so the final report can be assembled.
 
-This is skill 15 of the Link QC suite, beside the chain: it gates nothing and no other skill needs it. Its usual follow-up is `link-qc-16-azure-classic-playwright-pipeline` (skill 16), which builds the Classic pipeline that runs the Playwright automation on the pool this agent joins.
+This is skill 15 of the Link QC suite, beside the chain: it gates nothing and no other skill needs it. Its usual follow-up is `link-qc-16-create-azure-classic-playwright-pipeline` (skill 16), which builds the Classic pipeline that runs the Playwright automation on the pool this agent joins.
 
 ## Scope
 
@@ -73,7 +73,7 @@ Follow the phases in order. Do not skip the confirmation gates; they exist becau
 Run `Test-AgentPrerequisites.ps1 -Organization <org>` (add `-AgentName`/`-AgentRoot` if non-default). Summarize briefly: OS, architecture, PowerShell, elevation, disk, proxy, reachability, PAT. Then:
 
 - Any `fail` other than the PAT: explain and stop until fixed. Do not work around Group Policy, firewalls, or UAC.
-- PAT lookup order (every script does this itself): **1. the Azure DevOps server's `env` block in `.mcp.json`** (`PERSONAL_ACCESS_TOKEN` etc.; `${VAR}` references are expanded from the environment), searched in the current folder and its parents, the project that contains this skill, `mcp.json`/`.vscode\mcp.json`, or `-McpConfigPath`; **2. environment variables** `AZURE_DEVOPS_PAT`, `AZURE_DEVOPS_PAT_B64` (the two that skill 1's `set-azure-devops-pat` script stores), then `AZDO_PAT`, `AZURE_DEVOPS_EXT_PAT`, `PERSONAL_ACCESS_TOKEN`, at Process, User and Machine (system) scope; 3. Credential Manager; 4. SecretManagement. A value in the suite's encoded form (base64 of ":" + PAT - what a cloud `.mcp.json` entry's `${AZURE_DEVOPS_PAT_B64}` resolves to) is recognised and decoded, and the optional `azure-devops-attachments` entry is skipped. Each PAT found is checked against the organization. If it is rejected (`AUTH_FAILED`), the script moves on to the next source. The check `Rejected PAT sources` lists the ones that were skipped. Report it so the user can update the stale `.mcp.json` token.
+- PAT lookup order (every script does this itself): **1. the Azure DevOps server's `env` block in `.mcp.json`** (`PERSONAL_ACCESS_TOKEN` etc.; `${VAR}` references are expanded from the environment), searched in the current folder and its parents, the project that contains this skill, `mcp.json`/`.vscode\mcp.json`, or `-McpConfigPath`; **2. environment variables** `AZURE_DEVOPS_PAT`, `AZURE_DEVOPS_PAT_B64` (the two that skill 0's `set-azure-devops-pat` script stores), then `AZDO_PAT`, `AZURE_DEVOPS_EXT_PAT`, `PERSONAL_ACCESS_TOKEN`, at Process, User and Machine (system) scope; 3. Credential Manager; 4. SecretManagement. A value in the suite's encoded form (base64 of ":" + PAT - what a cloud `.mcp.json` entry's `${AZURE_DEVOPS_PAT_B64}` resolves to) is recognised and decoded, and the optional `azure-devops-attachments` entry is skipped. Each PAT found is checked against the organization. If it is rejected (`AUTH_FAILED`), the script moves on to the next source. The check `Rejected PAT sources` lists the ones that were skipped. Report it so the user can update the stale `.mcp.json` token.
 - PAT `fail` (no source has one): go to phase 2.
 - PAT rejected by every source: show the errors (`AUTH_FAILED` or `FORBIDDEN`), see `references/pat-and-permissions.md`, and ask the user to put a valid PAT in `.mcp.json` or a system/user environment variable themselves, or to use phase 2.
 - Never `cat`/`Read` `.mcp.json` or print environment variables to inspect the PAT: the scripts read it so it stays out of the conversation.
@@ -83,13 +83,13 @@ Run `Test-AgentPrerequisites.ps1 -Organization <org>` (add `-AgentName`/`-AgentR
 
 ### Phase 2 - PAT (only if not found or rejected)
 
-Do not ask for the PAT in chat. The suite's way: the user runs skill 1's script in a separate PowerShell window - one hidden prompt stores `AZURE_DEVOPS_PAT_B64` and `AZURE_DEVOPS_PAT` for every Link QC skill:
+Do not ask for the PAT in chat. The suite's way: the user runs skill 0's script in a separate PowerShell window - one hidden prompt stores `AZURE_DEVOPS_PAT_B64` and `AZURE_DEVOPS_PAT` for every Link QC skill:
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File ".claude\skills\link-qc-1-generate-update-testing-structure\scripts\set-azure-devops-pat.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File ".claude\skills\link-qc-0-setup-qa-project-foundation\scripts\set-azure-devops-pat.ps1"
 ```
 
-The scripts here read the user-level variables straight from the registry, so nothing has to be restarted for them (the Azure DevOps MCP server sees a new variable only after VS Code is fully quit and relaunched). Where skill 1 is not installed, or the user wants a credential for this skill only (Windows Credential Manager), they run instead:
+The scripts here read the user-level variables straight from the registry, so nothing has to be restarted for them (the Azure DevOps MCP server sees a new variable only after VS Code is fully quit and relaunched). Where skill 0 is not installed, or the user wants a credential for this skill only (Windows Credential Manager), they run instead:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File "<SKILL_DIR>\scripts\Set-AzDoPat.ps1" -Organization <org>
@@ -150,7 +150,7 @@ Report: <path to AgentSetupReport.md>
 Next steps: <only if something remains>
 ```
 
-Mention that the running agent no longer needs the PAT (a token created only for this setup can be revoked or left to expire; the suite's shared PAT stays - the other Link QC skills use it), that workload tools are not part of this setup, and that the next step for the Playwright automation is `link-qc-16-azure-classic-playwright-pipeline` (skill 16): it builds the Classic pipeline on this pool and says which tools (Google Chrome, OS dependencies) the agent needs - after installing them, restart the agent service.
+Mention that the running agent no longer needs the PAT (a token created only for this setup can be revoked or left to expire; the suite's shared PAT stays - the other Link QC skills use it), that workload tools are not part of this setup, and that the next step for the Playwright automation is `link-qc-16-create-azure-classic-playwright-pipeline` (skill 16), with the pool name above: it builds the Classic pipeline on this pool - or finds the team's existing one - after which skill 5.2 runs a story there with `--run-on azure`. It also says which tools (Google Chrome, OS dependencies) the agent needs - after installing them, restart the agent service. An application behind a VPN needs a machine-wide, always-on VPN on this machine: the service does not share a signed-in user's VPN session.
 
 ## Other requests
 

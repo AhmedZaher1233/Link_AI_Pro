@@ -1,0 +1,75 @@
+SKILL: link-qc-1-create-risk-based-test-strategy
+WHAT IT DOES: Writes or updates the project's risk-based Test Strategy and its Detailed
+Testing Plan, and keeps every question and assumption in a third file. It decides what must be tested, how deeply, at which level, in what order and
+with which skill, from the specification and the risk of each requirement. Optional: no other
+skill waits for it. It writes no test cases, no automation and runs no tests.
+
+============================================================
+INPUT — WHAT YOU MUST PROVIDE
+============================================================
+
+REQUIRED:
+  1. The specification or RSD     — a file path, or the REQ-*.md files skill 2 wrote
+  2. One answer on the first run  — "Is this project a product, or derived from a product?"
+                                    (Yes → the product specification file is required too)
+
+OPTIONAL (used when you give them, never asked for):
+  - Delivery timeline             — milestone dates, the testing window
+  - Testing resources             — number of testers and their availability
+  - Figma design, architecture design
+
+OPTIONAL FLAG:
+  --lang ar   — write the documents in Arabic (default: English)
+
+WHAT IT READS BY ITSELF (you do not pass these):
+  - Testing/qa-manifest.json      — paths (missing → default paths; run skill 0 first)
+  - docs/steering/ L1, L2, L3     — the project's testing standards
+  - Testing/project-learning.md   — answers already recorded are not asked again
+  - Files of the other skills     — requirement reviews, code rules, existing test cases (as
+                                    reusable coverage), run times (read-only). Bugs, test
+                                    results and test case statuses are never used
+
+WHAT IT ASKS:
+  - Everything missing in ONE message, as a table (environments, languages, browsers, team
+    names, business importance of features nothing ranks). Never the timeline, the number of
+    testers, effort estimates or the accessibility standard (default: WCAG Level AA, unless a
+    document states another one).
+  - It never invents a risk rating, a date, a tester count or a target. What nobody can
+    answer stays an open question in questions-and-assumptions.md.
+
+LATER RUNS:
+  - A changed specification or timeline → the same files are updated; IDs never change.
+  - "The QC Lead approved it" (name + date) → the status becomes Approved, version 00.01.
+
+============================================================
+OUTPUT — WHAT YOU GET
+============================================================
+  Testing/Test-Strategy/                    (root = paths.testStrategy from qa-manifest.json)
+    test-strategy.md           ← for stakeholders and the QC Lead: approach, priorities,
+                                 scope, project risks, specifications that cannot be tested
+                                 in parallel or must be tested first, team, timeline, tools,
+                                 entry and exit criteria. No questions and no bugs in it
+    detailed-testing-plan.md   ← for the later skills: requirements matrix, priority and its
+                                 justification per item, level allocation, test data,
+                                 traceability (section 5.1), end-to-end scenarios, effort
+                                 optimization, execution waves, the run sheet (section 8.1),
+                                 estimates, residual risks
+    questions-and-assumptions.md ← every question (business requirement questions apart from
+                                 project and testing questions) and every assumption
+    capability-assessment.md   ← skills, tools and test assets found in the project
+
+  Testing/project-learning.md  ← your confirmed answers, under "Test Strategy Model (skill 1)"
+
+WHO USES THE OUTPUT:
+  - Skills 2, 3L, 5.1, 5.2, 13 and 8 read section 5.1 for the priority of each requirement
+    (Critical first). Without a strategy they work exactly as before.
+  - Skill 3L also takes the expected coverage (section 1), the accounts and test data
+    (section 4) and the end-to-end journeys (section 6) as input for the test cases.
+    When the plan and the spec differ, the spec wins and the difference is listed.
+  - Section 8.1 (the run sheet) lists which skill runs what, in which order.
+
+STATUS: the strategy and the plan start as Draft. Versioning starts when the QC Lead approves.
+The questions file has no version.
+
+AN OLDER STRATEGY (questions in its section 4.4) is moved to this layout on the next run; IDs
+stay the same and the report says what moved.

@@ -6,6 +6,482 @@ their next `/sync-skills`, so every entry under *Unreleased* is a release once i
 
 ## [Unreleased]
 
+### Skill 4 — the plan shows specification order and the open question (`link-qc-4-plan-and-run-all-tests-for-a-spec`)
+
+User decision of 2026-12-27, after the skill 1 update below. Instructions only; the script, routing and plan tables are unchanged.
+
+- **Specification order and conflicts:** the run plan reads section 4.2 of `test-strategy.md`, found by its title, and warns when
+  another spec should be tested before this one (with that spec's latest run, or "no run report found") or must not be tested at
+  the same time. Information only: never a question, a wait or a stop. No matching row, no line.
+- **Journeys that wait for an answer:** the plan quotes the question from `questions-and-assumptions.md` beside its `Q-` ID
+  (an older strategy: section 4.4).
+- `NOT_RUN`: a real skill 4 run with these lines.
+
+### Skill 1 — update from the source skill (`link-qc-1-create-risk-based-test-strategy`)
+
+Merged 2026-12-27 from the updated `test-strategy-architect` (three-way, against the version imported on 2026-12-23).
+
+- **New file `questions-and-assumptions.md`** (new template): business requirement questions, project and testing questions,
+  assumptions. The strategy holds no question, `Q-###`, question count or assumption list; missing information reads
+  "To be confirmed by {role}". Strategy sections: 4.3 is now Recommendations, 4.4 is gone, 14.3 is now Changes in this run.
+- **Strategy 4.2, specification dependencies and conflicts:** what cannot be tested in parallel or must be tested first. The
+  waves (plan 8), the critical path and, added here, the run sheet (8.1) follow it.
+- **No defect or execution data:** existing bugs, test case statuses and results are never listed, never rating evidence, never
+  a risk. The risk register holds project-level risks only; the category Testing is gone.
+- **Accessibility** defaults to WCAG Level AA (a sixth allowed assumption; a standard in the steering documents wins) and has its
+  own activity rows. Out-of-scope sources are readable text. Tables with an Owner column are sorted by Owner. Screaming Frog is
+  deprecated and never named.
+- **Older strategies** are moved to this layout on the next run, IDs unchanged.
+- **Adapted to the suite:** the files of the other skills (`organization-skills.md` part 2) follow the no-defect rule — reports give
+  run times only, bug files are not read; missing steering documents are a gap, not a "Testing" risk; the spelling check
+  (skill 9) added as the content-review capability; the source's `README.md` not copied (`INPUT.txt` covers it).
+- **Unchanged:** the frozen plan tables 5.1, 6 and 8.1 and the ID scheme, so 5.1, 5.2, 8, 13 and skill 4's script need no change.
+- **In step:** skills 2, 3L and 12 look for the strategy's questions in the new file (an older strategy: section 4.4), skill 0's
+  `testing-layout.md`, `README.md`, `CLAUDE.md`, `AGENTS.md`, the plugin's 5.0.0 note. Size: 3L 19 037 → 19 089 bytes.
+- `NOT_RUN`: a strategy run in a real project, new or migrated.
+
+### New numbers — the retest is skill 8, the spelling check skill 9
+
+User decision of 2026-12-25. Only numbers changed; behaviour, file formats and the purpose part of each name are the same.
+
+| Before | Now |
+|---|---|
+| `link-qc-9-retest-fixed-bugs` | `link-qc-8-retest-fixed-bugs` |
+| `link-qc-17-check-spelling-and-grammar-arabic-english` | `link-qc-9-check-spelling-and-grammar-arabic-english` |
+
+- **Entries below this one keep the old numbers:** "skill 9" = the retest (now 8), "skill 17" = the spelling check (now 9), "skill 8" =
+  the retired bug sync.
+- **Migration:** the old folders are in `SKILL_RENAMES`; the next `/sync-skills` installs the new ones and removes the old.
+- **Learning file:** `### Spelling Check Model (skill 17)` → `(skill 9)`, renamed in place by skill 0's repair or the spelling skill.
+  `### Azure Sync Model (skills 7 to 9)` keeps its name and is still the retest's.
+- **Reports:** new retest rows say `(retest — skill 8)`; rows written as `(retest — skill 9)` stay as they are and are still read.
+- **Browser sessions:** the retest uses `qa8-…`, the spelling check `qa9-…`. Finish a running retest before you sync.
+- Fixed two lists in skill 0's `toolchain.md` that still named the live validator "4".
+
+### New numbers — run control is skill 4, the live validator 5.1, the automation 5.2
+
+User decision of 2026-12-25. Only numbers changed; behaviour, file formats and the purpose part of each name are the same.
+
+| Before | Now |
+|---|---|
+| `link-qc-18-plan-and-run-all-tests-for-a-spec` | `link-qc-4-plan-and-run-all-tests-for-a-spec` |
+| `link-qc-4L-validate-test-cases-live-in-app-lite` | `link-qc-5.1-validate-test-cases-live-in-app-lite` |
+| `link-qc-5L-automate-and-run-playwright-tests-lite` | `link-qc-5.2-automate-and-run-playwright-tests-lite` |
+
+- **Entries below this one keep the old numbers:** "skill 18" = 4, "4L" = 5.1, "5L" = 5.2, and "skill 4" = the retired full validator.
+- **Migration:** the old folders are in `SKILL_RENAMES`; the next `/sync-skills` installs the new ones and removes the old.
+- **Learning file:** `### CLI Validation Model (skill 4)` → `(skill 5.1)`, because skill 4 now names run control; skill 0's repair or
+  skill 5.1 renames it in place, skill 13 reads both. `### Automation Model (skill 5)` keeps its name. New header stamps say `by 5.1 on …`.
+- **Run control:** the routing values are `5.2` and `5.1>5.2`, the problem codes `consumed-data-in-5.1`, `story-report-in-5.2-shape` and
+  `story-bug-file-in-5.2-shape`. A run plan written with the old values must be planned again.
+- **Plugin build:** the name patterns accept a dot (`5.1-…`), covered by a new check in its self-test. Size: 5.1 17 766 → 17 840 bytes,
+  5.2 22 680 → 22 685.
+
+### Skill 5L — tests create their own data (`link-qc-5L-automate-and-run-playwright-tests-lite`)
+
+User decision of 2026-12-25. Before, the rule was "reuse TEST-DATA rows first" and nothing covered `Preconditions`, so a
+test passed only where the environment already held the record.
+
+- **Own data:** a fixture creates every record a precondition or a `[D{n}]` row needs, with a unique prefix, and removes it
+  after the test — also when the environment already has one. Existing API client / helper first, else the screens; on the
+  Azure pipeline the screens only; never an endpoint read from source, never a DB write.
+- **From the environment:** the URL, accounts and fixed lookup values, by variable. No environment record ID or name in code.
+- **Cannot be created** → found by state at run time, read only, reported `environment-dependent`; none →
+  `SKIP (data_missing)`, now the second allowed `test.skip`.
+- **Behaviour change:** creating a record counts as a data change for a `read-only` TC too — on staging it needs the per-TC
+  approval, on production / unknown it is `SKIP (data changes not allowed)`.
+- Checkpoint A has a fifth check (own data). A failed setup is never a bug of the TC under test. Older tests of a document
+  are changed to the rule when 5L runs on it again.
+- In step: skill 18 (`grouping-and-lanes.md` §6, `answers-file.md`), README, CLAUDE.md, AGENTS.md, the plugin's 5.0.0 note.
+  Size: 5L 20 561 → 22 680 bytes. No TC field, report section or script changed.
+
+### Skill 3L — the detailed testing plan is an input (`link-qc-3L-design-manual-test-cases-lite`)
+
+User decisions of 2026-12-24. Optional as before: no plan → `strategy: not used`, no question, no stop.
+
+- **What it takes from `detailed-testing-plan.md`**, besides the priority (5.1) and the journeys (6) it already read: the
+  scenarios under Expected Coverage (1), the gaps (5.1), and the accounts and data items (4) for TEST-DATA. Only the rows
+  of the story's requirement IDs. Used Draft or approved; the final message names the status.
+- **The spec wins:** when the two differ the TC follows the spec, and a plan scenario the spec does not support gets no TC;
+  each is an open finding. The plan's open `Q-###` go to `## Open Questions`; the plan never causes a question to the user.
+- **Journeys (section 6):** the TC holds only the steps this story's spec describes and its heading names the `E2E-###` (skill 18
+  finds it by that name); another story's steps are a gap line.
+- **Priority in `Tags`** (`critical` / `high` / `medium` / `low`); no new field, and `Tags` is outside the TC hash. Smoke
+  prefers Critical, then High.
+- In step: skill 1 (`SKILL.md`, `INPUT.txt`, `organization-skills.md`, `section-rules.md`), README, CLAUDE.md, AGENTS.md,
+  the plugin's 5.0.0 release note. Size: 3L 17 314 → 19 031 bytes.
+
+### Skill 18 — run control: plan and run all tests for one spec (`link-qc-18-plan-and-run-all-tests-for-a-spec`)
+
+New skill, user decisions of 2026-12-24. The sync set is seventeen folders. Above the chain, optional, gates nothing,
+replaces no skill. No plugin version bump: `link-qc` 5.0.0 is not published yet and the release-notes line sits in its
+section.
+
+- **Form:** one lead — the skill, in the main conversation, explicit invocation only — plus worker subagents that read a
+  skill's `SKILL.md` and follow it with `--answers {file} --unattended` (skills 13, 4L, 5L, 3L; skill 10's method for
+  the code audit). Never the Skill tool: skill 13 pins a model.
+- **The run:** inventory → code and risk analysis (special sequences with code evidence, old-bug patterns from project
+  files only; cached by spec hash + commit in `RISK-SCENARIOS-{feature}.md`) → risk test cases by 3L in their own folder
+  `US-{id}-{name}-risk/` → a read-only readiness look (logins, data items, a rehearsal of every command form) →
+  `RUN-PLAN-{feature}.md` → **the one stop: the tester approves** → lease, first logins, data lane, the line
+  `You can leave now` → the lanes → verdict checks → one merged report per story.
+- **Routing** (first matching rule wins; inputs: TC fields, code state, strategy): data missing · not implemented ·
+  needs a person · `[HUMAN]` · automated and unchanged (the lead re-runs it, no worker) · automated and changed
+  (4L → 5L) · no saved hash (5L checks) · `[API]` / `[DB]` · area still changing (CLI now, automate when stable) · core
+  regression (4L → 5L) · smoke (13 first) · race · risk / AI reply / one-time (13, session model) · stable and
+  repeated (4L → 5L) · not an automation candidate (13). **A TC that consumes data which cannot be prepared again goes
+  straight to 5L** and `check` refuses it in a `4L>5L` group.
+- **Only two things end a run early:** the smoke gate (one gate, computed by the lead over its own re-runs and the
+  skill 13 smoke group) and an unreachable environment. A group over its time limit is stopped by a background timer and
+  its test cases are `NOT_RUN`; `--resume` continues them.
+- **Verdicts:** a PASS needs evidence — the screenshot (skill 13) or the test's passed entry in a Playwright result file
+  (5L and the lead's re-runs) — else `INCOMPLETE`; a FAIL is re-checked once, by the worker that found it
+  (`recheck_failures: yes`) or in ONE re-check group, never one worker per TC, and only when it is read-only, creates its own
+  record, or its data can be prepared again; a failed `derived` case is "needs confirmation".
+- **One report per story:** `run-control.mjs merge` writes an ordinary `## Phase N` (run file `framework: "merged —
+  skill 18"`) into the story's standard folder with stable bug ids, and skill 13's renderer renders it with
+  `--strict`. A folder that holds a report in 5L's shape is never rewritten. From run 2 the plan offers "changed only";
+  `TC-LEDGER-{feature}.md` records each TC's last REAL execution — "not selected" never moves it.
+- **Files:** `SKILL.md` (113 lines), `INPUT.txt`, six references, `scripts/run-control.mjs` (`inventory` · `check` ·
+  `slice` · `answers` · `status` · `timer` · `verify` · `merge`; zero dependencies, dry run unless `--write`) and
+  `scripts/selftest.mjs` — the **tenth harness**, 20 cases over `fixtures/`.
+- **Registration:** `lib.mjs` (`SKILLS`, `### Run Control Model (skill 18)`), the learning template, skill 0's
+  `SKILL.md` / `INPUT.txt` / references (the folder `Testing/Test-Execution/` is optional and created by skill 18, like
+  `Spell-Check/` — no manifest key, never required), `/sync-skills`, the skill 12 overlay, `README.md`, `CLAUDE.md`,
+  `AGENTS.md`, `plugin/WHATS-NEW.md`. Skill 13's `references/run-report.md` §3 names the merged phase.
+- **Trial with real workers** (a small sample application, 15 test cases, seeded bugs, one of them reachable only by a
+  special sequence; the approval was given by the builder, not by a tester). Compared with skills 4L, 5L and 13 run one after
+  the other on the same 15 test cases: 342,311 tokens instead of 496,857 (−31 %), about 13.5 minutes instead of 22.9, the
+  same two bugs, and one test case (one-time data) really tested that the by-hand order could not test. Planning (analysis,
+  risk test cases, readiness look) cost 366,777 tokens and the 8 risk test cases about 266,000 more, so the whole run cost
+  about 975,000; the risk test cases found four more bugs, one of them a crash of the application. Both merged reports rendered
+  with gate PASS.
+- **Measured costs** (`grouping-and-lanes.md` §9): about 75,000 tokens per worker before it reads a skill; with its skill
+  read about 126,000 (13), 96,000 (4L), 99,000 (5L); per test case after that 7,000-18,000 (13), 2,000 (4L), 4,000 (5L).
+  Smallest group worth its own worker: 5 test cases for 13, 8 for 4L > 5L. A FAIL re-check costs about 3,700 tokens per
+  test case inside the same worker and about 53,700 in a separate group.
+- **Fixed because of the trial:** a finished group's results are now read from its folder into `RUN-STATUS` (before,
+  `--resume` offered 18 finished test cases again); a `creates` test case may be re-checked; the group folder is accepted
+  as well as its `report/`; a group marked done with no result is a problem, not an empty run; a just-finished worker gets the
+  next group (within 4 minutes, while its cache lives); a case that may stop the application runs last and alone, after the
+  lead's re-check of the automated failures.
+- **`NOT_RUN` here:** a real project, a real login, a tester's own approval, Azure DevOps, the Workbench app reading a merged
+  report, and parallel lanes in one full run (the sample had two accounts, so the account rule put every group in a row).
+
+### Skill 18 — project journeys and form validation coverage
+
+User decisions of 2026-12-24. No plugin version bump (5.0.0 is not published yet). Skills 3L, 4L, 5L, 10 and 13 are not
+changed; the sizes of the lite files stay as below.
+
+- **Project journeys** (`references/journeys.md`, step 3c, `--journeys map|iteration|project`, `--no-journeys`): the end-to-end
+  scenarios of the strategy's detailed plan, section 6 (`E2E-###`), are the only list — read, never written. Each spec adds its
+  steps in its own file `Testing/Journeys/specs/US-{id}-{name}.md`; the general map is built by script and git-ignored; the
+  test case of the whole path is built, by bytes, only when every main step and requirement ID is written. The plan of the last spec
+  asks whether to run it (no answer = no). It runs after all other groups, 4L then 5L, later as the lead's own re-run. Two
+  readiness checks by script; an approved journey is replaced only after a yes; a merge of two branches loses no step.
+- **Form validation coverage** (`references/risk-and-sequences.md` §6, `references/form-validation-checklist.md`): the analysis worker
+  reads the developers' unit and integration tests per field and point and writes `FORM-VALIDATION-{feature}.md`; the script checks
+  every named test (file, name, not skipped, every level), raises the priority where it must, and decides. New routing rule
+  **5a** (`dev-covered`) and plan column `Dev test`: such a case is `NOT_RUN — covered by developer test … (read, not run)`, outside
+  the pass rate; never a smoke, journey or happy-path case.
+- **Script:** `run-control.mjs` commands `journeys` (`scripts/journeys.mjs`) and `forms` (`scripts/forms.mjs`); `check --root
+  --approved`. **Fixed:** accounts are now compared by username, so two documents that share a user can no longer change data at
+  the same time. Self-test 27 cases.
+- **Trial with real workers** (a small sample application split into three specs, a strategy with two journeys, developer tests
+  of mixed quality, planted bugs; the approval was given by the builder, not by a tester). Specs 1 and 2 only added their steps;
+  spec 3 completed the journey and the plan asked for it. The journey found the planted hand-over bug that every single-spec
+  case missed and named the right story; the code analysis had predicted it too. After the fix the project run passed in 11
+  seconds with no worker, closed the bug, and the summary said "not ready" because the second journey still waits for a spec.
+  Form validation: the correct, skipped, wrong-limit and screen-only developer tests all got the right status; 2 of 6 cases were left
+  out; the new case for an uncovered limit found the planted bug. Reported tokens: analysis with the form check 167,175; risk
+  cases + journey steps 128,862; smoke group 174,991 and the risk group 26,518 more in the same worker; 4L > 5L group of three
+  133,155, then form case 19,972 and journey 26,224 more in the same worker. The two left-out cases save about 12,000 tokens
+  (estimate from the measured cost per case): on a small form the gain is the gaps found, not the tokens.
+- **Changed because of the trial:** journey steps are written by the test-case worker or the lead (a worker of its own cost about 92,000
+  tokens for one small file); a point the spec has no rule for is an open question, not a test case; a case that checks more
+  than its form points is kept; a scenario a journey walks gets no risk case; roles in a journey keep their own browser session;
+  carried items are named in words, never by a step number.
+- **`NOT_RUN` here:** a real project, a real login, a tester's own answer to the journey question, `--journeys iteration` and `--back`
+  with real workers (self-test only), a developer test that is read as covered but fails.
+- **Skill 1 (text only):** section 6 of the detailed plan is now a contract table like 5.1 and 8.1; the columns are unchanged. New
+  advice: number the main steps and name every requirement ID of the path.
+- **Registration:** skill 0 `references/testing-layout.md` (optional folder `Testing/Journeys/`), `README.md`, `CLAUDE.md`,
+  `AGENTS.md`, `plugin/WHATS-NEW.md`.
+
+### Unattended mode in skills 13, 4L, 5L and 3L (`--answers <file>`, `--unattended`)
+
+User decision (2026-12-24): these four skills may be edited for this one purpose — the run-control lead (skill 18, the
+entry above) starts them as workers after the tester approved its run plan and left. **Without the flags every skill behaves
+exactly as before** (checked by script: each file minus its unattended text is byte-equal to the earlier file). No plugin
+version bump: the release-notes line sits in the 5.0.0 section.
+
+- **The answers file** — plain `key: value` lines, `#` comments, secret NAMES only: `approval`, `base_url_E{n}`,
+  `env_class` (`test` | `staging` | `production`; anything else or absent is Production: no data change, no preparation),
+  `env_notes`, `username_A{n}`, `login_A{n}` (`secrets {USER name} {PASSWORD name}` | `attended`), `data_changes`,
+  `implementation_status`, `data_D{n}`, `report_folder`, `session_tag`, `learning_notes`, `recheck_failures` (13),
+  `authorize_revision` (4L), `data_changes_tcs` and `credential_vars_A{n}` (5L).
+- **`--unattended`** — never ask, never wait. A missing key takes its fixed default; a point that is never defaulted (an
+  attended login, Production unknown, overwriting an approved document) costs only its own TCs (`NOT_RUN` / `SKIP` /
+  `draft — not app-validated`, with the reason). Every applied default is listed on the last line of the final message:
+  `Unattended defaults applied: point = default; …` — or `Unattended defaults applied: none`. A worker never prepares
+  test data in this mode.
+- **Skill 13:** new `references/unattended.md` (7,925 bytes) holds the whole table; `SKILL.md` 29,476 → 30,098 bytes
+  (the pointer, one paragraph, one index row, `argument-hint`); `INPUT.txt` 16,494 → 17,452. With `report_folder` the
+  run file has `results_root: "."` and the phase / bug numbers are local to that folder; `recheck_failures: yes` re-runs
+  each FAIL once alone before the reconcile — the status stays FAIL, the re-check is text and one image, never an attempt.
+- **Skill 4L** (lite): `SKILL.md` 16,151 → 17,766 bytes — one block before §3 and the `argument-hint`.
+- **Skill 5L** (lite): `SKILL.md` 19,498 → 20,561 bytes — `--unattended` = `--pipeline`, always this PC, plus the answers
+  file. In this mode each stage runs with `--reporter=line,json` into its own file under `qc-results/` (one config line),
+  and the report lists them under `## Result files`: the test's entry in Playwright's result file is the evidence of an
+  automated PASS. A stage that holds no test is skipped.
+- **Skill 3L** (lite): `SKILL.md` 16,746 → 17,314 bytes — one paragraph at the end of §2 and a new `argument-hint`:
+  no known time control or test interface → the `[HUMAN]` step; business ambiguity → no TC, an open question;
+  spec-folder copy → no; an `APPROVED` document in the output folder → nothing written, `BLOCKED — approved document,
+  not overwritten`.
+- **Docs:** skill 13's reference count 11 → 12 in `CLAUDE.md`, `AGENTS.md` and `README.md`.
+- **Checked:** the script check (91 points) and 14 trial runs on a throwaway local application — full answers file, empty
+  file, a never-defaulted point, no flags, for 13 / 4L / 5L, and two runs of 3L. A real project, a real login and a
+  published plugin are `NOT_RUN`.
+
+### Skill 5L hosted scripts — `capacity.mjs hold release --token` counted its own command as the session
+
+- **Fixed:** `hold release --token <t>` carries the token on its own command line, so the release command (and the shell
+  that started it) was read as a live process of the session: the release answered "still running" (exit 1 with
+  `--strict`) although the browser had ended. `releaseHold` now leaves the caller and its ancestors out of the token
+  match (new parameter `self`); any other process that carries the token still holds the slot. Release by
+  `--run-file` / `--session` was not affected. No contract change.
+- **`selftest-capacity.mjs`: 27 → 28 cases** — case 28: the injected table (session open, another carrier of the token,
+  a caller outside the chain, session closed) and the real command against the real process table.
+
+### Skill 17 — spelling and grammar check, Arabic / English — `link-qc` 5.0.0 (plugin)
+
+User decisions (2026-12-23). `SKILLS` holds 16 folders. No second plugin version bump: the release notes line sits in the
+5.0.0 section of the entry below.
+
+- **Added `link-qc-17-check-spelling-and-grammar-arabic-english`** (imported from a standalone "Arabic spell checker"
+  skill that crawled a site with the Playwright MCP and wrote CSV + JSON + HTML). Changed for the suite:
+  - **The language is the first question** — Arabic / English / Both (`--lang ar|en|both` answers in advance). English is
+    checked like Arabic, with its own rules; the two have separate counts in one report.
+  - **Code first.** The text comes from the project's translation and resource files and from text written in the
+    templates (`references/text-from-code.md`): no browser, every string once, with file, line and key. The running site
+    is opened only for a language the code cannot serve, or on `--source live|both`.
+  - **playwright-cli, never the Playwright MCP** (`references/browser-cli.md`): probe, one session, one session hold
+    through 5L's hosted `capacity.mjs`, attended login or secret names, a read-only breadth-first crawl (default 40
+    pages). One command per page: `assets/page-text.js`, loaded with `run-code --filename`, returns the visible strings
+    with their element kind and the new same-origin links, and does not return a string twice in one pass.
+  - **Translation gaps** when both languages come from code: missing key, Arabic value left in Latin text, same text in
+    both, placeholder mismatch — their own table and count, never findings.
+  - **Report = Markdown + CSV**, no JSON and no HTML page: `SPELLING-REPORT-{scope}.md` in the fixed shape of
+    `references/report.md` (findings `SP-{n}` with type, severity, priority, confidence `clear` / `needs review`, place,
+    element, occurrences), in `Testing/Spell-Check/{scope}-{date}/` (created on first use — not in `TESTING_FOLDERS`, so
+    no project gets a row for it).
+  - Honest limits: judgment-based, no rule IDs; a language or part that was not checked is `NOT_RUN` with its reason;
+    BLOCKED only when no selected language could be checked. Read-only on source code; files nothing in Azure DevOps.
+  - No person, project or host name from the source skill; its Python-script history is dropped.
+- **`scripts/report-to-csv.mjs`** (new, zero dependencies, self-contained): the only producer of the CSV copies —
+  `SPELLING-REPORT-{scope}.csv` and, when there are gap rows, `TRANSLATION-GAPS-{scope}.csv`; UTF-8 with a BOM, CRLF,
+  RFC 4180 quoting. It refuses a report whose header counts, IDs, vocabulary or cell counts disagree with its tables
+  (`mismatches[]`); dry-run by default; `--strict` PASS 0 · MISMATCH 1 · BLOCKED 2. **`scripts/selftest.mjs`** (8 cases)
+  is the **ninth harness** of the repository.
+- **Skill 0:** `SKILLS` + the new folder; `LEARNING_MODEL_SECTIONS` + `### Spelling Check Model (skill 17)` (thirteen model
+  sections; the learning template has it); counts "sixteen" in `SKILL.md`, `INPUT.txt`, `run-modes.md`, `skills-sync.md`,
+  `project-learning-protocol.md`; `testing-layout.md` documents `Spell-Check/`; the playwright-cli user lists name skill
+  17 (prose and script comments / hints — no logic change: the preflight warning for a missing playwright-cli is
+  unchanged, because skill 17 works from the code without it).
+- **Elsewhere:** both `sync-skills` commands, the skill 12 overlay (`SKILL.md`, `qa-pipeline.md` row 17), `README.md`
+  (layout, section 17, harness list), `CLAUDE.md` / `AGENTS.md` (layout, the scripts section, `allowed-tools`, the
+  password and capacity rules, the hard rule "language first, code first", nine harnesses), `plugin/WHATS-NEW.md`
+  (one bullet in 5.0.0), `plugin/plugin.json` description.
+- **Checked:** the nine harnesses and the plugin build; the page reader by hand through playwright-cli 0.1.21 on a local
+  two-page Arabic site; a trial run of the skill on a small project with seeded mistakes (code source, both languages).
+  `NOT_RUN` here: a crawl of a real site with a login, a consumer project, a published plugin.
+
+### Skill 1 is the test strategy, setup is skill 0 — `link-qc` 5.0.0 (plugin)
+
+User decisions (2026-12-23). `SKILLS` holds 15 folders. In every earlier entry below "skill 1" means setup.
+
+- **Setup renumbered 1 → 0:** `link-qc-1-setup-qa-project-foundation` → `link-qc-0-setup-qa-project-foundation`
+  (`SKILL_RENAMES`; the two older setup names point to the new folder too). Every path, command, script message and
+  "skill 1" in the skills, both `sync-skills` commands, the plugin scripts, `README.md`, `AGENTS.md` and `CLAUDE.md`
+  follows. Learning heading `### Setup Model (skill 1)` → `### Setup Model (skill 0)`, renamed in place by repair
+  (`LEARNING_LEGACY_HEADINGS`). Skill 15's `Get-PatNotFoundGuidance` accepts the new and the old folder names.
+  **Migration:** a project's old sync script reports its setup folder `MISSING-IN-SOURCE` but still updates
+  `.claude/commands/sync-skills.md`; the next `/sync-skills` follows the new command, installs the 15 folders and
+  removes the old ones. `origin/main` still carried the pre-2026-12-16 names, so this adds no extra run
+  (`skills-sync.md`, `README.md` "Upgrading an older project").
+- **Added `link-qc-1-create-risk-based-test-strategy`** (imported from `test-strategy-architect`): a risk-based
+  `test-strategy.md` + `detailed-testing-plan.md` + `capability-assessment.md` in `Testing/Test-Strategy/`
+  (`TESTING_FOLDERS.testStrategy`, manifest `paths.testStrategy`), learning section
+  `### Test Strategy Model (skill 1)`, `INPUT.txt` added. Adapted to the suite: `name` = folder, `argument-hint`,
+  `allowed-tools` = the two read-only hash commands; output folder from the manifest; reads the learning file before
+  asking and writes back only confirmed answers; reads `docs/steering/` first (L3 values are confirmed facts, never
+  overridden); `references/organization-skills.md` rewritten for the current suite (no retired skill, no version
+  literal, the Workbench app as the publisher) with a table of the suite files it reads as evidence; neutral examples;
+  Azure DevOps vocabulary, TEST-DATA status words and `{story} D{n}` data IDs; English unless `--lang ar`; input
+  versions recorded as `sha256` + 12 characters so a later run detects a changed specification. The risk method, both
+  templates' section numbers, the ID scheme and the versioning rules are unchanged.
+- **The other skills read the plan — optional, never a gate.** One sentence, word for word, in the `SKILL.md` of 2, 3L,
+  4L, 5L and 9 and in skill 13's `references/intake.md` §2c (+ `run-plan.md`): when `detailed-testing-plan.md`
+  exists, the priority of each requirement comes from its section 5.1; none → `strategy: not used`; never a question,
+  a stop or a write there. Skill 2 tags Critical / High criteria and cites strategy questions; 3L sets depth by priority
+  (never fewer than one TC per acceptance criterion); 4L, 5L, 13 and 9 work Critical first. No TC field, tag, report
+  shape or hash changed — the Workbench app needs no refresh. Lite sizes: 3L 16 231 → 16 746 bytes, 4L 15 810 → 16 151,
+  5L 19 137 → 19 498.
+- **Two frozen tables in the plan:** section 5.1 Traceability (the lookup above) and the new section 8.1 **Run sheet**
+  (`Order | Wave | Skill | Scope | Priority | Runs after | Parallel with | Ready | Linked TA / E2E`, IDs `RS-###`).
+  **Open item:** the run sheet has no reader yet — a run-control skill that starts the run skills in its order is a
+  later change and takes the next free number.
+- **Removed:** the helper skill `testing-strategy` (never in `SKILLS`; it was shipped in the plugin only with `--extra`).
+- **Registration:** skill 0 counts, templates (`project-learning.template.md`, `qa-manifest.template.json`) and
+  references (`testing-layout.md`, `validation-contract.md`, `project-learning-protocol.md`, `run-modes.md`,
+  `skills-sync.md`), skill 12's pipeline overlay, both commands, `README.md`, `AGENTS.md`, `CLAUDE.md` (new
+  "when changing the strategy lookup contract" list and the hard rule "the test strategy is never a gate").
+- **Plugin `link-qc` 5.0.0** — MAJOR: the setup command is now `/link-qc:0-setup-qa-project-foundation`. Not published.
+- `NOT_RUN` in this repository: a strategy run in a real project, a consumer `/sync-skills` migration, a published plugin.
+
+### Skills 3, 4, 5, 7 and 8 retired — `link-qc` 4.0.0 (plugin), link-qc-16 3.0.0
+
+User decision (2026-12-23): the full skills are removed from the source and the plugin; the lite skills stay and their
+`SKILL.md` files did not grow (3L 16 309 → 16 231 bytes, 4L 15 893 → 15 810, 5L 19 163 → 19 137). Scripts and references that
+other skills still call were moved, not deleted. Skill 4 was retired in a second step the same day: 4L reads nothing from
+its folder, so nothing had to move for it.
+
+- **Removed:** `link-qc-3-design-manual-test-cases`, `link-qc-4-validate-test-cases-live-in-app`,
+  `link-qc-5-automate-and-run-playwright-tests`, `link-qc-7-publish-test-results-to-azure-test-plan`,
+  `link-qc-8-sync-bugs-with-azure-devops`. `SKILLS` holds 14 folders; `SKILL_RENAMES` maps the five names and every earlier
+  name of theirs (3b, 3c and `link-qc-4-validate-manual-test-cases-cli` included) to `null`, so the next
+  `/sync-skills --apply` removes them from a consumer project. Consumer files (test cases, test data, review pages,
+  reports, learning file) are not touched, and the learning-file headings `(skill 3)`, `(skill 4)`, `(skill 5)`,
+  `(skills 7 to 9)` keep their names.
+- **Gone with skill 4, no owner in this repository:** the review renderer `render-tc-review.mjs`, its harness (34 cases),
+  fixtures and goldens, `assets/tc-review.template.html`, and the references `tc-format-contract.md`,
+  `validation-states.md`, `html-page.md`, `open-questions.md`, `learning-file.md`, `patch-rules.md`,
+  `test-data-resolution.md` and the rest of its `references/`. No skill renders a `TC-REVIEW-*.html` page, writes the
+  Arabic strings sidecar or takes `--lang ar` for a TC page any more; the Link QC Workbench app shows test cases as pages
+  from its own vendored copy of the renderer, now the only copy. The upload-button contract (`linkqc-upload://`) left
+  with the renderer. Also gone: the full validator's `--scope` / `--full` handling, the re-validation rule for legacy
+  `tool: mcp` stamps, the per-TC `content-sha256` / `req-sha256` freshness and the test-data resolution order
+  (`e2e scenario → api → db → set directly → manual`).
+- **link-qc-4L-validate-test-cases-live-in-app-lite:** unchanged by the retirement of skill 4 — the only validator now
+  (one `SKILL.md`, playwright-cli, every TC on every run, no scripts, no page, no session hold). It still writes the
+  learning section `### CLI Validation Model (skill 4)`, the header stamp `by 4 on …` and the TEST-DATA status
+  `NOT CREATABLE`; a missing item is created only through the application's own screens.
+- **link-qc-5L-automate-and-run-playwright-tests-lite:** a new `scripts/` folder HOSTS what other skills call by path —
+  `capacity.mjs`, `ledger-exec.mjs`, `scan-lib.mjs`, the canonical `tc-hash.mjs`, their two harnesses and fixtures (moved with
+  `git mv`). 5L runs none of them and its `SKILL.md` names none; only "skill 3" / "skill 8" wording changed. The session
+  holds are taken by skills 13 and 9 only.
+- **link-qc-13-run-manual-tests-with-playwright-cli:** the owner of the run-report renderer, harness, body template, fixtures
+  and of `references/run-report.md` (moved from skill 5), and — since skill 4 is gone — the single owner of
+  `assets/report-shell.template.html`, the report-shell kit and the twelve test-data principles (harness case 26, the
+  shell mirror, removed: 37 cases in `selftest-run-report.mjs`; case 28 still compares `scan-lib.mjs` with 5L's copy).
+  New rule: a report in another shape (5L's `## Run {n}`) is never rewritten — BLOCKED before any write.
+- **link-qc-9-retest-fixed-bugs:** one route — every bug is retested through playwright-cli (`references/automation-rerun.md`
+  deleted; `run-stage.mjs` / `impact.mjs` left `allowed-tools`). It owns `qc-contract.md` (single copy) and
+  `md-to-azure.md` (moved from skill 8), takes the lease and the session holds through 5L's `capacity.mjs` and renders with
+  skill 13's renderer. The Test Plan outcome push is gone; bugs reach Azure through the Link QC Workbench app, skill 9
+  creates only incidental defects; a 5L report (`## Run {n}`) is never edited.
+- **link-qc-16-create-azure-classic-playwright-pipeline 3.0.0 (MAJOR):** the stage run is removed — `pipeline-run.mjs stage`,
+  `wait --run-file`, `scripts/lib/stage-bundle.mjs`, `assets/ci/lib/stage-run.mjs`, `references/stage-run.md`, self-test cases
+  20-23 (20 cases now). Story runs for 5L and module runs are unchanged; case 9 reads `scan-lib.mjs` from 5L.
+- **link-qc-1-setup-qa-project-foundation:** `lib.mjs` as above; the playwright-cli rows name skills 4L, 13 and 9, the
+  `Execution limits` / `Coordination directory` rows the browsers of skills 9 and 13; self-test case 15 reads
+  `capacity.mjs` from 5L (both folder names); references, templates and the Azure troubleshooting guide (now mirrored in
+  skills 1, 2, 9 and 11) reworded.
+- **Other skills (2, 3L, 6, 10, 11, 12, 15) and `/sync-skills`:** wording only — the designer is skill 3L, the validator
+  skill 4L, the automation skill 5L; there is no `--revision` mode (a design change is a re-run of 3L with the corrections).
+- **Mirrors left:** `scan-lib.mjs` (5L ↔ 13) and `azure-mcp-troubleshooting.md` (1, 2, 9, 11). Eight self-test harnesses
+  run before a commit (skill 4's is gone).
+- **Authoring tooling:** `tsconfig.json`, `package-lock.json`, the `typecheck` script and the devDependencies are removed —
+  the only TypeScript they checked was skill 5's templates.
+- **Plugin 4.0.0 (MAJOR):** 14 skills; one `WHATS-NEW.md` section covers all five retirements; not published.
+- **Outside this repository, not done:** the Link QC Workbench still reads its vendored files from the deleted folders —
+  point `sync-engines.mjs` at skill 13 (run-report renderer, body template, report shell, `scan-lib.mjs`, fixtures) and
+  5L (`tc-hash.mjs`), and take the review renderer and its template out of the map: they have no source here any more and
+  are the app's own files now.
+- **Not verified here:** a consumer `/sync-skills`, a tester's plugin update, a real retest, a real 4L or 5L run (`NOT_RUN`).
+
+### Skill 3L writes simple English — `link-qc` 3.1.0 (plugin)
+
+Testers found the English of the lite test cases hard to read (2026-12-22, user request).
+
+- **link-qc-3L-design-manual-test-cases-lite:** new *Wording* rule in §3 — sentences of about 15 words, common words, a
+  description of one result (at most 12 words), one check per step, an Expected Result that does not repeat the steps, no
+  AC / Q IDs or reasons inside a step; every check, value, exact message and token stays. The language-switch steps are shorter
+  and no longer carry a "(label: to be captured live)" note; the template shows easy example lines. Other prose was
+  tightened, so the file keeps its size. The document format is unchanged; existing documents are not rewritten.
+- **Not verified here:** a full 3L run on a real story (`NOT_RUN`).
+
+### Skill 5 can run on the team's Azure pipeline — link-qc-5 4.1.0, link-qc-16 2.2.0, `link-qc` 3.1.0 (plugin)
+
+User decision (2026-12-22). Skill 5's own `run-stage.mjs` runs on the agent and its files come back, so Checkpoint B, impact
+selection, healing and the report are unchanged; nothing is imported as "not applicable".
+
+- **link-qc-5-automate-and-run-playwright-tests 4.1.0 (MINOR):** `--run-on local|azure`, `--allow-push`; the question joins the
+  opening message (default this PC). New `references/azure-run.md`. On the pipeline with a test-class environment data-changing
+  TCs are allowed without a question, with their exact IDs. `run-data.mjs report` writes a `Run on` line. Pre-approves
+  `Bash(node *pipeline-run.mjs*)`.
+- **link-qc-16-create-azure-classic-playwright-pipeline 2.2.0 (MINOR):** `pipeline-run.mjs stage`, `wait --run-file`,
+  `scripts/lib/stage-bundle.mjs`, `assets/ci/lib/stage-run.mjs`, `references/stage-run.md`; self-test cases 20-23.
+- **Not verified here:** a real Azure DevOps build, agent and Playwright run (`NOT_RUN`).
+
+### Skill 5L runs unattended — `link-qc` 3.1.0 (plugin)
+
+Testers start 5L at night and leave; it stopped on later questions (2026-12-22, user decision).
+
+- **link-qc-5L-automate-and-run-playwright-tests-lite:** one question round before any file is written, then
+  `AskUserQuestion` is never called; a table gives every open point its default. New flags `--pipeline` (no round) and
+  `--env-class test|staging`. **Behaviour change:** data-changing TCs run without a question on a QC / test environment
+  (create, edit, delete — what the TC describes); staging per TC, production / unknown never. A missing credential
+  variable skips that role's TCs only; an unconfirmed selector or blocking ambiguity is `NOT_RUN` for that TC. Runs use
+  pre-approved Bash forms only, `--global-timeout=540000` with a 10-minute tool timeout; `.auth/` is deleted by a
+  `teardown` project. Report section `## Open questions`; the final message starts with the verdict. Prose tightened.
+- **link-qc-12, `README.md`, `CLAUDE.md`, `AGENTS.md`:** the 5L description follows; the text about its removed engine is gone.
+- **Not verified here:** a real night run and a real `claude -p` run need a consumer project (`NOT_RUN`).
+
+### Skill 5L can run on the team's Azure pipeline — link-qc-16 2.1.0, `link-qc` 3.1.0 (plugin)
+
+User decisions (2026-12-22): one pipeline per environment for the whole team; skill 16 stays a separate skill; 5L first.
+
+- **link-qc-5L-automate-and-run-playwright-tests-lite:** `--run-on local|azure` and `--allow-push`; where to run, a missing
+  pipeline or agent and the push consent are rows of the opening round, each with its default. On Azure the stages become
+  `push` → `queue` → `wait`; healed TCs are queued alone; the report names the build. Pre-approves only
+  `Bash(node *pipeline-run.mjs*)`.
+- **link-qc-16-create-azure-classic-playwright-pipeline 2.1.0:** new `scripts/pipeline-run.mjs` and
+  `references/story-run.md`. `run-playwright-ci.mjs` gains a story run (smoke → 30 % gate → positive → negative, no retries,
+  secrets masked in the results, exit 3 when the application does not answer from the agent); module runs are unchanged.
+  `build-definition.mjs` declares the `QC_STORY_*` variables except where Production can run, and accepts
+  `environmentLabels`. Setup looks for the existing pipeline first, asks about the VPN, and records the pipeline in one
+  learning-file line. An existing pipeline needs one approved update to accept story runs.
+- **link-qc-15, link-qc-12, `README.md`, `CLAUDE.md`, `AGENTS.md`:** follow.
+- **Not verified here:** a real Azure DevOps build, artifact download and agent (`NOT_RUN` — they need a consumer project).
+
+### Every skill renamed to say what it does — `link-qc` 3.0.0 (plugin); link-qc-5 4.0.0, link-qc-15 2.0.0, link-qc-16 2.0.0
+
+User decision (2026-12-16): the purpose part of each folder (and front-matter `name`) now names the action; numbers are
+unchanged. `link-qc-1-generate-update-testing-structure` → `link-qc-1-setup-qa-project-foundation` ·
+`2-review-requirements` → `2-review-requirements-for-testability` · `3-generate-manual-test-cases` →
+`3-design-manual-test-cases` · `3L-…` → `3L-design-manual-test-cases-lite` · `4-validate-manual-test-cases-cli` →
+`4-validate-test-cases-live-in-app` · `4L-…` → `4L-validate-test-cases-live-in-app-lite` · `5-test-run-automation` →
+`5-automate-and-run-playwright-tests` · `5L-…` → `5L-automate-and-run-playwright-tests-lite` · `6-ui-testing` →
+`6-audit-ui-against-design` · `7-sync-tc-status-to-azure` → `7-publish-test-results-to-azure-test-plan` ·
+`8-sync-bugs-azure` → `8-sync-bugs-with-azure-devops` · `9-retesting` → `9-retest-fixed-bugs` · `10-white-box-testing` →
+`10-audit-implementation-vs-requirement` · `11-discover-business-rules` → `11-find-undocumented-business-rules` ·
+`12-adhd-output-style` → `12-adhd-friendly-chat-output` · `13-test-run-manual-cli` → `13-run-manual-tests-with-playwright-cli` ·
+`14-visualplanner` → `14-visualize-plan-as-html` · `15-azure-self-hosted-agent-setup` → `15-setup-azure-devops-self-hosted-agent` ·
+`16-azure-classic-playwright-pipeline` → `16-create-azure-classic-playwright-pipeline`.
+
+- **All skills:** folders `git mv`-ed; every path, sibling reference and skill name in instruction text, scripts, fixtures,
+  goldens, `README.md`, `CLAUDE.md` / `AGENTS.md` and `.claude/commands/sync-skills.md` follows. Skill 5's
+  `assets/*.template.ts` keep their header comment unchanged on purpose (an installed helper is compared with its
+  template's body hash; a comment-only change would mark every customised copy in consumer projects as outdated).
+- **link-qc-1-setup-qa-project-foundation:** `lib.mjs` `SKILLS` renamed; `SKILL_RENAMES` maps the 19 previous folder
+  names to the new ones (the next `/sync-skills --apply` removes a consumer's old folder once the new one is in place).
+- **Versions:** the invocation name changed, so the versioned skills take a MAJOR bump — link-qc-5 4.0.0, link-qc-15 2.0.0,
+  link-qc-16 2.0.0.
+- **Plugin:** `plugin.json` 3.0.0 + `WHATS-NEW.md` section; testers now type e.g. `/link-qc:5-automate-and-run-playwright-tests`.
+- **Not in this repository:** the Link QC Workbench app's `sync-engines.mjs` reads skill 3 / 5 files by folder path — point
+  it at the new folders before its next refresh.
+
 ### The skills as a Claude Code plugin for the organization — `link-qc` 2.0.0 (plugin), with an update notice
 
 Asked for by the user (2026-12-10): one install per tester, organization only, a notice of what changed, a simple

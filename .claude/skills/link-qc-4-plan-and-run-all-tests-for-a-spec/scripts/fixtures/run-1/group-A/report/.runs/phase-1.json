@@ -1,0 +1,164 @@
+{
+ "schema": "skill6-run/1",
+ "phase": 1,
+ "status": "complete",
+ "feature": "orders",
+ "framework": "manual-cli",
+ "environment": "test",
+ "started_at": "2026-01-12T08:00:00Z",
+ "total_duration_ms": 64000,
+ "results_root": ".",
+ "screenshots_root": "screenshots",
+ "results": [
+  {
+   "tc_id": "TC-001",
+   "req_id": "REQ-1",
+   "test_name": "The Orders list shows after sign-in",
+   "status": "PASS",
+   "duration_ms": 9000,
+   "classification": "—",
+   "error_message": null,
+   "run_group": "smoke",
+   "evidence_screenshot": "screenshots/phase-1/TC-001/manual-cli--none--r0/attempt-1.png",
+   "failure_screenshot": null,
+   "missing_variants": [],
+   "variants": [
+    {
+     "variant_slug": "manual-cli--none--r0",
+     "project": "manual-cli",
+     "final_status": "PASS",
+     "duration_ms": 9000,
+     "attempts": [
+      {
+       "attempt": 1,
+       "stage": "smoke",
+       "status": "PASS",
+       "evidence_screenshot": "screenshots/phase-1/TC-001/manual-cli--none--r0/attempt-1.png",
+       "failure_screenshot": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tc_id": "TC-005",
+   "req_id": "REQ-3",
+   "test_name": "Quantity 0 is rejected",
+   "status": "FAIL",
+   "duration_ms": 14000,
+   "classification": "app_bug",
+   "error_message": "quantity 0 was saved",
+   "run_group": "negative",
+   "evidence_screenshot": "screenshots/phase-1/TC-005/manual-cli--none--r0/attempt-1.png",
+   "failure_screenshot": "screenshots/phase-1/TC-005/manual-cli--none--r0/attempt-1-failed.png",
+   "missing_variants": [],
+   "variants": [
+    {
+     "variant_slug": "manual-cli--none--r0",
+     "project": "manual-cli",
+     "final_status": "FAIL",
+     "duration_ms": 14000,
+     "attempts": [
+      {
+       "attempt": 1,
+       "stage": "negative",
+       "status": "FAIL",
+       "evidence_screenshot": "screenshots/phase-1/TC-005/manual-cli--none--r0/attempt-1.png",
+       "failure_screenshot": "screenshots/phase-1/TC-005/manual-cli--none--r0/attempt-1-failed.png"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tc_id": "TC-006",
+   "req_id": "REQ-5",
+   "test_name": "Cancelling an order twice keeps one cancellation",
+   "status": "FAIL",
+   "duration_ms": 21000,
+   "classification": "app_bug",
+   "error_message": "a second cancellation was recorded",
+   "run_group": "positive",
+   "evidence_screenshot": "screenshots/phase-1/TC-006/manual-cli--none--r0/attempt-1.png",
+   "failure_screenshot": "screenshots/phase-1/TC-006/manual-cli--none--r0/attempt-1-failed.png",
+   "missing_variants": [],
+   "variants": [
+    {
+     "variant_slug": "manual-cli--none--r0",
+     "project": "manual-cli",
+     "final_status": "FAIL",
+     "duration_ms": 21000,
+     "attempts": [
+      {
+       "attempt": 1,
+       "stage": "positive",
+       "status": "FAIL",
+       "evidence_screenshot": "screenshots/phase-1/TC-006/manual-cli--none--r0/attempt-1.png",
+       "failure_screenshot": "screenshots/phase-1/TC-006/manual-cli--none--r0/attempt-1-failed.png"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tc_id": "TC-008",
+   "req_id": "REQ-7",
+   "test_name": "The customer gets the confirmation email",
+   "status": "PARTIAL — human step pending",
+   "duration_ms": 12000,
+   "classification": "human step: 3",
+   "error_message": null,
+   "run_group": "positive",
+   "evidence_screenshot": "screenshots/phase-1/TC-008/manual-cli--none--r0/attempt-1.png",
+   "failure_screenshot": null,
+   "missing_variants": [],
+   "variants": [
+    {
+     "variant_slug": "manual-cli--none--r0",
+     "project": "manual-cli",
+     "final_status": "PARTIAL — human step pending",
+     "duration_ms": 12000,
+     "attempts": [
+      {
+       "attempt": 1,
+       "stage": "positive",
+       "status": "PARTIAL — human step pending",
+       "evidence_screenshot": "screenshots/phase-1/TC-008/manual-cli--none--r0/attempt-1.png",
+       "failure_screenshot": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tc_id": "TC-010",
+   "req_id": "REQ-2",
+   "test_name": "The total updates when the quantity changes",
+   "status": "PASS",
+   "duration_ms": 8000,
+   "classification": "—",
+   "error_message": null,
+   "run_group": "positive",
+   "evidence_screenshot": "screenshots/phase-1/TC-010/manual-cli--none--r0/attempt-1.png",
+   "failure_screenshot": null,
+   "missing_variants": [],
+   "variants": [
+    {
+     "variant_slug": "manual-cli--none--r0",
+     "project": "manual-cli",
+     "final_status": "PASS",
+     "duration_ms": 8000,
+     "attempts": [
+      {
+       "attempt": 1,
+       "stage": "positive",
+       "status": "PASS",
+       "evidence_screenshot": "screenshots/phase-1/TC-010/manual-cli--none--r0/attempt-1.png",
+       "failure_screenshot": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

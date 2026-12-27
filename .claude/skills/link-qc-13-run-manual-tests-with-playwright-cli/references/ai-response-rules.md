@@ -1,14 +1,14 @@
 # AI testing rules — judging an assistant whose reply differs every run (step 10)
 
 A chatbot or AI assistant never answers the same way twice, so a verbatim expected result cannot
-be asserted. Skill 3 therefore designs such a test case with an optional **`AI Oracle`** field,
+be asserted. Skill 3L therefore designs such a test case with an optional **`AI Oracle`** field,
 and this skill judges the live reply against it: **deterministic hard checks first, then a rubric
 judged by you, per repeat, against the TC's own pass threshold.** The reply TEXT is the evidence;
 a screenshot only shows that it was there.
 
 ## 1. Scope and the oracle contract
 
-A TC is an **AI TC** when its block carries `- **AI Oracle:**` (skill 3's contract, after
+A TC is an **AI TC** when its block carries `- **AI Oracle:**` (the TC format's optional field, after
 `Data Oracle`):
 
 ```

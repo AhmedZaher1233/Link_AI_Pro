@@ -74,6 +74,7 @@ Write this from verified facts only (preflight + inspection). Example:
 - `playwrightConfig`: the default config. Optional when every module in `modules.json` names its own `config` (or `modules.json` has `defaultConfig`).
 - `dotenvPaths`: every local env file the code can read – the `.env`, git-ignored overlays (`.env.local`) and alternates chosen via `ENV_FILE`. All are hidden for the run. No commas in paths.
 - `variableGroups`: ids from `preflight.json`. Group names and their casing are the project's own – map by id, never by an assumed name.
+- `environmentLabels` (optional): the team's own environment name in the definition name – `{ "Testing": "qc2" }` gives `<name>-qc2`. The fixed `Environment` value stays `Testing`.
 - `queue.hosted` + `vmImage` only for Microsoft-hosted pools (`ubuntu-latest`, `windows-latest`).
 - `extraPipelineVariables`: only for required names absent from every group, and only after the user approves adding them. Secrets are created empty; the user fills values in the UI.
 
@@ -95,6 +96,8 @@ node <skill>/scripts/azdo.mjs POST "/<project>/_apis/build/definitions" --body d
 If a definition with the name exists, stop and ask: pick a new name, or (only with explicit approval) update it via `PUT /<project>/_apis/build/definitions/{id}` using its current `revision`.
 
 If the Azure DevOps MCP server exposes a tool that creates **Classic** build definitions, it may be used instead, with the same generated JSON. Its YAML pipeline-creation tools must not be used.
+
+**Story variables.** Every definition that cannot run Production declares `QC_STORY_SPECS`, `QC_STORY_TCS`, `QC_STORY_WORKERS` and `QC_STORY_SMOKE_GATE`, empty and settable at queue time (`references/story-run.md`). They reach the test step as environment variables only – never put them, or any other queue-time text, into a script line. To add them to an older definition: GET it, add the four variables, and PUT it back after approval; nothing else changes.
 
 ## 5. Authorization, verification, queueing
 

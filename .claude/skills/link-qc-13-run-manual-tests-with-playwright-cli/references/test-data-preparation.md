@@ -1,16 +1,16 @@
 # Test-data preparation — discover, prepare, verify, then run (steps 6, 6b, 11)
 
 A manual run never stops at "data missing" while the project itself can create the data. For
-every `D{n}` item the executable TCs reference, this pass takes skill 3's `TEST-DATA-{feature}.md`
-as the inventory of record (read-only — skill 3 owns it, skill 4 patch it, this skill only reads
+every `D{n}` item the executable TCs reference, this pass takes skill 3L's `TEST-DATA-{feature}.md`
+as the inventory of record (read-only — skill 3L owns it, skill 5.1 patches it, this skill only reads
 it), looks once, **prepares what is absent through the first available way** under the consent
 that way needs, verifies it on its oracle, reads back the values the system stamped, and only then
 lets the dependents run. The outcome of every item is a row of the phase's `### Test-data
 readiness` table and of the run file's `data_readiness` object; `TEST-DATA` is never written —
-a status that should change is routed to skill 4 or to skill 3 `--revision` in the final message.
+a status that should change is routed to skill 5.1 or to skill 3L (re-design) in the final message.
 
-The twelve principles and the consent table below are word for word the ones of skill 5's PHASE
-2.6 and of the validators' `test-data-resolution.md` (skill 4). Edit every copy together.
+The twelve principles and the consent table below are the suite's one copy (they were mirrored with the
+retired full validator until 2026-12-23).
 
 ## P. Test-data preparation — the twelve principles
 
@@ -39,7 +39,7 @@ needs, `{automation_root}` the automation project (`paths.automationRoot` of
    the session scratch folder, imports the project's own helpers by absolute path, selects `{env}`
    through the project's own mechanism (environment variable, configuration profile or
    command-line flag), is run once, its created identifiers captured, and is then deleted. It
-   becomes a reusable fixture only when the QC asks, and then follows skill 5's placement and
+   becomes a reusable fixture only when the QC asks, and then follows skill 5.2's placement and
    code rules.
 4. **Database writes are a separate consent.** The database is used only for a state no API or UI
    can reach, after an explicit "yes" naming the item; only records this run created are touched,
@@ -54,11 +54,11 @@ needs, `{automation_root}` the automation project (`paths.automationRoot` of
 7. **Read back what the system decided.** Values the seed cannot choose — creation or publish
    dates, the current period, generated codes, sequence numbers — are read back, and the
    effective values are used for this run in place of the TC's literal values; every substitution
-   is recorded and routed to skill 3 `--revision` when the TC text should change.
+   is recorded and routed to skill 3L (re-design) when the TC text should change.
 8. **Check the real rule, not just the screen.** A permission, visibility or ownership
    precondition is verified against the rule's source as well (code, configuration or database),
    because a list may show everything while the API filters; a TC whose oracle relies on a
-   misleading screen is a finding for skill 3, never a reason to skip.
+   misleading screen is a finding for skill 3L, never a reason to skip.
 9. **"Not creatable" is its own outcome.** When evidence proves the state cannot exist on `{env}`,
    the item is `NOT CREATABLE` with its evidence (never "data missing"), and the evidence goes to
    the learning file.
@@ -85,7 +85,7 @@ needs, `{automation_root}` the automation project (`paths.automationRoot` of
 
 ## 1. Inventory of record — what each item needs
 
-Start from `TEST-DATA-{feature}.md` (skill 5 PHASE 2.6 step 1 does the same): the `## 0.
+Start from `TEST-DATA-{feature}.md`: the `## 0.
 Environment` rows, the `## 1. Accounts` rows, the `## 2` items with `Must look like`, `Used by
 TCs`, `Status` and `Best way to get it`, the `## 3` details (`Exact values needed`, `How we handle
 it`, `Decided from`, `Prepared this run`, `Stamped values` when a validator wrote them), the `## 4`
@@ -107,7 +107,7 @@ the first stage that needs it, shared by every TC that uses it:
 |---|---|---|
 | `READY` | present with the values the TCs need (seen now, or a learning-file line confirms a kept fixture) | dependents run |
 | `MISSING` | the screen was reached and the item is absent, or the file already says so | **discover a way (§3 step 1) and prepare** — never a skip before every way was searched |
-| `IMPOSSIBLE` | skill 3's word: needs a background job, an external system, a role no environment has, a state the app cannot reach through any interface | dependents `SKIP — not creatable` only when the look and the discovery confirm it; otherwise prepared like `MISSING` |
+| `IMPOSSIBLE` | the designer's word: needs a background job, an external system, a role no environment has, a state the app cannot reach through any interface | dependents `SKIP — not creatable` only when the look and the discovery confirm it; otherwise prepared like `MISSING` |
 | `UNKNOWN` | the screen was not reached / not looked at | tried at execution; absent there → the same discovery and preparation, at that moment |
 | `NOT CREATABLE` | evidence proves the state cannot exist on `{env}` (a rule in the code or configuration, a role that exists in no environment, a job that never runs here) — written by a validator in `TEST-DATA`, or established by this run's discovery | dependents `SKIP — not creatable — {evidence}`; the evidence goes to the learning file (`[type: env]`) |
 
@@ -152,9 +152,9 @@ the first stage that needs it, shared by every TC that uses it:
    generated codes, sequence numbers: the run observes against the effective values in place of
    the TC's literals; each substitution is a `### Deviations` bullet `D{n} "{item}": {field} — TC
    says {literal}, the system stamped {value}; the observation used the stamped value — route to
-   skill 3 --revision`, never a silent change of what the TC expects. A permission / visibility /
+   skill 3L (re-design)`, never a silent change of what the TC expects. A permission / visibility /
    ownership precondition is verified against the rule's source too (principle 8); a TC whose
-   oracle relies on a misleading screen is a Deviation for skill 3, never a skip.
+   oracle relies on a misleading screen is a Deviation for skill 3L, never a skip.
 8. **Delete the seed** — the scratch script and any captured output file; nothing of it reaches
    the repository, the report set or the learning file (the way is described in words).
 9. **Keep or clean up** — decided ONCE for every record of this run by the post-run question
@@ -208,7 +208,7 @@ Production named in the environment note stops every preparation and every data-
 | the QC answered "no" to the consent ask | `skip — QC declined` | `SKIP`, classification `—`, Skips row `QC declined (data preparation through {way})` | — |
 
 The table header is `Gap · TCs · Decision · Source · Provisioning · Identifiers / names · Effective
-stamped values · Verified on · Cleanup` (skill 5's `run-report.md` §4); `**Verdict:** READY` ·
+stamped values · Verified on · Cleanup` (`run-report.md` §4); `**Verdict:** READY` ·
 `READY-WITH-SKIPS ({n} TCs)[ — {p} gaps prepared]`; the renderer counts the decisions and shows a
 `Decisions:` line. The run file's `data_readiness` object (`run-report-manual.md` §6) holds the
 same rows. A `SKIP` for a readiness reason is never a bug (`execution-rules.md` §7).
@@ -229,14 +229,14 @@ Story "order approval", UAT, data changes authorized. After the look, four items
 | Item | Discovery (principle 1) | Way | Consent | Preparation | Readiness row |
 |---|---|---|---|---|---|
 | D2 a customer without orders (TC-020) | learning file: nothing · helpers: none for customers · source: a customer endpoint exists · TC-CUS-01 of this document creates a customer | `e2e scenario (TC-CUS-01)` — first available | none | TC-CUS-01 executed first as customer "qa-orders-2026-10-13" (its own result + the preparation); oracle: the customer list shows the row with 0 orders | `prepared (ui)` · `e2e TC-CUS-01` · customer "qa-orders-2026-10-13" · — · customer list 2026-10-13 · kept |
-| D4 an approved order with 12 line items (TC-010, 011, 011b) | learning: nothing · helpers: the automation project creates orders through its API helper (found under the manifest's automation root) | `api (helper)` | the run's data-changes "yes" | temporary seed in scratch importing the helper, env selected by the project's profile variable; 12 line items in customer "qa-orders-2026-10-13"; identifiers read: order no. 10231; oracle: the order list (paginated) + a read-only API read for the line count; **stamped order date 2026-10-13** — TC-011 expects "order date = 2026-01-15" → observed against the stamped value, Deviation for skill 3 | `prepared (api)` · `helper` · order no. 10231 · order date = 2026-10-13 · order list + API read 2026-10-13 · kept |
+| D4 an approved order with 12 line items (TC-010, 011, 011b) | learning: nothing · helpers: the automation project creates orders through its API helper (found under the manifest's automation root) | `api (helper)` | the run's data-changes "yes" | temporary seed in scratch importing the helper, env selected by the project's profile variable; 12 line items in customer "qa-orders-2026-10-13"; identifiers read: order no. 10231; oracle: the order list (paginated) + a read-only API read for the line count; **stamped order date 2026-10-13** — TC-011 expects "order date = 2026-01-15" → observed against the stamped value, Deviation for skill 3L | `prepared (api)` · `helper` · order no. 10231 · order date = 2026-10-13 · order list + API read 2026-10-13 · kept |
 | D6 an order whose approval expired yesterday (TC-015) | learning: nothing · helpers: none set dates · source: the expiry date is never accepted by the endpoint · db helper exists in the automation project | `db` — the only way to the state | separate "yes" (consent ask, answered yes) | seed sets the approval date of order no. 10232 (created by the same seed — own record only), read back; oracle: the order details screen shows "expired" | `prepared (db)` · `db (user yes 2026-10-13)` · order no. 10232 · approval date = 2026-10-12 · order details 2026-10-13 · kept |
 | D8 an order approved by a user who no longer exists (TC-021) | learning: nothing · helpers / source: approvals require an active approver; deleting a user cascades to its approvals (code, checked) | none | — | — | `skip — not creatable` · read-only look + code 2026-10-13 · — · — · — · — ; TC-021 `SKIP`, Skips row `not creatable — approvals are removed with their approver (code, checked 2026-10-13)`; `[type: env]` learning line |
 
 Verdict `READY-WITH-SKIPS (1 TC) — 3 gaps prepared`; `Decisions: ready 0 · prepared 3 (api 1 · ui 1
 · db 1) · skipped 1 (data_missing 0 · not creatable 1 · QC declined 0)`; `### Deviations`: `D4
 "an approved order with 12 line items": order date — TC-011 says 2026-01-15, the system stamped
-2026-10-13; the observation used the stamped value — route to skill 3 --revision`; post-run ask:
+2026-10-13; the observation used the stamped value — route to skill 3L (re-design)`; post-run ask:
 three records listed, all kept; `**Data changes:** authorized · 4 made (1 by TCs · 3 preparations)
 · 0 cleaned up · 4 kept · 0 left`; `**Data preparation:** e2e 1 · api helper 1 · api from source 0
 · db 1 · kept 3 · cleaned up 0`. No `data_missing` anywhere.

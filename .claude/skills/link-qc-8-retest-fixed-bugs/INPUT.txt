@@ -1,0 +1,42 @@
+SKILL: link-qc-8-retest-fixed-bugs — Link (QC) skill 8
+WHAT IT DOES: Retests previously logged bugs in the RUNNING application through playwright-cli — never through the Playwright MCP, and no automation code is run or edited. It executes the full test case when it has a row in the latest run-report phase, otherwise the bug's own reproduction steps (always for a UI-audit bug). It positively observes the Expected result, captures evidence, updates the LATEST phase of the run report in place (TC status, stage totals, outcome, pass rate, run file) and the bug report (resolved only after an actual pass; open + History on a fail), re-renders the run report page, then pushes the result to Azure (verified close, or reopen with [Reopened] + tag + first assignee + mention) and, after the state change, uploads the retest evidence through an upload-capable MCP server. Incidental new defects are logged in the producer format and created in Azure. Runs on explicit bug IDs or on the ledger rows Azure marks fixed; not a gate.
+
+============================================================
+INPUT — WHAT YOU MUST PROVIDE
+============================================================
+ALWAYS REQUIRED (one of):
+  1. Bug IDs with their source document (BUG-REPORT-{feature}.md or UI-Visual-QA-<page>.md), a bug document, a story ID, or --awaiting-retest (every ledger row Azure marks Resolved while it is still open locally).
+
+OPTIONAL FLAGS / ARGUMENTS:
+  --awaiting-retest        take the candidates from ADO-BUG-MAP.md (their Azure state is read now, through the MCP)
+  --locales en,ar          restrict the language passes
+
+ASKED DURING THE RUN — ONE message, before anything executes:
+  2. Environment / build — and, when it differs from the environment of the latest run, whether to retest there anyway (recorded as a deviation).
+  3. Whether test cases / reproduction steps that create / modify / delete data may run in this environment.
+  4. The application base URL (unless recorded in the learning file), the username and login method per role — you log in yourself in a headed browser window, or you name the secrets from the user-run secrets file (set-playwright-secrets.ps1 / .sh). Never a password in chat.
+  5. The language-switch flow in words, unless the learning file already records it.
+
+PREREQUISITES (checked by link-qc-0-setup-qa-project-foundation):
+  - playwright-cli (installed by /sync-skills --tools). Missing → every bug is NOT_RUN with the install hint.
+  - The link-qc-5.2-automate-and-run-playwright-tests-lite skill folder — its scripts/capacity.mjs gives this run the ENVIRONMENT LEASE (no two retests on the same environment; held → BLOCKED, naming the run that holds it) and counts every playwright-cli browser against the machine's worker ceiling (a session hold). Missing → BLOCKED, nothing executed.
+  - The link-qc-13-run-manual-tests-with-playwright-cli skill folder — its render-run-report.mjs re-renders the run report page and its references/run-report.md is the report contract. Missing → BLOCKED for every bug whose story report has a `## Phase N` section (its update could not be checked); UI bugs and reports without a phase still run.
+  - No Playwright MCP server is used. No automation project is needed.
+  - azure-devops MCP server in .mcp.json; the bugs were uploaded by the Link QC Workbench app (Upload bugs), which writes ADO-BUG-MAP.md — a bug with no ledger row is skipped with the reason.
+  - OPTIONAL, cloud projects only: the second server `azure-devops-attachments` in .mcp.json (added by skill 0 Mode B with its launcher; same PAT) — needed to attach the retest screenshot to the Azure Bug after it is closed or reopened; without it the attachment stays pending in the ledger with a manual instruction (Bug id → absolute file path). The self-hosted server uploads by itself.
+
+============================================================
+OUTPUT — WHAT YOU GET
+============================================================
+TEST-RUN-REPORT-{feature}.md                — the LATEST phase updated in place: the retested TC rows (status, evidence), a "(retest — skill 8)" stage row, stage Total, Outcome, Bugs table, a Retest bullet, Deviations, header Status / Latest results (the pass rate) and the run-history row
+.runs/phase-N.json                          — the same changes, plus an append-only retests[] record
+TEST-RUN-REPORT-{feature}.html              — re-rendered by skill 13's renderer, delivered only at gate PASS
+BUG-REPORT-{feature}.md / ADO-BUG-MAP.md    — Status `resolved (phase N)` or `open`, appended History lines with evidence, recomputed Bugs header (UI bugs and reports without a `## Phase N` section, e.g. a lite automation report: ledger only)
+Evidence (never overwritten)                — screenshots/…/phase-N/{TC}/retest-cli--{lang}--r1/attempt-{a}.png · no phase or a UI bug: BUG-n-retest-{pass|fail}-{date-time}-{language}.png beside the bug's own evidence
+Azure DevOps                                — verified close, or reopen ([Reopened] title, `reopened` tag, first assignee, mention comment); THEN the retest evidence attached and verified by read-back, or pending with the manual instruction; incidental new bugs created and linked to the same story
+Coordination line                           — the environment lease held and released, the session holds (or the BLOCKED reason)
+Summary tables                              — retests (pass / fail / unobserved, TC row before → after) separated from the Azure results; pass rate before → after; the page gate; incidental defects; pending actions
+
+WHEN TO RUN IT: after the developers marked bugs fixed in Azure DevOps (--awaiting-retest); whenever a specific bug should be re-verified; after a new build.
+
+HARD RULES: never the Playwright MCP; never runs or edits automation code; never touches the environment without its own lease, never opens a playwright-cli browser without a session hold, never changes the machine's capacity settings; only the latest phase is updated, only the rows of TCs re-run in full with a product verdict, never a row added or removed, the page rendered and delivered at gate PASS; resolved only after a positive observation in every required language; attachments only through an upload-capable MCP tool after the state transition, verified by read-back, never REST or inline base64; no password anywhere; no fixed selector, role or path in the skill; nothing is created in Azure for a bug that has no ledger row.

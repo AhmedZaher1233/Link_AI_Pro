@@ -1,0 +1,93 @@
+SKILL: link-qc-9-check-spelling-and-grammar-arabic-english
+WHAT IT DOES: Checks the text a user of the application reads — in Arabic, English or both — for
+spelling, grammar, punctuation and style mistakes. It asks FIRST which language to check. It reads
+the text from the project's code by default (translation and resource files, text written in the
+templates): no browser, every string seen once, with the exact file and line to fix. Only when the
+code cannot give the text does it open the running site through the Playwright command line
+(playwright-cli — never the Playwright MCP) and crawl it by its links. It groups the same mistake
+across files or pages, gives each one a severity and a priority, and — when both languages were
+read from code — also lists translation gaps (a text missing in one language, an Arabic text left
+in English, placeholders that differ). It writes a Markdown report and a CSV copy. It works beside
+the QA chain: it needs no test cases, it is not a gate for anything, it changes no source file and
+files nothing in Azure DevOps.
+
+============================================================
+INPUT — WHAT YOU MUST PROVIDE
+============================================================
+
+ALWAYS ASKED FIRST:
+  1. The language                          — Arabic, English or Both. Asked before anything else, on
+                                             every run. Only --lang ar|en|both answers it in advance.
+
+OPTIONAL:
+  2. The scope                             — a folder, a module or a section URL. Default: the whole
+                                             project. Asked only when the project has more than one
+                                             application or module.
+  3. The ignore list                       — names and terms that must never be flagged (people,
+                                             organisations, products, brands, abbreviations). Asked
+                                             once; the confirmed list is kept in the learning file
+                                             and reused.
+  4. --source code | live | both           — default: code first, the site only as a fallback.
+                                             "live" checks the running site only; "both" adds the
+                                             site to the code (for content that editors type into a
+                                             content system and is not in the repository).
+  5. --max-pages N                         — the page limit of a crawl. Default 40.
+
+ONLY WHEN THE SITE IS NEEDED (a language has no text in the code, or --source live | both):
+  6. The base URL                          — where the crawl starts.
+  7. How to log in (pages behind a login)  — A) attended: a browser window opens and you log in
+                                             yourself; or B) the secret NAMES from the secrets file
+                                             (skill 0's set-playwright-secrets script). The skill
+                                             never receives a password.
+  8. How the language is switched          — only if the site does not show it by a language URL or
+                                             an obvious control.
+
+PREREQUISITES (the skill never installs anything itself):
+  - For the code: nothing.
+  - For the site: playwright-cli and its browser ("/sync-skills --tools"), and skill 5.2's folder
+    (its capacity script keeps the browser inside the machine's limit). When one is missing, the
+    site part is NOT_RUN with the reason — the code part still runs.
+
+============================================================
+OUTPUT — WHAT YOU GET BACK
+============================================================
+
+Folder: Testing/Spell-Check/{scope}-{date}/   (no Testing/ folder → Spell-Check/{scope}-{date}/ in
+the working directory). An earlier report is never overwritten.
+
+  SPELLING-REPORT-{scope}.md     the report: header with the counts, the Findings table (SP-1 …),
+                                 the Translation gaps table (TG-1 …), Coverage, Not reached,
+                                 Limitations
+  SPELLING-REPORT-{scope}.csv    the Findings table as CSV (UTF-8 with a BOM — opens correctly in
+                                 Excel): bug_id, language, wrong_text, correct_text, mistake_type,
+                                 severity, priority, confidence, source, element, occurrences,
+                                 affected, context
+  TRANSLATION-GAPS-{scope}.csv   only when gaps were found
+
+Each finding has: the wrong text, the correction, the type (Spelling / Grammar / Punctuation /
+Style), severity (Major / Minor / Trivial), priority (High / Medium / Low), confidence (clear /
+needs review), the place (file:line and key, or the page), the element (title, heading, button …),
+how often it occurs and in how many files or pages.
+
+Also: the learning file (Testing/project-learning.md, when it exists) gets the confirmed ignore
+list, where the text lives and the answers you gave — under "Spelling Check Model (skill 9)".
+
+============================================================
+WHAT IT NEVER DOES
+============================================================
+
+  - never uses the Playwright MCP; never installs a tool; never asks for or stores a password
+  - never edits a source, resource or translation file — it names the place, you fix it
+  - never submits a form or changes data on the site; it only follows links and reads
+  - never reports "no mistakes" for a language or a part it did not check — that is NOT_RUN with
+    the reason
+  - never writes JSON or an HTML page; never files a bug in Azure DevOps (use the CSV or the
+    Link QC Workbench app)
+
+LIMITS — said in every report:
+  - The check is the model's judgment as a fluent reader, not a rule engine: a triage list for a
+    human reviewer. It can flag a correct text or miss a mistake.
+  - A crawl finds only pages reachable by links, up to the page limit; large sites are checked in
+    parts.
+  - Text that exists only outside the repository (a content system, a database) is not in the code;
+    use --source both for it.

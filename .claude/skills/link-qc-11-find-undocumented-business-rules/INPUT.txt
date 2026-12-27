@@ -1,11 +1,11 @@
-SKILL: link-qc-11-discover-business-rules
+SKILL: link-qc-11-find-undocumented-business-rules
 WHAT IT DOES: Discovers the code behind a User Story, extracts every business rule the code
 ENFORCES (field limits, formats, required fields, uniqueness of names/codes/IDs, defaults,
 ranges, state transitions, permissions, duplicate handling, messages, locale differences) as
 EARS statements with file:line evidence, compares them with the spec, and EXPORTS the rules
 that exist in the code but not in the spec — with proposed requirement wording and suggested
 test cases — as PROPOSALS for the Product Owner. Nothing is treated as fact (learning file,
-REQ, skills 3/5) until the PO's decisions are recorded and --apply-approved is run.
+REQ, skills 3L / 5.2) until the PO's decisions are recorded and --apply-approved is run.
 
 ============================================================
 INPUT — WHAT YOU MUST PROVIDE
@@ -55,7 +55,7 @@ OUTPUT — WHAT YOU GET
   Testing/project-learning.md                     ← discovery: Q&A + pending pointer only;
                                                      approval: approved rules, UI limits, test data
 
-WHEN TO RUN: after skill 2 has produced the REQ file and before skill 3 designs test cases —
+WHEN TO RUN: after skill 2 has produced the REQ file and before skill 3L designs test cases —
 or any time you suspect the code enforces rules nobody wrote down. Flow: discovery run →
 QC + PO fill the decision block → --apply-approved → skill 2 folds the approved delta into the
-REQ → skill 3 test cases; Bug decisions and D-gaps → skill 10.
+REQ → skill 3L test cases; Bug decisions and D-gaps → skill 10.

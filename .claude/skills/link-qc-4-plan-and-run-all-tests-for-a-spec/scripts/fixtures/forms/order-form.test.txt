@@ -1,0 +1,7 @@
+import { test, expect } from 'vitest';
+test('accepts quantity 1', () => { expect(check({ quantity: 1 })).toEqual([]); });
+test('rejects quantity 0', () => { expect(check({ quantity: 0 })).toContain('quantity'); });
+test('rejects only spaces', () => { expect(check({ item: '   ' })).toContain('item'); });
+test('limits the item to 40 characters', () => { expect(check({ item: 'x'.repeat(41) })).toContain('item'); });
+test('shows all required messages', () => { expect(check({}).length).toBe(2); });
+test.skip('rejects quantity 100', () => { expect(check({ quantity: 100 })).toContain('quantity'); });

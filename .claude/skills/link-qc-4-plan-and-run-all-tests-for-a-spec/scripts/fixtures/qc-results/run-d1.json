@@ -1,0 +1,45 @@
+{
+ "config": {},
+ "suites": [
+  {
+   "title": "orders.spec.ts",
+   "file": "orders.spec.ts",
+   "specs": [],
+   "suites": [
+    {
+     "title": "Orders",
+     "specs": [
+      {
+       "title": "[TC-011] Validate that a draft order can be deleted",
+       "ok": true,
+       "tags": [],
+       "file": "orders.spec.ts",
+       "tests": [
+        {
+         "projectName": "chromium",
+         "expectedStatus": "passed",
+         "status": "expected",
+         "results": [
+          {
+           "status": "passed",
+           "duration": 1500,
+           "retry": 0,
+           "attachments": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "stats": {
+  "expected": 1,
+  "unexpected": 0,
+  "skipped": 0,
+  "flaky": 0
+ }
+}

@@ -1,5 +1,5 @@
 ---
-name: link-qc-6-ui-testing
+name: link-qc-6-audit-ui-against-design
 description: >
   Visual UI QA audit — compare an implemented portal, web page or app screen against
   an approved design (Figma URL/nodes, design screenshots, or a live reference site)
@@ -31,13 +31,13 @@ exist to prevent that.
 **Host and tools.** Claude Code. The browser is the **Playwright MCP**
 (`mcp__playwright__*`: `browser_navigate`, `browser_evaluate`, `browser_resize`,
 `browser_hover`, `browser_press_key`, `browser_take_screenshot`,
-`browser_console_messages`, `browser_network_requests`), configured by skill 1.
+`browser_console_messages`, `browser_network_requests`), configured by skill 0.
 `browser_evaluate` calls its `function` string with **no arguments** — every
 snippet in the references is `() => …` with its selector inlined; never write one
-that expects a parameter. The **Figma MCP** (`mcp__figma__*`, optional — skill 1
+that expects a parameter. The **Figma MCP** (`mcp__figma__*`, optional — skill 0
 documents it) gives exact design values for Figma links. Python + Pillow is needed
 only to annotate static images (Step 7). In a project set up by
-`link-qc-1-generate-update-testing-structure`, read `Testing/project-learning.md`
+`link-qc-0-setup-qa-project-foundation`, read `Testing/project-learning.md`
 (`## UI Knowledge`, `## Locale Knowledge`, `### UI Visual QA Model (skill 6)`)
 before asking anything and write confirmed answers back there (Step 9).
 
@@ -153,7 +153,7 @@ Load `references/capture-and-files.md` for the full rules. In short:
 
 Tools `get_metadata`, `get_design_context`, `get_variable_defs`, `get_screenshot`
 (`mcp__figma__*`; load deferred ones with `ToolSearch`). No Figma MCP attached
-(skill 1 reports `Figma MCP: not configured`) → say so and use an exported frame
+(skill 0 reports `Figma MCP: not configured`) → say so and use an exported frame
 image; never proceed as if you had design data.
 1. **Node inventory first** — `get_metadata` / `get_design_context` on the frame:
    every layer is the master checklist for Step 3A; a node with no implemented
@@ -362,7 +362,7 @@ a live URL: **highlight in the DOM before capturing** (4 px solid `#e00000`,
 square corners, ~12 px gap, no fill; number badge only on an overview image;
 remove the highlight afterwards; capture the viewport with the element centred).
 Design side and screenshot-only inputs: the Pillow method in the same style,
-after verifying the interpreter (`Python + Pillow` row of skill 1;
+after verifying the interpreter (`Python + Pillow` row of skill 0;
 `/sync-skills --tools` installs the packages); without Python embed the whole
 design image / the Figma node screenshot and describe the region in the bug.
 Coordinates come from Pass 2 `box`, never from a thumbnail, when a live URL
@@ -384,13 +384,13 @@ repo-relative path as a clickable link, the bug count per severity and the
 evidence folders created; never zip or copy the output elsewhere.
 
 **Azure bugs — the ledger is read, never written.** When the audited page belongs
-to a story whose TestCases folder holds `ADO-BUG-MAP.md` (skill 8's ledger, also
-written by the Link QC Workbench; a UI bug's row has this report as `Source` and
+to a story whose TestCases folder holds `ADO-BUG-MAP.md` (the Azure bug ledger,
+written by the Link QC Workbench app; a UI bug's row has this report as `Source` and
 `BUG-{nn}` for `Bug #{n}`), add one line: bugs of this report with no row → **not
 in Azure**; on a re-audit, a bug gone from the page whose `ADO state` is not done →
-**close pending**; next step skill 8 (md → Azure) or the Workbench's *Upload bugs*.
-No ledger → "not synced (skill 8 when needed)". You never file, close or reopen an
-Azure bug — when the user asks, that is skill 8: a bug filed any other way has no
+**close pending**; next step the Workbench's *Upload bugs*.
+No ledger → "not synced". You never file, close or reopen an
+Azure bug — when the user asks, that is the Workbench's job: a bug filed any other way has no
 identity line and no ledger row, so the next upload files it twice.
 
 ## Step 9 — Answers → bugs, `Learning-UI.md`, `Coverage-Index.md`

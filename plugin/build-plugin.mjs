@@ -20,12 +20,12 @@
 //                        the what's-new notice only when it is bumped, and WHATS-NEW.md must open with a section for it.
 //   2. the extras        plugin/hooks/ (the what's-new notice), plugin/commands/, plugin/WHATS-NEW.md — copied as they are.
 //   3. the skills        every folder of lib.mjs SKILLS (the same list /sync-skills uses) → skills/<short name>/ — the
-//                        folder WITHOUT the suite prefix (`link-qc-5-test-run-automation` → `5-test-run-automation`,
+//                        folder WITHOUT the suite prefix (`link-qc-13-run-manual-tests-with-playwright-cli` → `13-run-manual-tests-with-playwright-cli`,
 //                        lib.mjs pluginSkillFolder): the plugin name is already in front of every skill
-//                        (`/link-qc:5-…`). The files git knows (tracked + untracked-not-ignored), text normalised to LF.
+//                        (`/link-qc:13-…`). The files git knows (tracked + untracked-not-ignored), text normalised to LF.
 //   4. the path rewrite  ONLY in instruction text (SKILL.md, INPUT.txt, README.md, references/**.md|.txt): a project path
-//                        `.claude/skills/link-qc-5-…` becomes `{suite}/5-…`, every other mention of a skill by its full
-//                        name becomes the short name (`/link-qc-5-…` typed as a command → `/link-qc:5-…`; the
+//                        `.claude/skills/link-qc-13-…` becomes `{suite}/13-…`, every other mention of a skill by its full
+//                        name becomes the short name (`/link-qc-13-…` typed as a command → `/link-qc:13-…`; the
 //                        front-matter `name` included), and every SKILL.md gets one notice that
 //                        defines `{suite}` from ${CLAUDE_SKILL_DIR} (the one variable Claude Code substitutes in a skill
 //                        body; a reference file is read raw, hence the token). Scripts, assets, fixtures and goldens are
@@ -33,7 +33,7 @@
 //   5. the verification  front-matter name = folder, the notice once per SKILL.md, no project path and no full skill
 //                        name left, every `{suite}/…` and `../{skill}/…` reference names something in the build, the hook
 //                        parses, the notes cover the version.
-// Skill 1's scripts find out by themselves that they run from a plugin (lib.mjs scanPluginInstall) and read a skill
+// Skill 0's scripts find out by themselves that they run from a plugin (lib.mjs scanPluginInstall) and read a skill
 // folder under either name — no script is patched.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -95,12 +95,12 @@ export function rewritePaths(text) {
 }
 
 // Full skill names → the plugin's names, in shipped TEXT only. `names` are the source folders, `short(name)` the plugin
-// folder. A name typed as a command (`/link-qc-5-…` after a space, a quote or a bracket) becomes `/<plugin>:5-…`; a path
-// segment or a bare mention becomes `5-…`. A longer token that only STARTS with a skill name (a legacy folder such as
-// `link-qc-3-generate-manual-test-cases-lite`) is left alone. Returns { text, count }.
+// folder. A name typed as a command (`/link-qc-13-…` after a space, a quote or a bracket) becomes `/<plugin>:13-…`; a path
+// segment or a bare mention becomes `13-…`. A longer token that only STARTS with a skill name (a legacy folder such as
+// `link-qc-8-retest-fixed-bugs-lite`) is left alone. Returns { text, count }.
 export function skillNameRe(names, flags = '') {
   const list = [...names].sort((a, b) => b.length - a.length);
-  return list.length ? new RegExp('(?<![A-Za-z0-9-])(' + list.join('|') + ')(?![A-Za-z0-9]|-[A-Za-z0-9])', flags) : null;
+  return list.length ? new RegExp('(?<![A-Za-z0-9-])(' + list.map((n) => n.replace(/\./g, '\\.')).join('|') + ')(?![A-Za-z0-9]|-[A-Za-z0-9])', flags) : null;
 }
 export function renameSkills(text, names, short, plugin) {
   const re = skillNameRe([...names].filter((n) => short(n) !== n), 'g');
@@ -183,7 +183,7 @@ export async function build({ out, extra = [], repo = REPO, name = null } = {}) 
     const seen = new Set();
     for (const n of notes) { if (seen.has(n.version)) err('notes-duplicate', `WHATS-NEW.md has two sections for ${n.version}`); seen.add(n.version); }
   } else if (manifest) err('notes-empty', 'WHATS-NEW.md has no "## x.y.z" section');
-  const { SKILLS, pluginSkillFolder } = await import(pathToFileURL(path.join(skillsSrc, 'link-qc-1-generate-update-testing-structure', 'scripts', 'lib.mjs')).href);
+  const { SKILLS, pluginSkillFolder } = await import(pathToFileURL(path.join(skillsSrc, 'link-qc-0-setup-qa-project-foundation', 'scripts', 'lib.mjs')).href);
   const skills = [...SKILLS, ...extra.filter((e) => !SKILLS.includes(e))];
   const short = (s) => (SKILLS.includes(s) ? pluginSkillFolder(s) : s); // an --extra helper keeps its folder name
   const shortNames = skills.map(short);
@@ -258,8 +258,8 @@ export async function build({ out, extra = [], repo = REPO, name = null } = {}) 
       if (/\.claude\/skills\/(link-qc-|\{this skill\})/.test(body)) err('project-path-left', `${file} still names a project path .claude/skills/link-qc-…`);
       const full = fullName ? body.match(fullName) : null;
       if (full) err('skill-name-left', `${file} still names ${full[1]} — the plugin ships it as ${short(full[1])}`);
-      for (const m of body.matchAll(/\{suite\}\/((?:link-qc-|\d)[A-Za-z0-9-]*)((?:\/[A-Za-z0-9_.@-]+)*)/g)) checkRef(file, m[1], m[2].replace(/\.+$/, ''), '{suite}/');
-      for (const m of body.matchAll(/(?<![A-Za-z0-9_.\/-])\.\.\/((?:link-qc-|\d+L?-)[A-Za-z0-9-]*)((?:\/[A-Za-z0-9_.@-]+)*)/g)) checkRef(file, m[1], m[2].replace(/\.+$/, ''), '../');
+      for (const m of body.matchAll(/\{suite\}\/((?:link-qc-(?:\d+\.\d+-)?|\d+(?:\.\d+)?L?-)[A-Za-z0-9-]*)((?:\/[A-Za-z0-9_.@-]+)*)/g)) checkRef(file, m[1], m[2].replace(/\.+$/, ''), '{suite}/');
+      for (const m of body.matchAll(/(?<![A-Za-z0-9_.\/-])\.\.\/((?:link-qc-(?:\d+\.\d+-)?|\d+(?:\.\d+)?L?-)[A-Za-z0-9-]*)((?:\/[A-Za-z0-9_.@-]+)*)/g)) checkRef(file, m[1], m[2].replace(/\.+$/, ''), '../');
     }
   }
   try { JSON.parse(fs.readFileSync(path.join(outAbs, 'hooks', 'hooks.json'), 'utf8')); } catch (e) { err('hooks-json', e.message); }

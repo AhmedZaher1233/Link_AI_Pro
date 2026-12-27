@@ -12,13 +12,13 @@ document as the recommendation):
    (manifest path first, `Testing/Manual_Test/TestCases` as the fallback).
 3. **A `SPEC-{spec-name}/` folder** → every `US-*/TEST-CASES-*.md` under it: a multi-story run (§4).
 
-No document → BLOCKED: "run `link-qc-3-generate-manual-test-cases` first and get its document
+No document → BLOCKED: "run `link-qc-3L-design-manual-test-cases-lite` first and get its document
 approved — this skill executes an approved document and designs nothing". The resolved
 `{tc_output_folder}` is stated in the chat and is immutable for the run. A same-story folder at
 another level (flat `US-*` while a `SPEC-*/US-*` twin exists) is reported; the approved one wins.
 
 **An exported copy is never the input.** A file whose first line is `<!-- EXPORTED COPY — source:
-{path} · … -->` (skill 3's optional spec-folder copy) is not a TC document: use the source the
+{path} · … -->` (skill 3L's optional spec-folder copy) is not a TC document: use the source the
 marker names — its folder is `{tc_output_folder}` — and say so once; source missing → BLOCKED
 "document not found", naming both paths. Never run, approve or hash the copy.
 
@@ -26,11 +26,11 @@ Companion files in the same folder, **read when present, never written** (this s
 nothing into the TC folder — not a state, not a stamp, not a data status): `TEST-DATA-{feature}.md`
 (its `## 0. Environment` / `## 1. Accounts` / `## 2.` rows are what every `[E{n}]` / `[A{n}]` /
 `[D{n}]` token resolves to; missing → the tokens are unresolved, their TCs `SKIP — data_missing`
-— there is no inventory to prepare from —, and the final message says to re-run skill 3), `evidence/` (skill 4 screenshots — never touched),
+— there is no inventory to prepare from —, and the final message says to re-run skill 3L), `evidence/` (skill 5.1 screenshots — never touched),
 `ADO-MAP.md` (only to name the work-item ids in the final message — never a gate, never edited),
 `TC-REVIEW-STRINGS-{feature}.ar.json` and `REVIEW-COMMENTS-{feature}.md` (ignored).
 
-**Result folders** — skill 5's folder contract (`../link-qc-5-test-run-automation/references/run-report.md`
+**Result folders** — the run-report folder contract (`run-report.md`
 §3), computed once, stated in the chat, immutable for the run:
 
 | Name | Value |
@@ -41,12 +41,17 @@ nothing into the TC folder — not a state, not a stamp, not a data status): `TE
 | `{logs_root}` | `{automation_root}/automation-logs/[SPEC-{spec-name}/]{user_story_name}/` |
 | `{run_report_md}` / `{bug_report_md}` / `{run_report_html}` | `{results_root}/TEST-RUN-REPORT-{feature}.md` / `BUG-REPORT-{feature}.md` / `TEST-RUN-REPORT-{feature}.html` |
 | `{run_file}` | `{results_root}/.runs/phase-{N}.json` |
-| **Phase `N`** | `1 +` the highest phase found across `{results_root}/.runs/phase-*.json`, the `## Phase N` headings of `{run_report_md}`, legacy `phase-N.*` files at the top of `{results_root}` and the legacy roots `reports/US-{id}/` and `reports/[SPEC-*/]US-{id}/` — skill 5's rule, ONE counter: a phase written by skill 5 and a phase written by this skill both count. Nothing found → `N = 1` and both markdown files are created with their header block and frozen anchors |
+| **Phase `N`** | `1 +` the highest phase found across `{results_root}/.runs/phase-*.json`, the `## Phase N` headings of `{run_report_md}`, legacy `phase-N.*` files at the top of `{results_root}` and the legacy roots `reports/US-{id}/` and `reports/[SPEC-*/]US-{id}/` — ONE counter: a legacy automation phase and a manual phase both count. Nothing found → `N = 1` and both markdown files are created with their header block and frozen anchors |
 
 `N` is computed at intake and consumed by the first file this run writes (the progress log at the
 plan line, `run-plan.md` §3); an entry-gate BLOCKED (§2, §3) consumes no phase and writes nothing.
 Legacy artifacts (`phase-N.json|html`, `merged-results.json`, `run-plan.json`, …) are read-only
 history: counted for `N`, named on the header's `Earlier phases` line, never opened as run data.
+
+**A report in another shape is never rewritten.** `{run_report_md}` or `{bug_report_md}` exists but is
+not in the contract's shape (no `**Latest phase:**` line, no `## Phase N` — skill 5.2 writes its own
+report, `## Run {n}` sections, into this same folder) → **BLOCKED** before anything is written: name the
+file and ask the user to move or rename it (with its bug report). Never append to it, never convert it.
 
 ## 2. Entry gate — the document's state decides whether the run starts
 
@@ -59,9 +64,9 @@ one is executed only on the user's explicit per-run choice (SKILL.md invariant 1
 | `Status: APPROVED` | approved | proceed |
 | `Status: PENDING HUMAN REVIEW` | not approved | **ask ONCE** — before the probe, before the combined ask, before anything is written — naming the value found: **A) Approve now**: rewrite that one line to `**Status:** APPROVED` (nothing else in the document, `TEST-DATA`, the review page or the sidecar changes) and proceed; **B) Run without approval**: proceed with the document untouched and record `Status: {value} — run without approval (user decision, {date})` on the report's `Source document` header line, as a `### Deviations` bullet of this phase and in the final message; **C) Stop**: BLOCKED, naming the value. Recommend A when the user says the review is done, otherwise B. `--approve` / `--unapproved` answer A / B in advance and are never re-asked; a non-interactive run with neither → BLOCKED naming both flags. The answer is per run: never in the learning file, never reused. (`--audit` reports the status and the question it would ask; it asks nothing and writes nothing) |
 | any other `Status` value, or no `Status` line | not approved | the same question, naming the value found (or "no Status line"); choice A rewrites / inserts the single `**Status:** APPROVED` header line |
-| Frozen fields missing inside a TC (`Type`, `Steps`, `Expected Result`), or not a skill-3 document at all | invalid | **BLOCKED** — "not a skill-3 TC document"; never repair it, and never offer *approve now* on it (the shape check comes before the status question) |
+| Frozen fields missing inside a TC (`Type`, `Steps`, `Expected Result`), or not a TC document at all | invalid | **BLOCKED** — "not a TC document"; never repair it, and never offer *approve now* on it (the shape check comes before the status question) |
 | No `Scope` / `Generated` / `Stage` (renderer `compatibility[]` lists them) | legacy shape | proceed — the stage of each TC is derived from `Type` and `Smoke` (`run-plan.md` §1); say so once in the plan line. Never rewrite the document |
-| TC stamps by skill 4 (`tool: mcp` / `tool: cli`, `MCP validation:` header line) | informational | never changed, never freshness-checked; the `Validation` states are context only. A state this run's observation contradicts (`validated` and the TC fails as `app_bug`; `discrepancy` and the TC passes) → one bullet under the phase's `### Deviations`, nothing in the TC document |
+| TC stamps by a validator — skill 5.1 or a retired one (`tool: mcp` / `tool: cli`, `MCP validation:` header line) | informational | never changed, never freshness-checked; the `Validation` states are context only. A state this run's observation contradicts (`validated` and the TC fails as `app_bug`; `discrepancy` and the TC passes) → one bullet under the phase's `### Deviations`, nothing in the TC document |
 | `Implementation status:` says `not yet checked live` | status unknown | the combined ask includes the implementation question; `execution-rules.md` §1 establishes it live either way |
 | `ADO-MAP.md` present | published | mention the mapping in the final message; it gates nothing and is never edited |
 
@@ -72,7 +77,7 @@ whoever wrote it — `execution-rules.md` §7).
 
 ## 2b. Spec-version check — an alert, never part of the entry gate
 
-Read the document's `**Source version:**` header line — skill 3's record of what the test cases
+Read the document's `**Source version:**` header line — skill 3L's record of what the test cases
 were designed from, entries `{source} — {version}` separated by ` ; `. For each entry get the
 version as it is now and compare:
 
@@ -85,7 +90,7 @@ version as it is now and compare:
 | Result | What you say — in the first message of the run, as one `### Deviations` bullet of the phase, and in the final message |
 |---|---|
 | every checked entry equal | nothing (the return's `Source document` line says `Spec version unchanged`) |
-| an entry differs | `⚠ Spec changed since these test cases were generated — {source}: recorded {old}, now {new}. The test cases may not match the current spec; re-review them with skill 3 (existing-TC update). Continuing.` |
+| an entry differs | `⚠ Spec changed since these test cases were generated — {source}: recorded {old}, now {new}. The test cases may not match the current spec; re-review them with skill 3L. Continuing.` |
 | file gone, hash command unavailable or refused, Azure DevOps entry, `not versioned` | `Spec version not checked — {source}: {reason}.` |
 | no `Source version:` line (designed before this rule) | `Spec version not recorded in this document — not checked.` |
 
@@ -94,12 +99,20 @@ status, no stage, no verdict and no bug; it is never a reason to skip a TC; noth
 into the TC document; and "unchanged" is never said for an entry that was not actually compared.
 `--audit` shows it too.
 
+## 2c. Test strategy — optional priorities, never part of the entry gate
+
+**Test strategy (optional):** if `Testing/Test-Strategy/detailed-testing-plan.md` exists (folder: manifest `paths.testStrategy`), take each requirement's priority from its section 5.1; none → work as without one and say `strategy: not used`. Never ask, stop or write there.
+
+With priorities it only orders the TCs inside a stage (run-plan.md §1 item 8): every TC still runs
+in full, and no status, stage, gate, verdict or report shape changes because of it. `--audit` shows
+the line too.
+
 ## 3. playwright-cli probe, then the ONE combined ask
 
 **Probe first** (`browser-cli.md` §1): `playwright-cli --version`, else
 `npx --no-install playwright-cli --version`. Neither → BLOCKED immediately: "playwright-cli is
 not installed — run `/sync-skills --tools` (installs playwright-cli and its browser) or
-`/link-qc-1-generate-update-testing-structure repair`, then re-run this skill". Never ask for anything
+`/link-qc-0-setup-qa-project-foundation repair`, then re-run this skill". Never ask for anything
 that cannot be used; never install; never fall back to the Playwright MCP server. (`--audit`
 stops here with its report.)
 
@@ -108,15 +121,15 @@ Then ONE message — never a second one for any of these — after searching the
 
 | Item | Ask when | Never |
 |---|---|---|
-| Application base URL — the `[E1]` row of `TEST-DATA` §0 | the row says `unknown — asked by skill 4` and no `[type: env]` line names it for the target environment, or the user names another environment. Any other `[E{n}]` row still `unknown` (mail sandbox, SMS test provider…) is asked in the same message — each is its own service, never "the URL" | auto-detected; written into the TC document or `TEST-DATA` |
+| Application base URL — the `[E1]` row of `TEST-DATA` §0 | the row is still `unknown` (older documents: `unknown — asked by skill 4`) and no `[type: env]` line names it for the target environment, or the user names another environment. Any other `[E{n}]` row still `unknown` (mail sandbox, SMS test provider…) is asked in the same message — each is its own service, never "the URL" | auto-detected; written into the TC document or `TEST-DATA` |
 | Username per account the TCs reference (`[A{n}]` — role and username from `TEST-DATA` §1) | only for a row whose username is `unknown`; the answer is used for this run's login | written anywhere but the `### Run` bullets; written into `TEST-DATA` |
-| **Login method per account** — A) attended: you open a visible browser for that account and the user logs in themselves; B) secrets file: skill 1's `set-playwright-secrets` script was run with names that follow the account ID (`A1_USER` / `A1_PASSWORD` for `[A1]`) and you type only those NAMES (`browser-cli.md` §3) | always, per referenced account; state the recorded method for this environment as the recommendation when the learning file has one | a password — not in chat, not on a command line, not in a file; the run never receives one |
-| Implementation status (implemented / partially / not implemented / not sure) | the header says `not yet checked live` and no skill-4 / skill-10 report answers it | trusted over the live look — both are recorded |
+| **Login method per account** — A) attended: you open a visible browser for that account and the user logs in themselves; B) secrets file: skill 0's `set-playwright-secrets` script was run with names that follow the account ID (`A1_USER` / `A1_PASSWORD` for `[A1]`) and you type only those NAMES (`browser-cli.md` §3) | always, per referenced account; state the recorded method for this environment as the recommendation when the learning file has one | a password — not in chat, not on a command line, not in a file; the run never receives one |
+| Implementation status (implemented / partially / not implemented / not sure) | the header says `not yet checked live` and no skill-5.1 / skill-10 report answers it | trusted over the live look — both are recorded |
 | Environment notes | always, one line: VPN / tenant / where the build number shows / anything that blocks screens / whether this is production | — |
 | **Data changes on {env}** — may this run create / modify / delete data (`execution-rules.md` §5)? | always; name the data-changing TCs (`Data effect` ≠ read-only) and what each would leave behind and how it is cleaned up, and **the `MISSING` items an existing automation helper would create under this same "yes"** (`test-data-preparation.md`); a UI journey preparation needs no answer and is only listed. **Production named in the notes → "no" is stated, not asked** ("production environment → forced to no") and stops every preparation | a mutation on "no"; a mutation on production; a second question about it |
 | Revision authorization | never — this skill never modifies the document (the `Status:` line under §2 A is the single exception, asked separately and earlier) | — |
 | Scope | never — every TC of the approved document is executed, in full, separately (`run-plan.md`) | a scope question, a recommendation, a narrowing |
-| skill 4 evidence | never — the stamps are informational (§2) | a keep / skip / re-validate question |
+| validation evidence (skill 5.1) | never — the stamps are informational (§2) | a keep / skip / re-validate question |
 | How to get a missing data item | never at intake — a `MISSING` item is prepared by the run through the first available way (`test-data-preparation.md` §3); only an endpoint from the application's source code or a database write is asked about, ONCE after discovery and before the stage that needs the item (§4 consent ask) | a per-item question during the run; a second intake message |
 | Keep or clean up the prepared records | never at intake — asked ONCE after the last stage (`test-data-preparation.md` §4); default keep | — |
 
@@ -130,8 +143,8 @@ file; implementation status → `- **Implementation status:** {value} ({source})
 answer → `- **Data changes:** {authorized | not authorized} · …` (`execution-rules.md` §5), the run
 only; the consent and keep / clean-up answers → `- **Data preparation:** e2e {n} · api helper {n}
 · api from source {n} (user yes) · db {n} (user yes) · kept {n} · cleaned up {n}` and the learning
-file (`[type: qa]`, `[type: data]`). A `TEST-DATA` row that stayed `unknown` is named in the final message so skill 4 or skill 3
-`--revision` can fill it.
+file (`[type: qa]`, `[type: data]`). A `TEST-DATA` row that stayed `unknown` is named in the final message so skill 5.1 or skill 3L
+(re-design) can fill it.
 
 ## 4. Multi-story input — a SPEC folder or several IDs
 

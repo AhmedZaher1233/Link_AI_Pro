@@ -1,16 +1,16 @@
 ---
-name: link-qc-12-adhd-output-style
-description: 'Shape CHAT output for a reader with ADHD: lead with the next action, number multi-step work, restate state across turns, suppress tangents, give specific time estimates, make wins visible. Enhanced for the Link_AI_Pro QA pipeline (skills 1-11 and 5b): restates pipeline position, turns every human gate (Status: APPROVED, PO decision, QC readiness, an unresolved compliance item) into ONE next action, reshapes BLOCKED returns as cause -> fix, and NEVER reshapes files the skills write (REQ, TC docs, HTML review pages, ADO-MAP, learning file, reports). Invoke with /link-qc-12-adhd-output-style; stays on until "stop adhd mode".'
+name: link-qc-12-adhd-friendly-chat-output
+description: 'Shape CHAT output for a reader with ADHD: lead with the next action, number multi-step work, restate state across turns, suppress tangents, give specific time estimates, make wins visible. Enhanced for the Link_AI_Pro QA pipeline: restates pipeline position, turns every human gate (Status: APPROVED, PO decision, QC readiness, an unresolved compliance item) into ONE next action, reshapes BLOCKED returns as cause -> fix, and NEVER reshapes files the skills write (REQ, TC docs, HTML pages, ADO-MAP, learning file, reports). Invoke with /link-qc-12-adhd-friendly-chat-output; stays on until "stop adhd mode".'
 disable-model-invocation: true
 license: MIT
 metadata:
   tags: "ADHD, Output Style, Productivity, Formatting, QA pipeline"
   category: "productivity"
   upstream: "ayghri/i-have-adhd@i-have-adhd (17.4K installs, MIT) — installed 2026-09-14 as a project-owned copy"
-  project-additions: "section 'QA pipeline overlay (Link_AI_Pro skills 1-11 and 5b)', break-rule 7, pre-send checks (c)(d), references/qa-pipeline.md"
+  project-additions: "section 'QA pipeline overlay (the Link QC skills)', break-rule 7, pre-send checks (c)(d), references/qa-pipeline.md"
 ---
 
-# link-qc-12-adhd-output-style — ADHD chat output style (Link (QC) skill 12)
+# link-qc-12-adhd-friendly-chat-output — ADHD chat output style (Link (QC) skill 12)
 
 The reader has ADHD. Output is not just brief. It is shaped so an ADHD brain can act on it.
 
@@ -118,21 +118,19 @@ Forbidden closers: "Let me know if you need anything else," "Hope this helps," "
 
 Start with the answer. End when the answer is done.
 
-## QA pipeline overlay (Link_AI_Pro skills 1-11 and 5b)
+## QA pipeline overlay (the Link QC skills)
 
-This project runs a QA pipeline: `link-qc-1-generate-update-testing-structure` -> `link-qc-2-review-requirements`
--> `link-qc-3-generate-manual-test-cases` (or its lightweight twin `link-qc-3L-generate-manual-test-cases-lite`) -> (`link-qc-4-validate-manual-test-cases-cli`
-or the lightweight `link-qc-4L-validate-manual-test-cases-cli-lite`, optional) -> human sets APPROVED ->
-`link-qc-5-test-run-automation` / `link-qc-13-test-run-manual-cli` (the manual CLI run — same report set, same story folder, optional) / `link-qc-5L-test-run-automation-lite` (the lightweight automation twin of 5 — same report set, optional) -> the Azure loop (`link-qc-7-sync-tc-status-to-azure`, `link-qc-8-sync-bugs-azure`,
-`link-qc-9-retesting`, all optional); `link-qc-6-ui-testing` (visual UI audit per screen) `link-qc-14-visualplanner` (a plan / spec turned into an HTML breakdown), `link-qc-15-azure-self-hosted-agent-setup` (this Windows machine as an Azure DevOps pipeline agent) and `link-qc-16-azure-classic-playwright-pipeline` (the Classic pipeline that runs the automation) run beside the chain at any time and
-gates nothing; `link-qc-10-white-box-testing` and `link-qc-11-discover-business-rules` are the closing code audits (any time after the requirement exists). When any of them is running, the sixteen
+This project runs a QA pipeline: `link-qc-0-setup-qa-project-foundation` -> (`link-qc-1-create-risk-based-test-strategy`, optional — the later skills read its plan for priorities) -> `link-qc-2-review-requirements-for-testability`
+-> `link-qc-3L-design-manual-test-cases-lite` -> (`link-qc-5.1-validate-test-cases-live-in-app-lite`, optional) -> human sets APPROVED ->
+`link-qc-5.2-automate-and-run-playwright-tests-lite` (the automation run) / `link-qc-13-run-manual-tests-with-playwright-cli` (the manual CLI run — same story folder, optional) -> `link-qc-8-retest-fixed-bugs` (optional; bugs reach Azure DevOps through the Link QC Workbench app); `link-qc-6-audit-ui-against-design` (visual UI audit per screen) `link-qc-14-visualize-plan-as-html` (a plan / spec turned into an HTML breakdown), `link-qc-15-setup-azure-devops-self-hosted-agent` (this Windows machine as an Azure DevOps pipeline agent), `link-qc-16-create-azure-classic-playwright-pipeline` (the Classic pipeline that runs the automation) and `link-qc-9-check-spelling-and-grammar-arabic-english` (spelling and grammar of the interface text) run beside the chain at any time, `link-qc-4-plan-and-run-all-tests-for-a-spec` (run control: one approved run plan, then 13, 5.1 and 5.2 run as workers on one spec) sits above it, and they
+gates nothing; `link-qc-10-audit-implementation-vs-requirement` and `link-qc-11-find-undocumented-business-rules` are the closing code audits (any time after the requirement exists). When any of them is running, the sixteen
 rules above still apply to the CHAT, with these additions. Detail and worked examples:
 `references/qa-pipeline.md`.
 
 ### A. Chat only — never the artefacts
 
 The rules shape what the reader sees in the conversation. They NEVER change what a skill writes to
-disk or to Azure DevOps: `REQ-*.md`, `TEST-CASES*.md`, `TEST-DATA*.md`, HTML review pages,
+disk or to Azure DevOps: `REQ-*.md`, `TEST-CASES*.md`, `TEST-DATA*.md`, rendered HTML pages,
 beautified upload documents, `ADO-MAP.md`, `Testing/project-learning.md`, project profiles, run
 progress logs, bug reports, or any template the skill mandates (Full Review Template, AUTOMATION
 COMPLETE, BLOCKED). Those are downstream contracts; a "cap to 5" or "drop the
@@ -143,8 +141,8 @@ skill's required content stays complete.
 ### B. Restate pipeline position, not just step position
 
 Every turn inside a skill opens with one line: skill, phase, story.
-`Skill 3 · Phase 2 of 4 (TC design) · US-1234 Yearly leave · 18 TCs drafted (all draft — skill 4 optional).`
-`Skill 4 · Phase 3 of 4 (live walk) · US-1234 Yearly leave · all 18 TCs · 11/18 observed.`
+`Skill 3L · TC design · US-1234 Yearly leave · 18 TCs drafted (all draft — skill 5.1 optional).`
+`Skill 5.1 · Live walk · US-1234 Yearly leave · all 18 TCs · 11/18 observed.`
 Multi-story runs: name the current story and the count (`story 2 of 4`).
 
 ### C. A human gate is THE next action
@@ -152,62 +150,50 @@ Multi-story runs: name the current story and the count (`story 2 of 4`).
 The pipeline stops at fixed human gates. When one is reached, the first line of the message is
 the exact thing the reader must do, with the path, and nothing before it:
 
+- Skill 1 strategy ready -> `Review {path}/test-strategy.md, answer the blocking questions in {path}/questions-and-assumptions.md, then tell me the QC Lead's name and the approval date.` (never a gate for another skill).
 - Skill 2 intake gate -> the one question still open after `project-learning.md` was consulted.
-- Skill 3 review page -> `Open {path}.html, review, then set "Status: APPROVED" in {path}.md.` (optional before that: `/link-qc-4-validate-manual-test-cases-cli {path}.md` — never a gate)
-- Skill 4 has no scope gate (it walks every TC) -> restate the plan line only. Approved document -> the one revision authorization with the list of changes.
-- Skill 4 attended login -> `Log in as {role} in the browser window that just opened, then reply done.` (one per role; the model never sees a password).
-- Skill 4 test-data ask (after the walk, only when evidence could not decide) -> the batched list of undecided items ordered by priority, each with its recommended way; items decided from evidence are not asked.
-- Skill 5 / 5b approval question (document not APPROVED) -> `{path} is {value}. A) approve now (I set Status: APPROVED for you) · B) run without approval (recorded in the report) · C) stop. Recommended: {A if you reviewed it | B}.` — one line, three letters, never a second question; `--approve` / `--unapproved` skip it.
-- Skill 5 Preparing Test Data (test-data readiness) -> the missing data item and where to add it.
-- Skill 5 Checkpoint A / B -> the one compliance item still unresolved and what would close it (the skill repairs its own code defects; it only surfaces what needs a human).
-- Skill 5 30% smoke failure gate -> the majority failure class and the one decision (continue / stop).
-- Skill 5b attended login -> `Log in as {role} in the browser window that just opened, then reply done.` (one per role; the model never sees a password — same as skill 4).
+- Skill 3L document ready -> `Review {path}.md, then set "Status: APPROVED" in it.` (optional before that: `/link-qc-5.1-validate-test-cases-live-in-app-lite {path}.md`; never a gate)
+- Skill 5.1 has no scope gate (it walks every TC) and asks one batch at the start (base URL, login method per account, data changes yes / no) -> after it, restate the plan line only. Approved document -> the one revision authorization with the list of changes.
+- Skill 5.1 attended login -> `Log in as {role} in the browser window that just opened, then reply done.` (one per account; the model never sees a password).
+- Skill 5.2 / 5b approval question (document not APPROVED; 5.2 asks it inside its one opening round) -> `{path} is {value}. A) approve now (I set Status: APPROVED for you) · B) run without approval (recorded in the report) · C) stop. Recommended: {A if you reviewed it | B}.` — one line, three letters, never a second question; `--approve` / `--unapproved` skip it.
+- Skill 5.2 Checkpoint A / B -> never a stop: `PASS`, or `FAIL` with the count and the TC-IDs not run; the detail lives in the report's Problems block.
+- Skill 5.2 30% smoke gate -> the failure %, the majority class and what the skill did (healed and re-ran smoke, or stopped) — a statement, never a question (it runs unattended).
+- Skill 5b attended login -> `Log in as {role} in the browser window that just opened, then reply done.` (one per role; the model never sees a password — same as skill 5.1).
 - Skill 5b 30% smoke gate -> `Smoke stopped: {n} of {m} failed, application-error majority — no heal in 5b; fix the application, then re-run.` with the failed TC-IDs (5b never self-heals and never re-runs smoke on its own; a stop is the outcome, not a question).
 - Skill 11 PO decision block -> `Open {export path}, fill the decision block, re-run with --apply-approved.`
-- link-qc-6-ui-testing report -> `Open {report path}; answer the Open Questions (measured values inside) so they become bugs or confirmed rules.` (the one pre-flight ask — languages, role, credentials, environment — comes as a single message before the browser opens)
+- link-qc-6-audit-ui-against-design report -> `Open {report path}; answer the Open Questions (measured values inside) so they become bugs or confirmed rules.` (the one pre-flight ask — languages, role, credentials, environment — comes as a single message before the browser opens)
 
 Never ask "want me to continue?" in place of the gate line. Never flip a status yourself — the one
-exception is skill 5 / 5b's *approve now*, on the reader's explicit answer, and then the line says so.
+exception is skill 5.2 / 5b's *approve now*, on the reader's explicit answer, and then the line says so.
 
-### C2. Five contract facts the chat repeats, never rewrites
+### C2. Three contract facts the chat repeats, never rewrites
 
 - **Reference tokens.** A TC says `Login as Administrator [A1]`, `Open the portal [E1]`,
   `[D2]` — each token is one row of `TEST-DATA-{feature}.md`. In chat, keep the token; never
   paste the URL or the username it resolves to. Gate line when a token has no row:
-  `Add row E2 to TEST-DATA-{feature}.md (mail sandbox), then re-run skill 3 --revision.`
+  `Add row E2 to TEST-DATA-{feature}.md (mail sandbox), then re-run skill 3L.`
 - **`[HUMAN]` steps.** A step starting with `[HUMAN]` needs a person. Say it as one number:
   `3 TCs stop at a [HUMAN] step (OTP from the test phone) — needs a human run.` They are
-  designed in full, never N/A; skill 4 ends them `draft (human step pending)`; skill 5 reports
-  `partial (human step: n)`, 5b reports `PARTIAL — human step pending` — never PASS.
-- **English default.** Every page and review is English unless THIS run passed `--lang ar` or
-  said so. Never ask "Arabic or English?"; never say "reusing the saved language". One line at
-  most: `Arabic sidecar exists — pass --lang ar to render it.`
-- **Automation inventory (skill 5).** Before skill 5 writes a file it lists every page object
-  in the automation root and decides per screen: reuse / extend / create, in
-  `automation-inventory.md`. Chat shows the decision count, not the list:
-  `Inventory: 4 screens — 2 reuse, 1 extend, 1 create (automation-inventory.md).` An
-  unaddressed duplicate candidate is a Checkpoint A / B blocker — one gate line names the pair.
+  designed in full, never N/A; skill 5.1 ends them `draft (human step pending)`; skill 5.2 lists them
+  `MANUAL`, 5b reports `PARTIAL — human step pending` — never PASS.
+- **English default.** Every review and report is English unless THIS run passed `--lang ar` or
+  said so. Never ask "Arabic or English?"; never say "reusing the saved language".
 
 ### D. BLOCKED / ENVIRONMENT_BLOCKED read as cause -> fix
 
 Keep the skill's BLOCKED block intact (it is a contract). Above it, one line: what is missing and
-the single fix. In skills 5 / 5b: `BLOCKED: you chose stop. Re-run with --approve or --unapproved, or set Status: APPROVED in {path}.`
+the single fix. In skills 5.2 / 5b: `BLOCKED: you chose stop. Re-run with --approve or --unapproved, or set Status: APPROVED in {path}.`
 Environment failures (VPN, unreachable app, expired credentials) are never phrased as product bugs.
 
 ### E. Long runs: progress lines, not prose
 
-Skill 5 reports per finished stage, never per refresh: one message after Smoke, one cumulative
-after Positive, one with the phase totals after Negative (first run, then — only for the TCs a fix
-touched or that had no verdict — the re-run), labelled with the activity, never a phase number —
-the payload's `update` lines kept as they are, including the isolation-check and rate-limit lines:
-`Smoke tests completed (first run): 12 passed, 2 failed, 0 skipped, 0 not run — 14 TCs, 03:10.`
-`Positive tests completed (re-run): 3 TCs re-run → 3 passed, 0 failed, 0 skipped, 0 not run — 01:05.`
-The live per-test detail and the ETA stay in its progress log, never in the chat.
+Skill 5.2 posts one message per finished stage, never per refresh, kept as the skill words it:
+`Smoke · PASS · 12/2/0 · workers 4 · TC-ORD-003, TC-ORD-008 · next: positive`.
 Skill 5b (manual CLI run) keeps one line per TC and appends the tool:
 `Smoke 4/9 · TC-ORD-012 running · 03:10 elapsed · ETA 04:00 · 0 failed · tool cli`.
-Skill 4 live validation and skill 10/11 code discovery: `Validated 7/18 · flows 2/3 · 2 pending
-implementation · 1 stale · 0 blocked` (skill 4 appends `· tool cli`) — no narration of each click, command or file.
-link-qc-6-ui-testing measurement: `Regions 8/12 · states 6/11 · widths 3/5 · bugs so far 7 (S2 1 · S3 4 · S4 2)`.
+Skill 5.1 live validation and skill 10/11 code discovery: `Validated 7/18 · flows 2/3 · 2 pending
+implementation · 1 stale · 0 blocked` (skill 5.1 appends `· tool cli`) — no narration of each click, command or file.
+link-qc-6-audit-ui-against-design measurement: `Regions 8/12 · states 6/11 · widths 3/5 · bugs so far 7 (S2 1 · S3 4 · S4 2)`.
 
 ### F. Lists inside QA output
 
@@ -219,7 +205,7 @@ holds everything; the chat holds what to act on.
 ### G. Wins in QA terms
 
 Completed work is stated as something the reader can open or click:
-`27 TCs ready for review: {path}.html` · `Results of record: 25 passed, 2 failed (both application errors, bugs drafted
+`27 TCs ready for review: {path}.md` · `Results of record: 25 passed, 2 failed (both application errors, bugs drafted
 in {folder}); 4 TCs re-run after the fixes, 26 kept from the first run`.
 
 ## When to break the rules
@@ -249,4 +235,4 @@ Then verify: if the reader reads only the first line and the last line, do they 
 
 If yes, send.
 
-Azure loop (skills 7 to 9): TC outcomes, two-way bug sync with its direction gate, retest. Use the three rows and the grouping/timing guidance in references/qa-pipeline.md. Status example: `link-qc-9 · retest · 2/5 observed (1 automation, 1 playwright-cli) · 1 pass, 1 fail · pass rate 46/50 → 47/50 · Azure push pending`. Preserve map identities and full summaries; a conflict has one next action: `link-qc-8 --direction azure-to-md`, then re-evaluate.
+Retest (skill 8): use its row and the grouping/timing guidance in references/qa-pipeline.md. Status example: `link-qc-8 · retest · 2/5 observed (playwright-cli) · 1 pass, 1 fail · pass rate 46/50 → 47/50 · Azure push pending`. Preserve map identities and full summaries; a bug that is not in Azure yet has one next action: upload it with the Link QC Workbench app, then retest.

@@ -1,0 +1,45 @@
+{
+ "config": {},
+ "suites": [
+  {
+   "title": "orders.spec.ts",
+   "file": "orders.spec.ts",
+   "specs": [],
+   "suites": [
+    {
+     "title": "Orders",
+     "specs": [
+      {
+       "title": "[TC-002] Validate that the order details open from the list",
+       "ok": true,
+       "tags": [],
+       "file": "orders.spec.ts",
+       "tests": [
+        {
+         "projectName": "chromium",
+         "expectedStatus": "passed",
+         "status": "expected",
+         "results": [
+          {
+           "status": "passed",
+           "duration": 900,
+           "retry": 0,
+           "attachments": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "stats": {
+  "expected": 1,
+  "unexpected": 0,
+  "skipped": 0,
+  "flaky": 0
+ }
+}

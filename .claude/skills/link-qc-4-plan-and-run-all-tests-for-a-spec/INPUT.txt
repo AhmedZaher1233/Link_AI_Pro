@@ -1,0 +1,102 @@
+LINK (QC) SKILL 4 — PLAN AND RUN ALL TESTS FOR A SPEC (run control)
+
+Start it yourself: /link-qc-4-plan-and-run-all-tests-for-a-spec <spec | REQ file | story id | TEST-CASES path>
+It is never started automatically.
+
+WHAT IT DOES
+  For one spec or user story it reads the test cases, the test data, the QC lead's strategy, the earlier
+  reports and the code. It looks for risk the test cases miss (special sequences, old-bug patterns) and
+  writes test cases for it in a separate risk document. It builds a run plan that sends every test case
+  to one skill, once. It STOPS once for your approval. Then it runs the groups in parallel with worker
+  agents that ask nothing, and writes one report per story.
+  After you approve the plan you can leave the machine.
+
+  Project journeys (one path through several specs): every spec adds its steps to the journeys of the
+  test strategy (detailed testing plan, section 6). When the last spec of a journey is in, the plan asks:
+  run this journey after this spec passes? Then it is validated, automated and run.
+
+  Form validation: it reads the developers' unit and integration tests. A validation case that they
+  already cover is left out and listed with the test's name; a gap that is Critical or High gets a test
+  case; every gap is listed for the developers. Their tests are read, not run.
+
+WHAT YOU GIVE
+  Required
+    - One of: the spec / REQ file, the story id, or the TEST-CASES document.
+  Used when it exists (never asked for)
+    - TEST-CASES-{feature}.md + TEST-DATA-{feature}.md (none yet: skill 3L designs them first)
+    - Testing/Test-Strategy/detailed-testing-plan.md (priorities; none: its own risk rating)
+    - beside it, test-strategy.md section 4.2 (a spec to test first, or not at the same time: a warning
+      in the plan, never a stop) and questions-and-assumptions.md (the question a journey waits for)
+    - Testing/project-learning.md, earlier run reports and bug reports, ADO-BUG-MAP.md (rows only)
+    - the application's source code and the automation project
+  Asked ONCE, in the plan, only when not found
+    - the base URL and whether the environment is test, staging or Production
+    - per account: the username and the secret NAMES for its login (never a password)
+    - a "yes" per named data item that must be created, and the test cases that may change data
+    - whether wording fixes from validation may be written back into your TEST-CASES document
+    - from the second run: the scope — changed only, or everything
+    - for each journey this spec completes: run it now, or not now (no answer = not now)
+
+  Flags
+    --resume             continue the last run: only the unfinished test cases
+    --scope changed|everything   answer the scope question in advance
+    --plan-only          write the plan and stop
+    --no-risk            skip the code and risk analysis (form validation too)
+    --no-journeys        do not write or offer journeys in this run
+    --journeys map       build the general map of all specs and journeys, and stop
+    --journeys iteration run the complete journeys of an iteration (you confirm its list of specs)
+    --journeys project   run every complete journey: does the whole project work together?
+
+BEFORE YOU LEAVE (the plan lists these)
+  - Allow the command rules the plan names. A command that is not allowed holds that one worker until
+    you are back; the other groups continue.
+  - An account with no secret names needs you for its login. Without it, its test cases are not run.
+  - Keep the Claude Code window open and the PC awake.
+  - Wait for the line "You can leave now". A busy environment or a failed login is said before it.
+
+WHAT NEVER HAPPENS
+  - No test case runs and no data changes before your approval.
+  - No data change and no preparation on Production. An unknown environment counts as Production.
+  - No password, token or secret value in any file, message or command.
+  - No question and no wait after the approval. A missing answer costs only its own test cases.
+  - Only two things end a run early: the smoke gate (more than 30 % failed, mostly application bugs)
+    and an environment that cannot be reached.
+  - Nothing is committed, pushed, published or sent to Azure DevOps.
+
+WHAT YOU GET
+  In Testing/Test-Execution/US-{id}-{name}/
+    RISK-SCENARIOS-{feature}.md      the sequences found, with code evidence
+    TC-LEDGER-{feature}.md           the last real execution of each test case
+    FORM-VALIDATION-{feature}.md     each validation point: developer test, priority, decision
+    run-{n}/RUN-PLAN-{feature}.md    the plan you approved
+    run-{n}/RUN-STATUS-{feature}.md  the state of every group and test case (what --resume reads)
+    run-{n}/EXECUTION-SUMMARY-{feature}.md   results, bugs, defaults applied, time and tokens per group
+    run-{n}/group-{name}/            each group's slice, answers file and own report
+  In the story's standard report folder
+    TEST-RUN-REPORT-{feature}.md + its page, BUG-REPORT-{feature}.md   one merged report, bug ids kept
+  In Testing/Journeys/
+    specs/US-{id}-{name}.md          the journey steps of this spec (yours: no other tester writes it)
+    JOURNEY-MAP.md                   the general map; built by script, not in git
+    run-{n}/JOURNEY-SUMMARY.md       result of an iteration or project run
+  Beside the story's test cases, in its own folder JOURNEY-E2E-{nnn}-{name}/
+    TEST-CASES-… + TEST-DATA-…       one test case for the whole path, once the journey is complete
+  Beside the story's test cases, in its own folder US-{id}-{name}-risk/
+    TEST-CASES-{feature}-risk.md + TEST-DATA-{feature}-risk.md   approved with the plan
+
+HOW TO READ THE RESULT
+  - Pass rate = passed / executed. The report also shows executed / total.
+  - A test case the run did not select is NOT_RUN with its reason. It is never counted as passed.
+    The same for a case covered by a developer test.
+  - PASS is kept only with evidence: a screenshot (manual run) or the test's passed entry in
+    Playwright's result file (automation). No evidence = INCOMPLETE.
+  - A failure is checked once more before it is reported. Not seen again = "intermittent".
+    A failed risk case whose expected result was derived = "needs confirmation", not a bug.
+  - A report already in the story folder in the lite automation shape is never rewritten: the summary
+    asks you to move it, and the merged report is not written until you do.
+
+NEEDS
+  Skills 13 and 5.2 installed (BLOCKED without them). Skills 3L, 5.1 and 10 when their step is wanted.
+  playwright-cli for the manual groups (/sync-skills --tools). Node 18 or newer. git for "changed only".
+
+NEXT
+  After fixes: skill 8 retests the bugs. Unfinished test cases: --resume.

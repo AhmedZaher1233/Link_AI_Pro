@@ -1,4 +1,4 @@
-<!-- MIRROR: byte-identical in every Azure skill. Canonical: link-qc-1-generate-update-testing-structure. Edit all together. -->
+<!-- MIRROR: byte-identical in skills 0, 2, 8 and 11. Canonical: link-qc-0-setup-qa-project-foundation. Edit all together. -->
 # Azure DevOps MCP — connection and authentication failures
 
 One shared guide for every skill that calls `mcp__azure-devops`. When an Azure DevOps MCP
@@ -14,13 +14,13 @@ Ask the user to run, in their own terminal (its output is safe to paste into the
 holds booleans only, never the token, its length or any part of it):
 
 ```text
-powershell -ExecutionPolicy Bypass -File "<repo>\.claude\skills\link-qc-1-generate-update-testing-structure\scripts\check-azure-devops-pat.ps1"
+powershell -ExecutionPolicy Bypass -File "<repo>\.claude\skills\link-qc-0-setup-qa-project-foundation\scripts\check-azure-devops-pat.ps1"
 ```
 
 macOS / Linux:
 
 ```text
-bash "<repo>/.claude/skills/link-qc-1-generate-update-testing-structure/scripts/check-azure-devops-pat.sh"
+bash "<repo>/.claude/skills/link-qc-0-setup-qa-project-foundation/scripts/check-azure-devops-pat.sh"
 ```
 
 It prints five booleans — `User-scope set`, `Current process set`, `Both values equal`,
@@ -40,7 +40,7 @@ provided the user opened that window after the variable was set.
 | 4 | `TF400813` … anonymous **and the variable is set but does not decode to a string starting with `:`** (`Valid base64: False` or `Decodes with a leading ':': False`) | the raw PAT was stored instead of `base64(":" + PAT)` (set by hand, not by the script) | follow §4 "Set or replace the PAT" and answer `y` to "Replace both? (y/N)" |
 | 5 | `TF400813` … anonymous **and the variable is set and well-formed** (every check line `True`) | the PAT expired or was revoked in Azure DevOps | create a new PAT in Azure DevOps (User settings → Personal access tokens; scopes **Work Items Read & Write** and **Test Management Read & Write**), then follow §4 "Set or replace the PAT" (answer `y`) |
 | 6 | 401 on some endpoints while others return 200, or **403** | a PAT scope is missing (the token is valid) | add the missing scope to the PAT in Azure DevOps (edit the existing token, or create a new one and go through §4). **Never retry with another credential** |
-| 7 | `azure-devops-attachments` `CONNECT_TIMEOUT` / "server not connected" / its two attachment tools are absent (cloud projects only — the optional second server skills 8 / 9 use to upload evidence; `mcp-setup.md` §2d) | its launcher `.claude/mcp-launchers/azure-devops-attachments.cjs` could not start the pinned `@tiberriver256/mcp-server-azure-devops`: no PAT variable in the VS Code process, a cold `npx` cache, or the launcher file missing | three steps, in order: (1) `AZURE_DEVOPS_PAT_B64` or `AZURE_DEVOPS_PAT` must be set for the user (§0 check script) — a FULL quit and relaunch of VS Code is needed after setting it; (2) warm the cache in the user's own terminal: `npm exec --yes --package=@tiberriver256/mcp-server-azure-devops@0.1.49 -- node -e 0`; (3) run `node .claude/mcp-launchers/azure-devops-attachments.cjs` once by hand from the project root and read its stderr (a missing file → re-run skill 1 Mode B, which copies it). The skill's outcome: the attachment stays pending with the manual instruction; the `azure-devops` entry is unaffected |
+| 7 | `azure-devops-attachments` `CONNECT_TIMEOUT` / "server not connected" / its two attachment tools are absent (cloud projects only — the optional second server skill 8 uses to upload evidence; `mcp-setup.md` §2d) | its launcher `.claude/mcp-launchers/azure-devops-attachments.cjs` could not start the pinned `@tiberriver256/mcp-server-azure-devops`: no PAT variable in the VS Code process, a cold `npx` cache, or the launcher file missing | three steps, in order: (1) `AZURE_DEVOPS_PAT_B64` or `AZURE_DEVOPS_PAT` must be set for the user (§0 check script) — a FULL quit and relaunch of VS Code is needed after setting it; (2) warm the cache in the user's own terminal: `npm exec --yes --package=@tiberriver256/mcp-server-azure-devops@0.1.49 -- node -e 0`; (3) run `node .claude/mcp-launchers/azure-devops-attachments.cjs` once by hand from the project root and read its stderr (a missing file → re-run skill 0 Mode B, which copies it). The skill's outcome: the attachment stays pending with the manual instruction; the `azure-devops` entry is unaffected |
 
 Rows 2-5 are told apart by the check script only; never guess between them from the error
 text — Azure returns the same `TF400813` for all four. Row 7 concerns the optional second server
@@ -90,11 +90,11 @@ Fill `<repo>` with this project's absolute path before showing them.
    Claude chat.
 2. Run (with the repo path filled in):
    ```text
-   powershell -ExecutionPolicy Bypass -File "<repo>\.claude\skills\link-qc-1-generate-update-testing-structure\scripts\set-azure-devops-pat.ps1"
+   powershell -ExecutionPolicy Bypass -File "<repo>\.claude\skills\link-qc-0-setup-qa-project-foundation\scripts\set-azure-devops-pat.ps1"
    ```
    On macOS / Linux, run the `.sh` twin instead:
    ```text
-   bash "<repo>/.claude/skills/link-qc-1-generate-update-testing-structure/scripts/set-azure-devops-pat.sh"
+   bash "<repo>/.claude/skills/link-qc-0-setup-qa-project-foundation/scripts/set-azure-devops-pat.sh"
    ```
 3. If it asks `AZURE_DEVOPS_PAT_B64 and AZURE_DEVOPS_PAT already exist(s) for this user. Replace both? (y/N)`,
    type `y` and press Enter. If the variables do not exist yet, this question is skipped — go

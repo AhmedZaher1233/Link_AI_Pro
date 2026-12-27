@@ -4,8 +4,8 @@
 //      The optional `azure-devops-attachments` entry is never read (it carries no token).
 //   2. AZURE_DEVOPS_PAT, AZURE_DEVOPS_PAT_B64, PERSONAL_ACCESS_TOKEN from the process environment, then (Windows) the
 //      user and system registry environment — every distinct value is a candidate.
-//   3. nothing found -> the caller tells the user to run skill 1's set-azure-devops-pat script in their own terminal.
-// A value may be the raw PAT or the suite's encoded form base64(":" + PAT) (what skill 1 stores in
+//   3. nothing found -> the caller tells the user to run skill 0's set-azure-devops-pat script in their own terminal.
+// A value may be the raw PAT or the suite's encoded form base64(":" + PAT) (what skill 0 stores in
 // AZURE_DEVOPS_PAT_B64 and what the cloud MCP server reads as PERSONAL_ACCESS_TOKEN); toRawPat() tells them apart.
 // The token value is NEVER printed, logged, written to disk or put in a URL.
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 
 /** Keys read from the MCP entry's env block, in order. */
 export const MCP_KEYS = ['PERSONAL_ACCESS_TOKEN', 'AZURE_DEVOPS_PAT'];
-/** Variables read from the local environment, in order (skill 1's two first, the legacy name last). */
+/** Variables read from the local environment, in order (skill 0's two first, the legacy name last). */
 export const ENV_NAMES = ['AZURE_DEVOPS_PAT', 'AZURE_DEVOPS_PAT_B64', 'PERSONAL_ACCESS_TOKEN'];
 const SERVER = 'azure-devops';
 const SKIP_SERVERS = new Set(['azure-devops-attachments']);

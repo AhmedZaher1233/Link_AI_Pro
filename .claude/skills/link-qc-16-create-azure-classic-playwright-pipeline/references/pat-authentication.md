@@ -3,7 +3,7 @@
 Nothing in Azure DevOps is read or changed until this flow succeeds.
 
 This skill reaches Azure DevOps by REST (no MCP tool creates a Classic definition). It uses the **same PAT the Link QC
-suite already stores** — the one skill 1's `set-azure-devops-pat` script saved — and never a second variable of its own.
+suite already stores** — the one skill 0's `set-azure-devops-pat` script saved — and never a second variable of its own.
 
 ## Contents
 1. Discovery order
@@ -33,7 +33,7 @@ suite already stores** — the one skill 1's `set-azure-devops-pat` script saved
    to the organization.
 3. **Nothing usable** – stop and give the user section 5.
 
-**Raw or encoded.** Skill 1 stores the PAT twice: raw in `AZURE_DEVOPS_PAT` and as `base64(":" + PAT)` in
+**Raw or encoded.** Skill 0 stores the PAT twice: raw in `AZURE_DEVOPS_PAT` and as `base64(":" + PAT)` in
 `AZURE_DEVOPS_PAT_B64` (the form the cloud MCP server reads as `PERSONAL_ACCESS_TOKEN`). `toRawPat()` recognises the
 encoded form (it decodes to printable text starting with `:` and re-encodes to the same string) and uses the PAT behind
 it; any other value is taken as a raw PAT. The token is therefore never encoded twice.
@@ -104,13 +104,13 @@ Never ask the user to paste the token into the chat, and never put it on a comma
    Choose the organization, a short expiry, and the scopes in section 4 that this task needs.
 2. Store it with the suite's own script, run **by the user in their own terminal** — one hidden prompt saves both
    `AZURE_DEVOPS_PAT_B64` and `AZURE_DEVOPS_PAT` as user-level variables:
-   - Windows: `powershell -ExecutionPolicy Bypass -File .claude/skills/link-qc-1-generate-update-testing-structure/scripts/set-azure-devops-pat.ps1`
-   - macOS / Linux: `bash .claude/skills/link-qc-1-generate-update-testing-structure/scripts/set-azure-devops-pat.sh`
+   - Windows: `powershell -ExecutionPolicy Bypass -File .claude/skills/link-qc-0-setup-qa-project-foundation/scripts/set-azure-devops-pat.ps1`
+   - macOS / Linux: `bash .claude/skills/link-qc-0-setup-qa-project-foundation/scripts/set-azure-devops-pat.sh`
 3. Ask Claude to continue. On Windows this skill reads the user-level variables straight from the registry, so its
    scripts see the new value at once. The Azure DevOps **MCP server** does not: it gets a new variable only after VS Code
    is fully quit and relaunched.
 
-Skill 1 is not installed in this project → the user sets a user-level variable `AZURE_DEVOPS_PAT` through
+Skill 0 is not installed in this project → the user sets a user-level variable `AZURE_DEVOPS_PAT` through
 System Properties → Environment Variables (Windows) or their shell profile (macOS / Linux) themselves.
 
 ## 6. Security rules

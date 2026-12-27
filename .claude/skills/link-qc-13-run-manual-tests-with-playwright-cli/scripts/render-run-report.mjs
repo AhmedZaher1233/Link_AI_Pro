@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// render-run-report.mjs — deterministic renderer for skill 5's per-story run report page.
+// render-run-report.mjs — deterministic renderer for the per-story run report page.
 //   TEST-RUN-REPORT-{feature}.md (+ BUG-REPORT-{feature}.md, + .runs/phase-N.json)
 //   (+ REVIEW-COMMENTS-{feature}.md, the reviewer's comments saved from the page)
 //   (+ TC-STATUS-TRACKER-{feature}.md, the read-only test-case status tracker in the story's TestCases folder)
 //   → TEST-RUN-REPORT-{feature}.html, from assets/run-report.template.html (the body partial) inside
-//   assets/report-shell.template.html (the one general report page, mirrored with skills 3, 4 and 5b).
-//   Byte-identical copy in link-qc-13-test-run-manual-cli (the manual CLI run writes the same report set).
+//   assets/report-shell.template.html (the one general report page, a single copy owned here).
+//   OWNED BY link-qc-13-run-manual-tests-with-playwright-cli — the one copy in the suite (contract: references/run-report.md).
 //
 // Node >= 18, ESM, zero dependencies. DEFAULT MODE IS DRY-RUN: parse, compute, validate, print
 // the JSON payload, write nothing. Writing happens only behind --write, and the rendered HTML is
 // never printed to stdout. The markdown and JSON sources are read-only in every mode.
 //
-// Standing rules (same as skill 3's review-page renderer, whose template engine and provenance
-// scheme are copied here — never imported, because /sync-skills copies one skill folder at a time):
+// Standing rules (the template engine and the provenance scheme came from the review-page renderer of the
+// retired skill 4 — this script is self-contained, because /sync-skills copies one skill folder at a time):
 //   1. never invent a number — a value the documents cannot supply renders `—`, never `0`;
 //   2. every number on the page is recomputed from the tables; a header line, run-history row,
 //      stage total, run-file total or bug-report count that disagrees is reported in mismatches[]
@@ -57,7 +57,7 @@ export const PARTIAL_REASON = 'human step pending';
 // 3.0 — a manual run that met an [API] / [DB] line it cannot execute: `PARTIAL — api/db step pending` (skill 5b)
 export const PARTIAL_REASONS = [PARTIAL_REASON, 'api/db step pending'];
 export const CLASSIFICATIONS = ['app_bug', 'selector_failure', 'assertion_failure', 'environment_failure', 'rate_limited', 'data_missing', 'timeout_failure', 'evidence_failure', 'unverified_assumption', 'ai_rubric_failure', 'api_contract_failure', 'db_assertion_failure'];
-// 3.0 — the API / DB helpers' documented no-verdict reasons (skill 5 run-stage.mjs): never a product verdict, never a warning
+// 3.0 — the API / DB helpers' documented no-verdict reasons (legacy phases of the retired automation skill): never a product verdict, never a warning
 const BACKEND_REASON = /^(?:data_write_refused \((?:ownership|cascade|trigger|row-count|identity)\)|data_write_failed|data_in_doubt|read_back_mismatch|redirect_refused|auth_failure|evidence_invalid \([^)]*\)?.*)$/;
 export const SEVERITIES = ['Critical', 'High', 'Medium', 'Low'];
 export const BUG_STATUSES = ['open', 'resolved', 'not-checked'];
@@ -69,7 +69,7 @@ const COUNT_LABEL = { passed: 'Passed', failed: 'Failed', incomplete: 'Incomplet
 const STATUS_BUCKET = { PASS: 'passed', FAIL: 'failed', INCOMPLETE: 'incomplete', SKIP: 'skipped', NOT_RUN: 'notrun', PARTIAL: 'partial', XFAIL: 'xfail' };
 const OPTIONAL_COUNTS = ['partial', 'xfail'];
 const emptyTally = () => ({ passed: 0, failed: 0, incomplete: 0, skipped: 0, notrun: 0, partial: 0, xfail: 0, total: 0 });
-// `NO VERDICT` — no smoke TC produced a PASS or FAIL (skill 5's smoke gate): positive / negative did not start; the
+// `NO VERDICT` — no smoke TC produced a PASS or FAIL (the smoke gate): positive / negative did not start; the
 // phase is never GREEN for it (it derives INCOMPLETE unless a FAIL makes it FAILURES).
 const SMOKE_RE = /^(passed|healed-then-passed|FAILED-STOPPED|NO VERDICT)\b/;
 const SECRET_RE = /\b(password|passcode|secret|token|pat|api[- ]?key)\b\s*(?:[:=]|is)\s*["'`]?(?!\[redacted\]|<)[^\s"'`]{3,}|\bBearer\s+[A-Za-z0-9._~+/=-]{16,}|\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}|\b[a-z][a-z0-9+.-]*:\/\/[^\s:@/'"]+:[^\s@/'"]+@/i;
@@ -93,7 +93,7 @@ export const LIMITS = [
 ];
 
 /* ============================================================================================
- * Markdown parsing (helpers copied from skill 3's renderer — same behaviour)
+ * Markdown parsing
  * ========================================================================================== */
 const splitRow = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, '|').trim());
 const isRow = (line) => /^\s*\|.*\|\s*$/.test(line);
@@ -186,7 +186,7 @@ function parseIdBlocks(lines, base, idTest) {
 }
 const genericTable = (t) => (t ? { header: t.header.map(stripMd), rows: t.rows.map((r) => r.map(stripMd)), line: t.line } : null);
 
-/* Test-data readiness decisions (the `Decision` column of the `### Test-data readiness` table, skills 5 and 5b):
+/* Test-data readiness decisions (the `Decision` column of the `### Test-data readiness` table):
    READY · prepared (api|ui|db) · skip — data_missing · skip — not creatable · skip — QC declined. The legacy bare
    words (skip / api / ui / db / manual) are still accepted; anything else warns `unknown-readiness-decision`. */
 const READINESS_VOCAB = 'READY / prepared (api|ui|db) / skip — data_missing / skip — not creatable / skip — QC declined';
@@ -573,7 +573,7 @@ export function buildModel(doc, bugDoc, opts) {
 }
 
 /* ============================================================================================
- * Template engine — copied verbatim from skill 3's render-tc-review.mjs (behaviour must stay identical)
+ * Template engine
  * ========================================================================================== */
 export const escapeHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const BLOCK_RE = /<!--\s*\{\{([#/])(each|if|unless)(?:\s+([\w.@-]+))?\}\}\s*-->\n?/g;
@@ -628,11 +628,10 @@ function renderNodes(nodes, ctxs) {
 }
 
 /* ==== report-shell kit — BEGIN ==============================================================
- * Copied verbatim between scripts/render-tc-review.mjs (skills 3 / 4) and
- * scripts/render-run-report.mjs (skill 5): /sync-skills copies one skill folder at a time, so neither
- * imports the other. Both harnesses compare this block between BEGIN and END against every sibling
- * present. Relies on escapeHtml, compile, renderNodes, sha256, SECRET_RE, DASH, parseTables, col, cell,
- * stripMd, isFile, readText, fs and path, defined identically in both scripts. It feeds
+ * The one copy in the suite since 2026-12-23 (it was mirrored with the review-page renderer of the retired
+ * skill 4; the Link QC Workbench app vendors this script). Keep the BEGIN / END markers. Relies on escapeHtml,
+ * compile, renderNodes, sha256, SECRET_RE, DASH, parseTables, col, cell, stripMd, isFile, readText, fs and path,
+ * defined in this script. It feeds
  * assets/report-shell.template.html (the one general page), owns the reviewer-comments file
  * REVIEW-COMMENTS-{feature}.md (parse, attach to page items, render the boxes) and reads the tracker
  * TC-STATUS-TRACKER-{feature}.md (parse, merge by TC-ID, link Azure work items, render its sections).
@@ -1163,7 +1162,7 @@ export function pageState(existingHtml) {
   return { provenance: true, handEdited: selfHash(existingHtml) !== m[7], recorded: { report: m[1], bugs: m[2], runs: m[3], comments: m[4] || null, tracker: m[5] || null, gate: m[6] || null } };
 }
 
-/** The TC-IDs of skill 3's TEST-CASES document (summary-table IDs, then `### {ID}` sections) — for the tracker mismatch check only. */
+/** The TC-IDs of the TEST-CASES document (summary-table IDs, then `### {ID}` sections) — for the tracker mismatch check only. */
 export function tcDocIds(text) {
   const lines = String(text).replace(/\r\n?/g, '\n').split('\n'); const ids = []; const seen = new Set();
   const add = (x) => { if (x && !seen.has(x)) { seen.add(x); ids.push(x); } };

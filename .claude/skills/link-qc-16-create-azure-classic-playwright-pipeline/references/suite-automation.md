@@ -1,9 +1,9 @@
 # The Link QC automation in a pipeline
 
 Read this in Phase 4 when `inspection.json` says `linkQcSuite.detected` – the repository holds `Testing/qa-manifest.json`
-or the helpers of `link-qc-5-test-run-automation` (`helpers/progress-reporter.ts`, `steps.ts`, `admission.ts`,
-`rate-limit.ts`). It says how automation written by that skill (or its lite twin `link-qc-5L-test-run-automation-lite`)
-behaves when a pipeline starts it with plain `playwright test`, and what `modules.json` / `env-map.json` must therefore
+or the suite's runner helpers (`helpers/progress-reporter.ts`, `steps.ts`, `admission.ts`, `rate-limit.ts` – an
+automation project written with the suite's full automation skill before it was retired). It says how that automation (or
+the automation of `link-qc-5.2-automate-and-run-playwright-tests-lite`, §7) behaves when a pipeline starts it with plain `playwright test`, and what `modules.json` / `env-map.json` must therefore
 contain. Everything here is still **verified on the user's branch** (`--list`, the config, the env layer) before it is
 used – a project may have changed any of it.
 
@@ -18,7 +18,7 @@ used – a project may have changed any of it.
 
 ## 1. What is different in a pipeline
 
-Locally every command of the automation skill goes through its own runner, which sets about thirty `PW_*` variables per
+Locally that automation was written to run through a runner of its own, which set about thirty `PW_*` variables per
 command (results file, progress file, workers, headless, screenshots, admission, rate limits, data-change consent). A
 pipeline runs the same specs **without that runner**. The helpers are written to be inert without their variables, so
 the suite runs – but these facts follow:
@@ -27,7 +27,7 @@ the suite runs – but these facts follow:
 |---|---|
 | `headless` is false unless `PW_HEADLESS=1`; the config does not read `CI` | `PW_HEADLESS: "1"` is a **required constant** – a service-account agent has no desktop. Never a `.env` entry, never an edit of the config |
 | `channel: 'chrome'` | Google Chrome on the agent: `npx playwright install chrome` (admin / sudo), or pre-installed by the agent's administrator |
-| ONE shared `playwright.config.ts`; per-story configs are consolidated and removed by the automation skill | every module is selected on `defaultConfig` with `paths` / `grep` / `projects` – never a per-story `config` (it may be deleted by the next automation run) |
+| ONE shared `playwright.config.ts`; per-story configs were consolidated into it | every module is selected on `defaultConfig` with `paths` / `grep` / `projects` – never a per-story `config` |
 | `fullyParallel`, default 2 workers; a serial group is only a tag `@run:serial-{group}`, not a serial `describe` | a serial group needs its own stage with `workers: 1` (§2) |
 | setup journeys are tagged `@setup` and must run first, alone | a first stage `grep: "@setup"`, `workers: 1` |
 | every test logs in through the UI; login pacing (`rate-limit`) is off without its variables | more than 1–2 workers may be throttled by the application → start with the module's `workers` low and raise only on evidence |
@@ -101,7 +101,7 @@ switch on behaviour that needs that runner.
 
 ## 4. What never runs in a pipeline
 
-- **Data-changing `[API]` / `[DB]` tests.** Outside the automation skill's runner the helpers refuse every mutation
+- **Data-changing `[API]` / `[DB]` tests.** Outside the local runner they were written for, the helpers refuse every mutation
   (`DataChangesRefusedError`, or the ledger's "not set" error) – by design: the per-TC consent, the ownership ledger and
   the clean-up exist only in that runner. Never switch them on with `PW_DATA_*` constants; that would bypass the
   consent. The `backend` project is therefore excluded by default. A project that wants its **read-only** API / DB
@@ -113,33 +113,34 @@ switch on behaviour that needs that runner.
 
 ## 5. Results: what a pipeline run is and is not
 
+- **A story run is different:** skill 5.2 queues one story's specs through `scripts/pipeline-run.mjs` and writes its own report
+  from the results – `references/story-run.md`. The rest of this section is about module runs.
 - The pipeline publishes build-scoped results (Tests tab, JUnit) and Playwright's HTML report. It produces **none** of the
-  automation skill's deliverables: no `TEST-RUN-REPORT-{feature}`, no `BUG-REPORT-{feature}`, no run file, no evidence
+  automation skill's (5.2) deliverables: no `TEST-RUN-REPORT-{feature}`, no `BUG-REPORT-{feature}`, no run file, no evidence
   under `screenshots/`. A story's report still comes from a run of the automation skill.
-- Tests-tab results are **not Test Plan outcomes**. Recording a TC's outcome on its test point stays
-  `link-qc-7-sync-tc-status-to-azure`, from the automation skill's report.
+- Tests-tab results are **not Test Plan outcomes**: no TC's outcome is recorded on its test point by a pipeline run.
 - **Passed after a rerun = a finding.** The suite runs with `retries: 0` on purpose. Every test the summary marks
   flaky (final passed, failed initially) is listed in the deliverables as "to classify" – test-code defect, environment,
-  rate limit or product bug – for `link-qc-5-test-run-automation` (heal / re-run) or `link-qc-9-retesting`; it is never
+  rate limit or product bug – for `link-qc-5.2-automate-and-run-playwright-tests-lite` (fix / re-run) or `link-qc-8-retest-fixed-bugs`; it is never
   reported as simply green.
 - A failure in the pipeline is not a bug report. It is evidence to reproduce through the automation skill.
 
 ## 6. One machine as tester workstation and agent
 
-The automation skill limits the Playwright workers of a machine and keeps one run per environment through its capacity
-ledger and environment lease. Both see **only processes its own runner started**. An agent service on the same machine
-(installed by `link-qc-15-azure-self-hosted-agent-setup`) runs as another account, outside that ledger and lease:
+The suite's local runs (the live validation, the manual run, the retest) limit the browsers of a machine and keep one run
+per environment through the capacity ledger and the environment lease. Both see **only processes those skills started**. An agent service on the same machine
+(installed by `link-qc-15-setup-azure-devops-self-hosted-agent`) runs as another account, outside that ledger and lease:
 
 - a pipeline run and a local automation / retest run can hit the same environment at once – shared logins are kicked
   out, rate limits are not shared, run-owned test data collides;
 - browsers of both add up beyond the machine ceiling the tester's run was promised.
 
 So: prefer a dedicated agent machine. When the agent is a tester's workstation, say so in the deliverables and tell the
-user not to queue the pipeline while a local run uses the same environment (and the reverse). Nothing here can enforce it.
+user not to queue the pipeline (a story run of skill 5.2 included) while a local run uses the same environment (and the reverse). Nothing here can enforce it.
 
 ## 7. Lite automation
 
-`link-qc-5L-test-run-automation-lite` writes plain Page Object Model tests with no runner contract: base URL and
+`link-qc-5.2-automate-and-run-playwright-tests-lite` writes plain Page Object Model tests with no runner contract: base URL and
 credentials from environment variables (its `.env` names → the variable groups), `retries: 0`, reporter chosen on its
 own command line (the pipeline's wrapper adds json / junit / html), sign-in by a setup project with `storageState`
 (regenerated on the agent in every run and again for reruns – nothing to configure). Headed / headless is whatever its

@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Shared helpers for the link-qc-15-azure-self-hosted-agent-setup skill.
+  Shared helpers for the link-qc-15-setup-azure-devops-self-hosted-agent skill.
 
 .DESCRIPTION
   Compatible with Windows PowerShell 5.1 and PowerShell 7+.
@@ -495,12 +495,13 @@ function Resolve-AzDoPat {
 function Get-PatNotFoundGuidance {
     param([string]$ScriptRoot)
     $helper = Join-Path $ScriptRoot 'Set-AzDoPat.ps1'
-    # The Link QC suite's own script (skill 1), a sibling skill folder when the suite is installed.
+    # The Link QC suite's own script (skill 0), a sibling skill folder when the suite is installed.
     $suite  = $null
     try {
         $skillsDir = Split-Path -Parent (Split-Path -Parent $ScriptRoot)
         # A project copy keeps the suite prefix; the plugin ships the folder without it.
-        foreach ($folder in @('link-qc-1-generate-update-testing-structure', '1-generate-update-testing-structure')) {
+        # The last two names are the folder before the 2026-12-23 renumbering (a project not synced since).
+        foreach ($folder in @('link-qc-0-setup-qa-project-foundation', '0-setup-qa-project-foundation', 'link-qc-1-setup-qa-project-foundation', '1-setup-qa-project-foundation')) {
             $candidate = Join-Path $skillsDir (Join-Path $folder 'scripts\set-azure-devops-pat.ps1')
             if (Test-Path -LiteralPath $candidate -PathType Leaf) { $suite = $candidate; break }
         }

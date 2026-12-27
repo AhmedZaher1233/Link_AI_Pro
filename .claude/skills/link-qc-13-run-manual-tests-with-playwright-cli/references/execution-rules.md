@@ -9,7 +9,7 @@ playwright-cli probe before it — a run without the tool is BLOCKED there. The 
 stage order, the smoke gate and the AI repeats live in `run-plan.md`; how each browser action is
 issued (sessions, login, commands, refs, evidence files) is `browser-cli.md`; the judging rules
 for an assistant's reply are `ai-response-rules.md` (referenced, not restated); the report shapes
-are skill 5's `references/run-report.md` §4-§5. This file holds what happens per TC and what each
+are `run-report.md` §4-§5. This file holds what happens per TC and what each
 outcome is called.
 
 ## 1. Implementation-status gate — run BEFORE any TC is executed
@@ -21,7 +21,7 @@ Signals, in order:
    combined ask (implemented / partially / not implemented).
 2. A quick live look: does the feature's entry point (menu item, screen, control) exist at all in
    the app? (One targeted `find` / `snapshot --depth` on the entry screen — not a full walk.)
-3. Optionally, a `link-qc-10-white-box-testing` report for this requirement, if one exists — glob
+3. Optionally, a `link-qc-10-audit-implementation-vs-requirement` report for this requirement, if one exists — glob
    `{white_box_reports}/**/US-{storyID}-*/{storyID}-*-analysis.md` (older reports may sit flat at
    the root).
 
@@ -104,7 +104,7 @@ returned without error only says the action was issued. Before a TC becomes `PAS
 |---|---|---|---|
 | every inline check and the Expected Result positively observed | `PASS` | `—` | image |
 | implemented functionality contradicts the Expected Result (default for any observed contradiction) | `FAIL` | `app_bug` | failure image · `### BUG-n` (§7) |
-| the application matches the requirement text and the TC's own expectation is the wrong one | `FAIL` | `assertion_failure` | failure image · one `### Deviations` bullet + a `Q-{n}` for skill 3 `--revision` — never a document edit, no bug |
+| the application matches the requirement text and the TC's own expectation is the wrong one | `FAIL` | `assertion_failure` | failure image · one `### Deviations` bullet + a `Q-{n}` for skill 3L (re-design) — never a document edit, no bug |
 | an AI hard check failed (`ai-response-rules.md` §3 — a required fact missing, a forbidden phrase, wrong language, over length, no reply, an error text, a secret echoed) | `FAIL` | `app_bug` | `reply.md` names the failed check · `### BUG-n` in the assistant voice (§7) |
 | the AI rubric scored below the threshold, hard checks passed | `FAIL` | `ai_rubric_failure` | `reply.md` with the score · `### BUG-n` in the assistant voice (§7) |
 | the page could not be reached or driven for an environmental reason (VPN, 5xx, blank screen, login lost) | one **second attempt** (`attempt-2`; `attempt-1` and its images stay); still failing → `FAIL` | `environment_failure` | listed under `### Skips and residual failures`; counted by the smoke gate |
@@ -113,8 +113,8 @@ returned without error only says the action was issued. Before a TC becomes `PAS
 | the assertion-point image exists but shows a post-cleanup / post-navigation screen | `INCOMPLETE` — the file stays (nothing under `screenshots/` is overwritten), no new attempt (attempts are for environment failures only) | `evidence_failure` | the next phase runs the TC again |
 | the session died mid-TC (`browser-cli.md` §9) | `INCOMPLETE` | `interrupted: session lost at step {n}` | not re-run this phase |
 | the first `[HUMAN]` step reached and every step before it passed | `PARTIAL — human step pending` | `human step: {n}` | image of the last executed step; listed under "Needs a human run"; never `PASS`, never counted as passed; the phase is `INCOMPLETE` at best |
-| every UI step passed and the TC has an `[API]` / `[DB]` line (skipped — out of tool), or a UI step needs a `$name` a skipped line captures | `PARTIAL — api/db step pending` | `out of tool: api/db step {n}` (the first backend line) | image of the last executed UI step; listed under "Needs the automation (skill 5)"; never `PASS`; a UI step that FAILs before is reported as that `FAIL` with its bug |
-| the TC has no UI line at all (layer `api` / `db` / `api+db`) | `NOT_RUN` | `—` | reason `not started: api/db only — run skill 5` |
+| every UI step passed and the TC has an `[API]` / `[DB]` line (skipped — out of tool), or a UI step needs a `$name` a skipped line captures | `PARTIAL — api/db step pending` | `out of tool: api/db step {n}` (the first backend line) | image of the last executed UI step; listed under "Needs the automation (skill 5.2)"; never `PASS`; a UI step that FAILs before is reported as that `FAIL` with its bug |
+| the TC has no UI line at all (layer `api` / `db` / `api+db`) | `NOT_RUN` | `—` | reason `not started: api/db only — run skill 5.2` |
 | data the TC needs is `MISSING` and no way to prepare it was found after the whole search (§4), the preparation failed / was not confirmed, or a token has no row | `SKIP` | `data_missing` | `### Test-data readiness` row `skip — data_missing` + the Skips row with the precise reason |
 | data the TC needs is `NOT CREATABLE` — evidence that the state cannot exist on this environment (§4) | `SKIP` | `—` | reason `not creatable — {evidence}` in `### Skips and residual failures`; readiness row `skip — not creatable` |
 | the QC declined the preparation (endpoint from the source code / database) | `SKIP` | `—` | reason `QC declined (data preparation through {way})`; readiness row `skip — QC declined` |
@@ -151,7 +151,7 @@ never new code in the repository, never a password on a command line, never a pr
 modified, never on production (`test-data-preparation.md` principles). `TEST-DATA-{feature}.md` is
 never written: a gap, a fact discovered live or a status that should change goes to the readiness
 table and, when project-wide and confirmed, to the learning file (`learning-file.md`); the final
-message tells the user which rows skill 4 or skill 3 `--revision` should update.
+message tells the user which rows skill 5.1 or skill 3L (re-design) should update.
 
 ## 5. Data-changing TCs — executed when authorized, always reconciled
 
@@ -191,7 +191,7 @@ The combined ask (`intake.md` §3) answered "may this run create / modify / dele
 STOP and report to the user exactly what failed (URL tried, role, session, error seen) and re-ask
 ONCE. Still failing → write back what was executed so far (every row honest — the executed TCs
 keep their status, every TC not reached is `NOT_RUN · not started: run blocked`), append a short
-phase section like skill 5's — `### Run` with `**Outcome:** BLOCKED — {reason}` (or
+phase section — `### Run` with `**Outcome:** BLOCKED — {reason}` (or
 `ENVIRONMENT_BLOCKED — {reason}` when §1 said "Cannot be validated"), no Stages / Results when
 nothing ran — and a run-history row of `—`; close every session you opened (`browser-cli.md` §2),
 remove the snapshot files, and return BLOCKED with the unexecuted TC-IDs. NEVER fill the gap by
@@ -202,10 +202,10 @@ which consumes no phase.)
 
 ## 7. Bug entries — one `### BUG-n` per `app_bug` and per `ai_rubric_failure`
 
-Written into `{bug_report_md}` in skill 5's shape (`run-report.md` §5, `<bug_report_format>`):
+Written into `{bug_report_md}` in the contract's shape (`run-report.md` §5):
 
-- **Id**: `n` continues from the highest `BUG-{n}` already in the file, whoever wrote it (skill 5
-  or this skill); never reused, never renumbered. A defect already on file (same TC, same
+- **Id**: `n` continues from the highest `BUG-{n}` already in the file, whoever wrote it (a legacy
+  automation phase or this skill); never reused, never renumbered. A defect already on file (same TC, same
   symptom) is the same entry — Status and History change, nothing else.
 - **Title**: ONE plain sentence naming the user-visible symptom — `The system doesn't X when Y`
   (`The system doesn't show the confirmation banner when the user saves an order`); for an
@@ -222,7 +222,7 @@ Written into `{bug_report_md}` in skill 5's shape (`run-report.md` §5, `<bug_re
   bug the reply excerpt that failed the rubric and the score) · `History` = `- phase {N} — FAIL:
   {note}`.
 - **History is appended, never replaced**; an entry is never rewritten. A bug is `resolved
-  (phase {M})` **only after an actual passing retest** of its TC in a later phase, or in skill 9's
+  (phase {M})` **only after an actual passing retest** of its TC in a later phase, or in skill 8's
   retest of the latest phase (History gets
   `- phase {M} — PASS: {note}`); a bug whose TC did not run this phase becomes
   `not-checked-this-run` (History `- phase {N} — not run: {reason}`); seen again → stays `open`,

@@ -1,5 +1,5 @@
 ---
-name: link-qc-2-review-requirements
+name: link-qc-2-review-requirements-for-testability
 model: claude-opus-5
 description: >
   Review requirements, user stories and acceptance criteria for testability, completeness, clarity,
@@ -274,11 +274,11 @@ Follow the protocol below.
 
 <qa_manifest>
 **Structure contract — read `Testing/qa-manifest.json` first.** Written by
-`link-qc-1-generate-update-testing-structure`; it holds the project's QA paths (testing root,
+`link-qc-0-setup-qa-project-foundation`; it holds the project's QA paths (testing root,
 requirements, manual test cases, automation root, pages, tests, reports, screenshots, logs,
 white-box folder, learning file), the steering file paths, the framework config and every
 documented deviation. Use its paths before any auto-detection; fall back to detection only when
-the manifest is absent, and then tell the user to run `/link-qc-1-generate-update-testing-structure`
+the manifest is absent, and then tell the user to run `/link-qc-0-setup-qa-project-foundation`
 (audit first, then repair) — never invoke that skill yourself. Steering conflicts resolve per
 the rules in `docs/steering/README.md` (L1 baseline, L2 refines, L3 values + stricter +
 approved exemptions; specs govern business truth, steering governs quality policy, the learning
@@ -286,12 +286,12 @@ file overrides neither). Behaviour knowledge stays in `Testing/project-learning.
 </qa_manifest>
 
 <project_learning_file>
-**Project Learning File protocol — shared by skills 1-11 (read first, ask second, write back).**
+**Project Learning File protocol — shared by every QA skill (read first, ask second, write back).**
 
 `Testing/project-learning.md` is the plain-English knowledge base for ALL QA skills
-(created by `link-qc-1-generate-update-testing-structure`). This skill's section is
+(created by `link-qc-0-setup-qa-project-foundation`). This skill's section is
 `### Requirements Review Model (skill 2)`. If `Testing/` exists but the file does not,
-create it with the skeleton defined in skill 1, section 2.
+create it with the skeleton defined in skill 0, section 2.
 
 *Read first — targeted search, never the whole file:*
 1. Read only the `## Index` block at the top (one row per module: pages, similar modules, sections).
@@ -389,7 +389,7 @@ The requirement is the source of truth (the oracle) whichever way it arrives:
 
 | Source | How to read |
 |--------|-------------|
-| **Azure DevOps User Story** (ID like `1031475` / `US-1031475`, or exact title) | Fetch via the Azure DevOps MCP — read the work item by ID, or search work items by exact title: cloud server (`@azure-devops/mcp`) `wit_get_work_item` / `search_workitem`; self-hosted Azure DevOps Server (`@tiberriver256/mcp-server-azure-devops`) `get_work_item` / `search_work_items` — use whichever the attached server exposes. Read title, description, acceptance criteria, linked items, the **Priority** field and the **parent link** (Feature / Epic title) — both feed the Dimension 1 priority and traceability checks. Title given → resolve to exactly one ID; zero or multiple matches → ask the user (show candidates), never guess. On **401/403** STOP and report: **401 or "anonymous access" (`TF400813`)** → the PAT variable is empty in the MCP server's process (VS Code was not fully restarted after the variable was created) → ask the user to **fully quit VS Code (all windows) and relaunch** — a window reload or an `/mcp` reconnect does not help; still 401 after that → the token expired or was revoked → they re-run `set-azure-devops-pat.ps1` / `.sh` (skill 1) and relaunch again. You cannot connect or disconnect MCP servers yourself, so always ask and wait, then retry once; 403 → missing scope on the PAT. Never ask for the token in chat |
+| **Azure DevOps User Story** (ID like `1031475` / `US-1031475`, or exact title) | Fetch via the Azure DevOps MCP — read the work item by ID, or search work items by exact title: cloud server (`@azure-devops/mcp`) `wit_get_work_item` / `search_workitem`; self-hosted Azure DevOps Server (`@tiberriver256/mcp-server-azure-devops`) `get_work_item` / `search_work_items` — use whichever the attached server exposes. Read title, description, acceptance criteria, linked items, the **Priority** field and the **parent link** (Feature / Epic title) — both feed the Dimension 1 priority and traceability checks. Title given → resolve to exactly one ID; zero or multiple matches → ask the user (show candidates), never guess. On **401/403** STOP and report: **401 or "anonymous access" (`TF400813`)** → the PAT variable is empty in the MCP server's process (VS Code was not fully restarted after the variable was created) → ask the user to **fully quit VS Code (all windows) and relaunch** — a window reload or an `/mcp` reconnect does not help; still 401 after that → the token expired or was revoked → they re-run `set-azure-devops-pat.ps1` / `.sh` (skill 0) and relaunch again. You cannot connect or disconnect MCP servers yourself, so always ask and wait, then retry once; 403 → missing scope on the PAT. Never ask for the token in chat |
 | **Word document** (`.docx` path or reference) | Read via the docx MCP: `open_document(path, document_handle)` first (one unique handle per document), then `export_markdown` — or `get_body_text` when markdown export fails — as the review material, and `get_document_outline` / `get_headings` to detect story boundaries for Multi-Story Splitting. Then run *Embedded figures* below before rating. The same document later receives the findings as Word comments (*Word write-back* below). If the `docx` MCP is not attached, ask the user to export to markdown/text or paste the content (then no write-back is possible — say so) |
 | **Direct text** (requirement/PRD pasted inline) | Use the provided content directly |
 | **Small spec file** (one user story) | Read the file directly |
@@ -549,7 +549,7 @@ Then:
 
 ---
 
-## Output Location — `link-qc-1-generate-update-testing-structure` layout
+## Output Location — `link-qc-0-setup-qa-project-foundation` layout
 
 All output goes under `Testing/Requirements/` and is **review reports only — at most two files
 per spec per role**: the business review file (always) and the technical review file (only when
@@ -583,7 +583,7 @@ Rules:
    these.
 1. Create the folder if missing. If `Testing/` does not exist, create only the needed
    `Testing/Requirements/…` subtree and tell the user to run
-   `/link-qc-1-generate-update-testing-structure` (never invoke it yourself — see the manifest
+   `/link-qc-0-setup-qa-project-foundation` (never invoke it yourself — see the manifest
    block) — **never fall back to `test/reviews/`** or any other location.
 2. **No requirement file is ever written.** The skill never creates, regenerates or edits a
    `REQ-*.md`, a spec or a story — the requirement is the source of truth and only the PO
@@ -1225,6 +1225,14 @@ the spread for all ACs in the story line, and use these priorities in **Test Cov
 `🔴 High — 2 High · 3 Medium · 1 Low ACs`).
 
 **Rate:** `🔴 High` / `🟡 Medium` / `🟢 Low`
+
+**Test strategy (optional):** if `Testing/Test-Strategy/detailed-testing-plan.md` exists (folder: manifest `paths.testStrategy`), take each requirement's priority from its section 5.1; none → work as without one and say `strategy: not used`. Never ask, stop or write there.
+With priorities: rate every AC yourself first, exactly as above. Then, beside each AC the plan rates
+Critical or High, add `strategy: Critical` / `strategy: High` to its risk note; where your own level
+differs, say so in one line under the story rating — your rating, findings and verdict do not change.
+A gap the strategy already holds as an open question (`questions-and-assumptions.md` beside the
+plan; an older strategy: `test-strategy.md` section 4.4) is cited by
+its `Q-###` in your question, not asked as a new one.
 
 ### Dimension 7: Correctness
 

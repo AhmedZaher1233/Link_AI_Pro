@@ -1,50 +1,50 @@
 ---
-description: Pull the latest QA skills (1-16, 3L, 4L and 5L) and this command from the canonical GitHub repo AhmedZaher1233/Link_AI_Pro into the current project's .claude/skills/, migrate .mcp.json from the legacy `word` MCP (office-word-mcp-server) to the `docx` MCP (docx-mcp-server, pinned `--with mcp<2`), and — only with --tools — install playwright-cli + its browser for skills 4 and 5b and Pillow + numpy for link-qc-6-ui-testing (when Python exists). Use in ANY project. Args: [skill names…] [--dry-run] [--branch <name>] [--force] [--no-mcp] [--tools]. By default it DELETES our Link skill folders and downloads them fresh — only after the user confirms; other skills and files are never deleted.
-argument-hint: "[link-qc-1-generate-update-testing-structure … link-qc-4-validate-manual-test-cases-cli … link-qc-5-test-run-automation link-qc-13-test-run-manual-cli link-qc-5L-test-run-automation-lite … link-qc-11-discover-business-rules link-qc-12-adhd-output-style … link-qc-15-azure-self-hosted-agent-setup link-qc-16-azure-classic-playwright-pipeline] [--dry-run] [--branch main] [--force] [--no-mcp] [--tools]"
+description: Pull the latest QA skills (the seventeen `link-qc-…` folders) and this command from the canonical GitHub repo AhmedZaher1233/Link_AI_Pro into the current project's .claude/skills/, migrate .mcp.json from the legacy `word` MCP (office-word-mcp-server) to the `docx` MCP (docx-mcp-server, pinned `--with mcp<2`), and — only with --tools — install playwright-cli + its browser for skills 5.1, 8, 9 and 13 and Pillow + numpy for link-qc-6-audit-ui-against-design (when Python exists). Use in ANY project. Args: [skill names…] [--dry-run] [--branch <name>] [--force] [--no-mcp] [--tools]. By default it DELETES our Link skill folders and downloads them fresh — only after the user confirms; other skills and files are never deleted.
+argument-hint: "[link-qc-0-setup-qa-project-foundation … link-qc-5.1-validate-test-cases-live-in-app-lite … link-qc-5.2-automate-and-run-playwright-tests-lite … link-qc-13-run-manual-tests-with-playwright-cli … link-qc-11-find-undocumented-business-rules link-qc-12-adhd-friendly-chat-output … link-qc-15-setup-azure-devops-self-hosted-agent link-qc-16-create-azure-classic-playwright-pipeline link-qc-9-check-spelling-and-grammar-arabic-english link-qc-4-plan-and-run-all-tests-for-a-spec] [--dry-run] [--branch main] [--force] [--no-mcp] [--tools]"
 allowed-tools: Bash(node *sync-qa-skills.mjs*), Bash(curl *), Bash(mkdir *), Read, Glob, Grep
 ---
 
 # /sync-skills — update the QA skills in this project from the source repo
 
 Source of truth: `https://github.com/AhmedZaher1233/Link_AI_Pro` (branch `main` unless
-`--branch` is given). It owns every skill folder listed in `lib.mjs` `SKILLS` (1-16, 3L, 4L and 5L, all sub-folders), this command, — inside
+`--branch` is given). It owns every skill folder listed in `lib.mjs` `SKILLS` (seventeen folders, all sub-folders), this command, — inside
 `.mcp.json` — only the `docx` MCP entry plus any legacy `word` entry it replaces, and — only when
 `--tools` is given — the global `@playwright/cli` package, its chromium browser, the
-`.playwright-cli/` line of `.gitignore` (the browser tool of skills 4 and 5b)
-and the Python packages `pillow` + `numpy` when an interpreter already exists (link-qc-6-ui-testing's
+`.playwright-cli/` line of `.gitignore` (the browser tool of skills 5.1, 8, 9 and 13)
+and the Python packages `pillow` + `numpy` when an interpreter already exists (link-qc-6-audit-ui-against-design's
 static-image annotation; live URLs need none).
-**The only implementation is** `.claude/skills/link-qc-1-generate-update-testing-structure/scripts/sync-qa-skills.mjs`
+**The only implementation is** `.claude/skills/link-qc-0-setup-qa-project-foundation/scripts/sync-qa-skills.mjs`
 — this command is a thin wrapper around it. Never re-implement the sync in prose.
 
 Arguments: `$ARGUMENTS`
-- No skill names → every skill in `SKILLS` (1-16, 3L, 4L and 5L) + this command.
+- No skill names → every skill in `SKILLS` + this command.
 - Skill folder names → `--only <name>` for each.
 - `--dry-run` → run the script with `--check` (read-only, nothing copied).
 - `--force` → overwrite files that have local edits (update-only answer only).
 - `--branch <name>` → passed through.
 - `--no-mcp` → leave `.mcp.json` untouched (skills only).
-- `--tools` → also install the optional tools: playwright-cli for skills 4 and 5b, and Pillow + numpy for link-qc-6-ui-testing when a Python interpreter already exists (passed through to `--apply`; `--check` only plans it). Without it nothing is installed — every other skill needs none of it.
+- `--tools` → also install the optional tools: playwright-cli for skills 5.1, 5b, 8 and 9, and Pillow + numpy for link-qc-6-audit-ui-against-design when a Python interpreter already exists (passed through to `--apply`; `--check` only plans it). Without it nothing is installed — every other skill needs none of it.
 
 **`.mcp.json` migration (default on `--apply`):** the legacy `word` server (`office-word-mcp-server`,
 read-only comments) is superseded by the `docx` server (`docx-mcp-server` — real Word review comments,
-threads, track changes, used by skills 2/3). The script removes every legacy `word` entry and
+threads, track changes, used by skill 2). The script removes every legacy `word` entry and
 adds or re-pins the `docx` entry with the absolute `uvx` path and the mandatory `--with "mcp<2"`
 (the package declares an unpinned `mcp` dependency; `mcp` 2.x breaks the server on import). No other
 server is ever changed — not `azure-devops`, not the optional `azure-devops-attachments` entry, and never
-its launcher `.claude/mcp-launchers/azure-devops-attachments.cjs` (skill 1 Mode B copies and refreshes
+its launcher `.claude/mcp-launchers/azure-devops-attachments.cjs` (skill 0 Mode B copies and refreshes
 that); a `.mcp.json` that does not parse is left alone and reported.
 
 ## Steps
 
-1. **Locate the script.** If `.claude/skills/link-qc-1-generate-update-testing-structure/scripts/sync-qa-skills.mjs`
+1. **Locate the script.** If `.claude/skills/link-qc-0-setup-qa-project-foundation/scripts/sync-qa-skills.mjs`
    (or the same path under a legacy uppercase `.claude/Skills/`) is missing, bootstrap it — one
    time, from the project root:
 
    ```bash
-   mkdir -p .claude/skills/link-qc-1-generate-update-testing-structure/scripts
+   mkdir -p .claude/skills/link-qc-0-setup-qa-project-foundation/scripts
    for f in lib.mjs sync-qa-skills.mjs; do
-     curl -fsSL -o ".claude/skills/link-qc-1-generate-update-testing-structure/scripts/$f" \
-       "https://raw.githubusercontent.com/AhmedZaher1233/Link_AI_Pro/main/.claude/skills/link-qc-1-generate-update-testing-structure/scripts/$f"
+     curl -fsSL -o ".claude/skills/link-qc-0-setup-qa-project-foundation/scripts/$f" \
+       "https://raw.githubusercontent.com/AhmedZaher1233/Link_AI_Pro/main/.claude/skills/link-qc-0-setup-qa-project-foundation/scripts/$f"
    done
    ```
 
@@ -70,8 +70,8 @@ that); a `.mcp.json` that does not parse is left alone and reported.
 3. **Run it** from the project root, passing the mapped arguments:
 
    ```bash
-   node .claude/skills/link-qc-1-generate-update-testing-structure/scripts/sync-qa-skills.mjs --check --pretty [--branch X] [--only …]
-   node .claude/skills/link-qc-1-generate-update-testing-structure/scripts/sync-qa-skills.mjs --apply --pretty [--replace --yes | --force] [--branch X] [--only …]
+   node .claude/skills/link-qc-0-setup-qa-project-foundation/scripts/sync-qa-skills.mjs --check --pretty [--branch X] [--only …]
+   node .claude/skills/link-qc-0-setup-qa-project-foundation/scripts/sync-qa-skills.mjs --apply --pretty [--replace --yes | --force] [--branch X] [--only …]
    ```
 
    Always run `--check` first and show the result; without `--dry-run`, follow with `--apply` per the
@@ -85,12 +85,12 @@ that); a `.mcp.json` that does not parse is left alone and reported.
    failure — `replace-failed`). Plain `--apply` (update only) skips files with uncommitted
    local edits unless `--force` and never deletes local-only files (a folder carrying a pre-`link-qc-N` name from an
    earlier release — `lib.mjs` `SKILL_RENAMES` — is the one exception in both modes: `--apply` removes it once its replacement
-   is in place and reports it under `legacy-removed`; a RETIRED folder — mapped to `null`, e.g. the deleted publish skill
-   `link-qc-4-publish-test-cases-azure` — has no replacement, is never downloaded again and is removed at once). It never touches anything
+   is in place and reports it under `legacy-removed`; a RETIRED folder — mapped to `null`: the deleted publish skill
+   `link-qc-4-publish-test-cases-azure` and the retired full skills 3, 4, 5, 7 and 8 — has no replacement, is never downloaded again and is removed at once). It never touches anything
    outside `.claude/skills/`, this command, the `docx` / legacy `word` entries of `.mcp.json`
    (see the migration note above; `--no-mcp` disables it; never `.claude/mcp-launchers/`) and — with `--tools` only — the
    optional tools (`npm install -g @playwright/cli@latest`, `playwright-cli install-browser`,
-   the `.playwright-cli/` gitignore line for skills 4 and 5b; `pip install pillow numpy` for link-qc-6-ui-testing when
+   the `.playwright-cli/` gitignore line for skills 5.1, 8, 9 and 13; `pip install pillow numpy` for link-qc-6-audit-ui-against-design when
    Python exists). A failed tool step is reported as `tool-failed` and never stops the skills copy.
 
 4. **Report** the script's `summary`, `applied` (`replaced` / `installed` / `legacy-removed` / `replace-failed` per folder), `localOnlySkills`, `legacySkills`, `mcp` and `hint` fields as a short
@@ -106,14 +106,14 @@ that); a `.mcp.json` that does not parse is left alone and reported.
    and one tools line from the `tools` field:
    `tools: playwright-cli {version | installed now | not installed | failed: …} · browser {cached | installed now | —} · gitignore {ok | added | —} · python {ready | packages installed now | packages missing | absent}`
    (without `--tools` the planned actions are shown as "planned with --tools"; a `tool-failed`
-   entry names the failing step and the fix — `/link-qc-1-generate-update-testing-structure repair`).
+   entry names the failing step and the fix — `/link-qc-0-setup-qa-project-foundation repair`).
    (`--dry-run` shows the *planned* actions, e.g. `remove:word, add:docx`). If `reloadRequired` is
    true, tell the user to **reload the Claude Code session** so the new versions are picked up, and
    — when an `mcp-*` action ran — to approve the new `docx` server via `/mcp` (a reload covers
    server entries and skills; only a NEW environment variable, e.g. the Azure DevOps PAT, needs a
-   full quit + relaunch of VS Code — that is skill 1's business, never this command's). The
+   full quit + relaunch of VS Code — that is skill 0's business, never this command's). The
    `azure-devops` entry (cloud or self-hosted), the optional `azure-devops-attachments` entry and its
-   launcher `.claude/mcp-launchers/azure-devops-attachments.cjs` are never touched by the sync (skill 1
+   launcher `.claude/mcp-launchers/azure-devops-attachments.cjs` are never touched by the sync (skill 0
    Mode B owns them; `validate-setup.mjs` reports an outdated launcher). If `mcp.uvxFound` is
    false, relay the install hint (`uv` is required for the docx server). In `--dry-run` mode the
    header reads `⟳ Dry run — nothing copied`.

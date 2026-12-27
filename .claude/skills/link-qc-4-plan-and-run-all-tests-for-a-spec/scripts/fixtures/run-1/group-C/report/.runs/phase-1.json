@@ -1,0 +1,44 @@
+{
+ "schema": "skill6-run/1",
+ "phase": 1,
+ "status": "complete",
+ "feature": "orders",
+ "framework": "manual-cli",
+ "environment": "test",
+ "started_at": "2026-01-12T08:00:00Z",
+ "total_duration_ms": 7000,
+ "results_root": ".",
+ "screenshots_root": "screenshots",
+ "results": [
+  {
+   "tc_id": "TC-013",
+   "req_id": "REQ-4",
+   "test_name": "A Viewer sees the Orders list",
+   "status": "PASS",
+   "duration_ms": 7000,
+   "classification": "—",
+   "error_message": null,
+   "run_group": "positive",
+   "evidence_screenshot": "screenshots/phase-1/TC-013/manual-cli--none--r0/attempt-1.png",
+   "failure_screenshot": null,
+   "missing_variants": [],
+   "variants": [
+    {
+     "variant_slug": "manual-cli--none--r0",
+     "project": "manual-cli",
+     "final_status": "PASS",
+     "duration_ms": 7000,
+     "attempts": [
+      {
+       "attempt": 1,
+       "stage": "positive",
+       "status": "PASS",
+       "evidence_screenshot": "screenshots/phase-1/TC-013/manual-cli--none--r0/attempt-1.png",
+       "failure_screenshot": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

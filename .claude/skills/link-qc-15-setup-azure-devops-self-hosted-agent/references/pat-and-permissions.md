@@ -25,7 +25,7 @@ Create it at `https://dev.azure.com/<org>/_usersSettings/tokens` (User settings 
    - Both `mcpServers` (Claude Code) and `servers` (VS Code) layouts are read. Whole-line `//` comments are allowed.
    - `${VAR}`, `${VAR:-default}` and `${env:VAR}` values are expanded from the environment (Process, User, Machine). Other placeholders such as VS Code `${input:...}` are skipped.
    - The optional `azure-devops-attachments` entry is never read. A value in the suite's encoded form `base64(":" + PAT)` - what a cloud entry's `${AZURE_DEVOPS_PAT_B64}` resolves to - is decoded to the PAT before it is used (`ConvertFrom-EncodedPat`).
-2. **Environment variables.** The one named by `-PatEnvVar`, then `AZURE_DEVOPS_PAT` and `AZURE_DEVOPS_PAT_B64` (the two that skill 1's `set-azure-devops-pat` script stores; the second is decoded), then `AZDO_PAT`, `AZURE_DEVOPS_EXT_PAT`, `PERSONAL_ACCESS_TOKEN`, each at Process, User and Machine (system) scope. A variable set at User or Machine scope after Claude Code started is still found, because the scripts read the registry-backed scopes directly.
+2. **Environment variables.** The one named by `-PatEnvVar`, then `AZURE_DEVOPS_PAT` and `AZURE_DEVOPS_PAT_B64` (the two that skill 0's `set-azure-devops-pat` script stores; the second is decoded), then `AZDO_PAT`, `AZURE_DEVOPS_EXT_PAT`, `PERSONAL_ACCESS_TOKEN`, each at Process, User and Machine (system) scope. A variable set at User or Machine scope after Claude Code started is still found, because the scripts read the registry-backed scopes directly.
 3. **Windows Credential Manager.** The generic credential `AzDoAgentSetup:<host><path>` (e.g. `AzDoAgentSetup:dev.azure.com/contoso`), then `AzDoAgentSetup`, or the name given with `-CredentialTarget`.
 4. **SecretManagement.** The `Microsoft.PowerShell.SecretManagement` secret `AzDoAgentSetupPat`, if that module and an unlocked vault exist.
 
@@ -40,15 +40,15 @@ A typical cause is a stale token left in `.mcp.json` after the user rotated thei
 
 ## Recommended way for the user to provide it
 
-**The suite's way (preferred).** The user runs skill 1's script **in their own PowerShell window**. One hidden prompt stores the PAT as the user-level variables `AZURE_DEVOPS_PAT_B64` and `AZURE_DEVOPS_PAT`, which every Link QC skill reads:
+**The suite's way (preferred).** The user runs skill 0's script **in their own PowerShell window**. One hidden prompt stores the PAT as the user-level variables `AZURE_DEVOPS_PAT_B64` and `AZURE_DEVOPS_PAT`, which every Link QC skill reads:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".claude\skills\link-qc-1-generate-update-testing-structure\scripts\set-azure-devops-pat.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File ".claude\skills\link-qc-0-setup-qa-project-foundation\scripts\set-azure-devops-pat.ps1"
 ```
 
 The suite's shared PAT was created for work items and test plans: for this setup the user adds **Agent Pools (Read & manage)** to it (a PAT's scopes can be edited) and may remove the scope again afterwards.
 
-**For this skill only (Windows Credential Manager).** Where skill 1 is not installed, or the user wants a separate short-lived token, they run this in their own PowerShell window (it uses a hidden prompt, validates the PAT, then stores it):
+**For this skill only (Windows Credential Manager).** Where skill 0 is not installed, or the user wants a separate short-lived token, they run this in their own PowerShell window (it uses a hidden prompt, validates the PAT, then stores it):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\Set-AzDoPat.ps1" -Organization contoso
@@ -63,6 +63,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>\scripts\Set-AzDoPat
 ## Rules
 
 - Never ask the user to paste the PAT into the chat, and never put it in a command line, file, or script argument. Claude Code transcripts and process listings would capture it.
-- If the user pastes a PAT into the chat anyway: do not repeat it, do not use it in a command, tell them it is now in the conversation history and should be revoked once setup is done, and steer them to skill 1's `set-azure-devops-pat.ps1` (or `Set-AzDoPat.ps1`).
+- If the user pastes a PAT into the chat anyway: do not repeat it, do not use it in a command, tell them it is now in the conversation history and should be revoked once setup is done, and steer them to skill 0's `set-azure-devops-pat.ps1` (or `Set-AzDoPat.ps1`).
 - The scripts pass the PAT to `config.cmd` only through the `VSTS_AGENT_INPUT_TOKEN` environment variable of the child process and clear it immediately after. Output and logs are redacted.
 - Azure DevOps answers an invalid PAT with HTTP 203 and an HTML sign-in page instead of 401. The scripts treat this as `AUTH_FAILED`; do not interpret it as a network problem.

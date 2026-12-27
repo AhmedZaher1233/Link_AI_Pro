@@ -145,6 +145,9 @@ export function flattenReport(report) {
           error: (last.errors && last.errors[0] && (last.errors[0].message || last.errors[0].value))
             || (last.error && (last.error.message || last.error.value)) || '',
           stack: (last.error && last.error.stack) || '',
+          executed: results.length > 0, // false = Playwright never started it (failed setup project, time limit)
+          annotations: [...(t.annotations || []), ...(last.annotations || [])],
+          attachments: (last.attachments || []).filter((x) => x && x.path).map((x) => ({ name: x.name, contentType: x.contentType, path: x.path })),
         });
       }
     }

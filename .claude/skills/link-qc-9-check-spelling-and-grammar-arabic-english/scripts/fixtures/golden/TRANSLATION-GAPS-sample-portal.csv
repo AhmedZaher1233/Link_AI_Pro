@@ -1,0 +1,3 @@
+﻿gap_id,key,gap,arabic_value,english_value,source,priority
+TG-1,orders.export,missing in Arabic,,Export orders,src/i18n/en.json:91,Medium
+TG-2,auth.login.button,not translated,Login,Login,src/i18n/ar.json:8,High

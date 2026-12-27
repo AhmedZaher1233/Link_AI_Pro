@@ -29,8 +29,11 @@ const TRACKER = fx('tracker', 'TC-STATUS-TRACKER-create-order.md');
 const TRACKER_MISMATCH = fx('tracker', 'TC-STATUS-TRACKER-create-order.mismatch.md');
 const GOLDEN_TRACKER = fx('golden', 'TEST-RUN-REPORT-create-order.tracker.html');
 
-/** The two skill folders that own a byte-identical copy of the run-report renderer, this harness, scan-lib, both templates and fixtures/run-report/. */
-const RUN_REPORT_SKILLS = ['link-qc-5-test-run-automation', 'link-qc-13-test-run-manual-cli'];
+/** This skill owns the run-report renderer, this harness, the body template and fixtures/run-report/. The report shell and the renderer kit are
+ *  single copies owned here too. One thing stays byte-identical with a sibling: scan-lib.mjs with skill 5.2. The sibling is looked up under its
+ *  project folder name and its plugin (short) name; absent → the case is skipped. */
+const siblingDir = (...names) => names.map((n) => path.resolve(here, '..', '..', n)).find((d) => fs.existsSync(d)) || null;
+const SKILL_52 = ['link-qc-5.2-automate-and-run-playwright-tests-lite', '5.2-automate-and-run-playwright-tests-lite'];
 const cases = []; const fail = [];
 function check(name, problems, detail) { cases.push({ case: name, ok: problems.length === 0, problems, detail }); if (problems.length) fail.push({ case: name, problems }); }
 /** A temporary copy of the whole automation tree, so `../../screenshots/…` links resolve exactly as in a project. */
@@ -559,27 +562,9 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
   check('25 one shell per page: one style, one script, one viewer, one comment box per item', p, { boxes: want });
 }
 
-/* 26 — MIRROR: assets/report-shell.template.html and the renderer kit are byte-identical with skills 3 / 4 (and the other run-report folder, 5 ↔ 5b) where installed. */
-{
-  const skillDir = path.resolve(here, '..');
-  const sibs = ['link-qc-3-generate-manual-test-cases', 'link-qc-4-validate-manual-test-cases-cli', ...RUN_REPORT_SKILLS].filter((s) => s !== path.basename(skillDir)).map((s) => path.join(skillDir, '..', s)).filter((d) => fs.existsSync(d));
-  if (!sibs.length) cases.push({ case: '26 shell mirror with skills 3 / 4', ok: true, skipped: true, problems: [], detail: 'no sibling installed — nothing to compare' });
-  else {
-    const p = [];
-    const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-    const kit = (f) => { const s = read(f); const i = s.indexOf('/* ==== report-shell kit — BEGIN'); const j = s.indexOf('/* ==== report-shell kit — END ==== */'); return i >= 0 && j > i ? s.slice(i, j) : null; };
-    const mine = kit(SCRIPT); if (!mine) p.push('report-shell kit markers missing in render-run-report.mjs');
-    for (const d of sibs) {
-      const n = path.basename(d); const b = path.join(d, 'assets', 'report-shell.template.html');
-      if (!fs.existsSync(b)) p.push(n + ': no assets/report-shell.template.html'); else if (sha(b) !== sha(SHELL_PATH)) p.push(n + ': report shell differs');
-      const rf = fs.existsSync(path.join(d, 'scripts', 'render-tc-review.mjs')) ? 'render-tc-review.mjs' : 'render-run-report.mjs';
-      const k = kit(path.join(d, 'scripts', rf)); if (mine && k !== mine) p.push(n + ': renderer kit differs');
-    }
-    check('26 shell mirror with skills 3 / 4', p, { siblings: sibs.map((d) => path.basename(d)) });
-  }
-}
+/* 26 — retired 2026-12-23: the shell mirror with skill 4. The report shell and the renderer kit have one home now — this skill. */
 
-/* 27 — classification catalogue: `ai_rubric_failure` (written only by the manual CLI run, skill 5b) is in the catalogue; a misspelt one still warns, never BLOCKs. */
+/* 27 — classification catalogue: `ai_rubric_failure` (written only by a manual run) is in the catalogue; a misspelt one still warns, never BLOCKs. */
 {
   const ROW = '| TC-010 | REQ-03 | Delete a draft order | PASS | serial:orders | 00:00:50 | — |';
   const base = render({ reportPath: REPORT, root: here });
@@ -595,26 +580,25 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
   check('27 ai_rubric_failure classification', p, { w1: wkinds(r1), w2: wkinds(r2) });
 }
 
-/* 28 — MIRROR 5 ↔ 5b: the renderer, this harness, scan-lib, both templates and every file under fixtures/run-report/ are byte-identical in the other run-report skill folder when it is installed. */
+/* 28 — MIRROR: scripts/scan-lib.mjs is byte-identical with skill 5.2's copy when it is installed (the renderer, this harness, the body template and fixtures/run-report/ have one home — this skill). */
 {
-  const skillDir = path.resolve(here, '..'); const me = path.basename(skillDir);
-  const others = RUN_REPORT_SKILLS.filter((s) => s !== me).map((s) => path.join(skillDir, '..', s)).filter((d) => fs.existsSync(d));
-  if (!others.length) cases.push({ case: '28 run-report mirror 5 ↔ 5b', ok: true, skipped: true, problems: [], detail: 'the other run-report skill folder is not installed — nothing to compare' });
+  const skillDir = path.resolve(here, '..');
+  const others = [siblingDir(...SKILL_52)].filter((d) => d && d !== skillDir);
+  if (!others.length) cases.push({ case: '28 scan-lib mirror with skill 5.2', ok: true, skipped: true, problems: [], detail: 'skill 5.2 is not installed — nothing to compare' });
   else {
     const p = [];
     const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-    const fixed = ['scripts/render-run-report.mjs', 'scripts/selftest-run-report.mjs', 'scripts/scan-lib.mjs', 'assets/run-report.template.html', 'assets/report-shell.template.html'];
-    const rel = listFiles(path.join(here, 'fixtures', 'run-report')).map((f) => path.relative(skillDir, f).split(path.sep).join('/'));
+    const fixed = ['scripts/scan-lib.mjs'];
     for (const d of others) {
       const n = path.basename(d);
-      for (const f of [...fixed, ...rel]) { const a = path.join(skillDir, f); const b = path.join(d, f); if (!fs.existsSync(b)) p.push(n + ': missing ' + f); else if (sha(a) !== sha(b)) p.push(n + ': differs ' + f); }
-      for (const f of listFiles(path.join(d, 'scripts', 'fixtures', 'run-report')).map((f) => path.relative(d, f).split(path.sep).join('/'))) if (!rel.includes(f)) p.push(n + ': extra fixture file ' + f);
+      for (const f of fixed) { const a = path.join(skillDir, f); const b = path.join(d, f); if (!fs.existsSync(b)) p.push(n + ': missing ' + f); else if (sha(a) !== sha(b)) p.push(n + ': differs ' + f); }
+      for (const f of ['scripts/render-run-report.mjs', 'assets/run-report.template.html']) if (fs.existsSync(path.join(d, f))) p.push(n + ': a second ' + f + ' — the run-report renderer has one home');
     }
-    check('28 run-report mirror 5 ↔ 5b', p, { siblings: others.map((d) => path.basename(d)), files: fixed.length + rel.length });
+    check('28 scan-lib mirror with skill 5.2', p, { siblings: others.map((d) => path.basename(d)), files: fixed.length });
   }
 }
 
-/* 29 — test-data readiness decisions (skills 5 and 5b): READY / prepared (api|ui|db) / skip — data_missing / skip — not creatable / skip — QC declined are counted per phase and shown under the verdict; the legacy bare words still parse; another word warns, never BLOCKs; a bare `all ready` body renders as the verdict. */
+/* 29 — test-data readiness decisions: READY / prepared (api|ui|db) / skip — data_missing / skip — not creatable / skip — QC declined are counted per phase and shown under the verdict; the legacy bare words still parse; another word warns, never BLOCKs; a bare `all ready` body renders as the verdict. */
 {
   const p = [];
   const base = render({ reportPath: REPORT, root: here });
@@ -834,11 +818,11 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
   check('35 NO VERDICT smoke gate accepted and never GREEN', p, {});
 }
 
-/* 36 — skill 9's in-place retest of the LATEST phase (link-qc-9-retesting references/report-update.md): BUG-2 / TC-007 retested
+/* 36 — skill 8's in-place retest of the LATEST phase (link-qc-8-retest-fixed-bugs references/report-update.md): BUG-2 / TC-007 retested
       through the automation, INCOMPLETE → PASS, on the fixture's 1.x run file AND on a 2.0 run file (an `Acceptance` bullet,
       `acceptance` in the run file, gate records A / B beside it). Both render PASS with no mismatch and none of the warnings
       the edit could cause; the page is rendered WITHOUT --gate (the B record certifies the phase as published before the
-      retest — skill 9 never edits it and never hashes it into the amended page); the gate records stay byte-identical. */
+      retest — skill 8 never edits it and never hashes it into the amended page); the gate records stay byte-identical. */
 {
   const p = [];
   const V = '../../screenshots/US-1234-create-order/phase-2/TC-007/';
@@ -847,33 +831,33 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
     const head = s.slice(0, at).replace('**Latest results:** 2 passed · 0 failed · 1 incomplete · 1 skipped · 0 not run · 1 partial of 5 TCs', '**Latest results:** 3 passed · 0 failed · 0 incomplete · 1 skipped · 0 not run · 1 partial of 5 TCs')
       .replace('| 2 | 2026-09-21 | INCOMPLETE | 2 | 0 | 1 | 1 | 0 | 1 | 5 | 00:05:12 | BUG-1, BUG-2 |', '| 2 | 2026-09-21 | INCOMPLETE | 3 | 0 | 0 | 1 | 0 | 1 | 5 | 00:05:12 | BUG-1, BUG-2 |');
     const ph = s.slice(at)
-      .replace('- **Previous phase:** .runs/phase-1.json\n', '- **Previous phase:** .runs/phase-1.json\n- **Retest:** 2026-09-22 — skill 9 · 1 automation re-run · 0 playwright-cli · 1 passed · 0 failed · 0 unobserved · BUG-2 resolved\n')
-      .replace('| Negative | 1 | 0 | 0 | 0 | 1 | 0 | 0 |\n| **Total** | 5 | 2 | 0 | 1 | 1 | 0 | 1 |', '| Negative | 1 | 0 | 0 | 0 | 1 | 0 | 0 |\n| Positive (retest — skill 9) | 1 | 1 | 0 | 0 | 0 | 0 | 0 |\n| **Total** | 5 | 3 | 0 | 0 | 1 | 0 | 1 |')
+      .replace('- **Previous phase:** .runs/phase-1.json\n', '- **Previous phase:** .runs/phase-1.json\n- **Retest:** 2026-09-22 — skill 8 · 1 automation re-run · 0 playwright-cli · 1 passed · 0 failed · 0 unobserved · BUG-2 resolved\n')
+      .replace('| Negative | 1 | 0 | 0 | 0 | 1 | 0 | 0 |\n| **Total** | 5 | 2 | 0 | 1 | 1 | 0 | 1 |', '| Negative | 1 | 0 | 0 | 0 | 1 | 0 | 0 |\n| Positive (retest — skill 8) | 1 | 1 | 0 | 0 | 0 | 0 | 0 |\n| **Total** | 5 | 3 | 0 | 0 | 1 | 0 | 1 |')
       .replace('| TC-007 | REQ-02 | Order total recalculates | INCOMPLETE | parallel | 00:00:58 | incomplete: chromium--variation-b--r0 | [attempt-1.png](' + V + 'chromium--variation-a--r0/attempt-1.png) |',
         '| TC-007 | REQ-02 | Order total recalculates | PASS | parallel | 00:01:02 | — | [attempt-2.png](' + V + 'chromium--variation-a--r0/attempt-2.png) · [attempt-1.png](' + V + 'chromium--variation-b--r0/attempt-1.png) · [attempt-1.png](' + V + 'chromium--variation-a--r0/attempt-1.png) |')
       .replace('OrderTotal.ts line 42 sums lineTotal only | INCOMPLETE |', 'OrderTotal.ts line 42 sums lineTotal only | PASS |')
       .replace('| BUG-2 | TC-007 | Medium | open |', '| BUG-2 | TC-007 | Medium | resolved (phase 2) |')
-      .replace(/\s*$/, '\n- TC-007 INCOMPLETE → PASS — skill 9 retest 2026-09-22 (automation re-run, attempt 2, BUG-2); phase 2 updated in place\n');
+      .replace(/\s*$/, '\n- TC-007 INCOMPLETE → PASS — skill 8 retest 2026-09-22 (automation re-run, attempt 2, BUG-2); phase 2 updated in place\n');
     return head + ph;
   };
   const retestBugs = (s) => s.replace('**Bugs:** 1 open · 1 resolved · 0 not checked this run of 2', '**Bugs:** 0 open · 2 resolved · 0 not checked this run of 2')
     .replace('- **Status:** open', '- **Status:** resolved (phase 2)')
-    .replace('  - phase 2 — FAIL: first seen while variation B was being investigated', '  - phase 2 — FAIL: first seen while variation B was being investigated\n  - phase 2 — PASS: retest by skill 9 on 2026-09-22 (automation re-run, attempt 2) on UAT, build 4.12.2 — [attempt-2.png](' + V + 'chromium--variation-a--r0/attempt-2.png)');
+    .replace('  - phase 2 — FAIL: first seen while variation B was being investigated', '  - phase 2 — FAIL: first seen while variation B was being investigated\n  - phase 2 — PASS: retest by skill 8 on 2026-09-22 (automation re-run, attempt 2) on UAT, build 4.12.2 — [attempt-2.png](' + V + 'chromium--variation-a--r0/attempt-2.png)');
   const retestRun = (j) => {
     const r = j.results.find((x) => x.tc_id === 'TC-007');
     const ev = (v, a) => 'screenshots/US-1234-create-order/phase-2/TC-007/' + v + '/attempt-' + a + '.png';
     Object.assign(r, { status: 'PASS', classification: 'N/A', duration_ms: 62000, evidence_screenshot: ev('chromium--variation-a--r0', 2), attempts: 3, missing_variants: [], retest: { at: '2026-09-22T10:00:00Z', bug: 'BUG-2', before: 'INCOMPLETE', after: 'PASS', way: 'automation' } });
     const a = r.variants.find((v) => v.variant_slug === 'chromium--variation-a--r0');
-    a.attempts.push({ attempt: 2, stage: 'positive · retest (skill 9)', status: 'PASS', evidence_screenshot: ev('chromium--variation-a--r0', 2), failure_screenshot: null, run: 'retest', started_at: '2026-09-22T10:00:00Z' });
-    r.variants.push({ variant_slug: 'chromium--variation-b--r0', project: 'chromium', final_status: 'PASS', duration_ms: 61000, attempts: [{ attempt: 1, stage: 'positive · retest (skill 9)', status: 'PASS', evidence_screenshot: ev('chromium--variation-b--r0', 1), failure_screenshot: null, run: 'retest', started_at: '2026-09-22T10:01:00Z' }] });
+    a.attempts.push({ attempt: 2, stage: 'positive · retest (skill 8)', status: 'PASS', evidence_screenshot: ev('chromium--variation-a--r0', 2), failure_screenshot: null, run: 'retest', started_at: '2026-09-22T10:00:00Z' });
+    r.variants.push({ variant_slug: 'chromium--variation-b--r0', project: 'chromium', final_status: 'PASS', duration_ms: 61000, attempts: [{ attempt: 1, stage: 'positive · retest (skill 8)', status: 'PASS', evidence_screenshot: ev('chromium--variation-b--r0', 1), failure_screenshot: null, run: 'retest', started_at: '2026-09-22T10:01:00Z' }] });
     const t = j.merged.tcs.find((x) => x.tc_id === 'TC-007');
     Object.assign(t, { status: 'PASS', variant_slugs: t.required_variants.slice(), missing_variants: [] });
     Object.assign(j.totals, { passed: 3, incomplete: 0 });
     Object.assign(j.stages.positive, { passed: 2, incomplete: 0 });
     if (j.variant_totals) Object.assign(j.variant_totals, { passed: 4, not_run: 0 });
     j.bugs.find((b) => b.id === 'BUG-2').status = 'resolved (phase 2)';
-    j.deviations.push('TC-007 INCOMPLETE → PASS — skill 9 retest 2026-09-22 (automation re-run, attempt 2, BUG-2); phase 2 updated in place');
-    j.retests = (j.retests || []).concat([{ at: '2026-09-22T10:00:00Z', skill: 'link-qc-9-retesting', bug: 'BUG-2', source: 'BUG-REPORT-create-order.md', tc: 'TC-007', way: 'automation', environment: 'UAT', build: '4.12.2', before: 'INCOMPLETE', after: 'PASS', evidence: [ev('chromium--variation-a--r0', 2), ev('chromium--variation-b--r0', 1)], summary: 'reports/US-1234-create-order/artifacts/progress/rerun-positive-1.summary.json' }]);
+    j.deviations.push('TC-007 INCOMPLETE → PASS — skill 8 retest 2026-09-22 (automation re-run, attempt 2, BUG-2); phase 2 updated in place');
+    j.retests = (j.retests || []).concat([{ at: '2026-09-22T10:00:00Z', skill: 'link-qc-8-retest-fixed-bugs', bug: 'BUG-2', source: 'BUG-REPORT-create-order.md', tc: 'TC-007', way: 'automation', environment: 'UAT', build: '4.12.2', before: 'INCOMPLETE', after: 'PASS', evidence: [ev('chromium--variation-a--r0', 2), ev('chromium--variation-b--r0', 1)], summary: 'reports/US-1234-create-order/artifacts/progress/rerun-positive-1.summary.json' }]);
     return j;
   };
   const caused = ['unknown-classification', 'evidence-file-missing', 'evidence-path-not-relative'];
@@ -905,12 +889,12 @@ function listFiles(dir) { const out = []; const walk = (d) => { for (const e of 
       const ph2 = d.phases[1] || {};
       if (JSON.stringify(ph2.counts) !== JSON.stringify({ passed: 3, failed: 0, incomplete: 0, skipped: 1, notrun: 0, partial: 1, xfail: 0, total: 5 })) p.push(variant + ': phase 2 counts ' + JSON.stringify(ph2.counts));
       if (!d.bugs || d.bugs.open !== 0 || d.bugs.resolved !== 2) p.push(variant + ': bug counts ' + JSON.stringify(d.bugs));
-      if (!(r.html || '').includes('retest — skill 9')) p.push(variant + ': the retest stage row is not rendered');
+      if (!(r.html || '').includes('retest — skill 8')) p.push(variant + ': the retest stage row is not rendered');
       if (/ · gate=/.test(r.html || '') || /Gate record/.test(r.html || '')) p.push(variant + ': the amended page claims the gate record');
       for (const [f, text] of Object.entries(gates)) if (read(f) !== text) p.push(variant + ': a gate record changed: ' + path.basename(f));
     } finally { t.cleanup(); }
   }
-  check('36 skill 9 retest update of the latest phase: 1.x and 2.0 run files render PASS, no gate claim, gate records untouched', p, {});
+  check('36 skill 8 retest update of the latest phase: 1.x and 2.0 run files render PASS, no gate claim, gate records untouched', p, {});
 }
 
 /* 37 — 3.0 API / DB evidence: a `.record.json` link renders as "View record" with its channel kind, never as an <img>;

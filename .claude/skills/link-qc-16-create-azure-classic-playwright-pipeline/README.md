@@ -22,6 +22,7 @@ A Claude Code skill that sets up and maintains an **Azure DevOps Classic (design
 - **Retries failed tests based on the failure rate.** The first run always has retries off. If the failure rate is at or below `FailureRateThreshold`, only the failed tests are rerun, for up to `RetryCount` rounds. The threshold never decides pass or fail.
 - **Publishes results and reports, even when tests fail.** It publishes JUnit results to the **Tests** tab (one entry per test, final status) and two artifacts: **`Playwright-Report`** (the HTML report) and **`Playwright-Results`** (raw results).
 - **Protects Production.** It scans the exact branch, commit and module for code that writes or deletes data, then classifies the result as Safe, Potentially Unsafe, Unsafe or Unverified. A pipeline gate step blocks unsafe runs, every Production run needs its own explicit confirmation, and each run leaves a `Production-Audit` artifact.
+- **Runs one story for skill 5.2.** `/link-qc-5.2-automate-and-run-playwright-tests-lite … --run-on azure` pushes the story's tests to the tester's own branch, queues the team's pipeline for that environment and brings the results back into the normal report. One pipeline per environment, one build at a time, never Production (`references/story-run.md`).
 - **Validates with a real run.** With your approval, it queues a small Testing run first and checks the logs, the Tests tab and the artifacts. If API creation is blocked, it gives you manual steps for the Classic editor instead.
 
 ## 3. Prerequisites
@@ -29,14 +30,14 @@ A Claude Code skill that sets up and maintains an **Azure DevOps Classic (design
 **Azure DevOps**
 - Access to the organization and project, and to the repository that holds the automation.
 - Permission to create and edit **Classic build pipelines** and to read **Library** (variable groups).
-- An **agent pool** with at least one online agent. It can be Microsoft-hosted or self-hosted (Windows, Linux or macOS). To make a Windows machine a self-hosted agent, run `link-qc-15-azure-self-hosted-agent-setup` on that machine first.
+- An **agent pool** with at least one online agent. It can be Microsoft-hosted or self-hosted (Windows, Linux or macOS). To make a Windows machine a self-hosted agent, run `link-qc-15-setup-azure-devops-self-hosted-agent` on that machine first.
 - One variable group per target environment (Testing, Staging, Production – the names are yours), with every variable the tests need. Sensitive values must be stored as **secret** variables.
 
 **Personal Access Token (PAT)**
-- The one skill 1 stored: run `set-azure-devops-pat.ps1` / `.sh` from `link-qc-1-generate-update-testing-structure/scripts/` in your own terminal (it saves `AZURE_DEVOPS_PAT_B64` and `AZURE_DEVOPS_PAT`). Never paste it into the chat.
+- The one skill 0 stored: run `set-azure-devops-pat.ps1` / `.sh` from `link-qc-0-setup-qa-project-foundation/scripts/` in your own terminal (it saves `AZURE_DEVOPS_PAT_B64` and `AZURE_DEVOPS_PAT`). Never paste it into the chat.
 - Minimum scopes:
   - Project and Team: Read
-  - Code: Read (Read & Write only if Claude should push the `ci/` folder)
+  - Code: Read (Read & Write only if Claude should push the `ci/` folder; a story run pushes with your normal git sign-in)
   - Build: Read & Execute
   - Variable Groups: Read
   - Agent Pools: Read
@@ -55,7 +56,7 @@ A Claude Code skill that sets up and maintains an **Azure DevOps Classic (design
 In Claude Code, from the repository root, ask for it in plain language or call it by name:
 
 ```
-/link-qc-16-azure-classic-playwright-pipeline
+/link-qc-16-create-azure-classic-playwright-pipeline
 ```
 
 Example request:
