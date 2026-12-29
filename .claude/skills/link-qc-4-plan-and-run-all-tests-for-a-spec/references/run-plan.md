@@ -1,5 +1,7 @@
 # The inventory, the readiness look and the run plan (steps 1, 3b, 4, 5)
 
+`{rc}` = `node .claude/skills/link-qc-4-plan-and-run-all-tests-for-a-spec/scripts/run-control.mjs`, `{run}` = the run folder.
+
 ## 1. Inventory — step 1
 
 1. Find the story: the TC document(s) in the manual test-cases folder (`Testing/qa-manifest.json`
@@ -10,12 +12,12 @@
 2. One command gives the rest:
    ```text
    node .claude/skills/link-qc-4-plan-and-run-all-tests-for-a-spec/scripts/run-control.mjs inventory
-     --doc main={TEST-CASES md} [--doc risk={risk TEST-CASES md}] [--strategy {detailed-testing-plan.md}]
+     --doc main={TEST-CASES md} [--doc risk={an earlier run's risk TEST-CASES md}] [--strategy {detailed-testing-plan.md}]
      [--ledger main={TC-LEDGER md}] [--links {Requirement | Files table}] [--repo {git root}]
      [--reports main={story report folder}]
    ```
    Per document: status, counts, every test case with its markers, tokens, step count, priority,
-   `hash`, ledger row and `mayConsume`; the TEST-DATA rows; `selection` (when a ledger exists); and
+   `hash`, ledger row and `mayConsume`; the TEST-DATA rows; `nextIds` (the next free TC / E / A / D number); `selection` (when a ledger exists); and
    `storyReport.shape` — `5.2 — never rewritten…` means the merged report cannot be written until the
    tester moves that file: say it in the plan.
 3. No TC document → step 3 designs the main set with skill 3L first. A document that is not `APPROVED`
@@ -35,6 +37,14 @@
    No file, no such section, no matching row → no line in the plan. A row you cannot match to a spec
    with certainty → show it as "may apply". **Information only:** never a question, a wait or a stop,
    and it changes no routing and no group.
+7. **The strategy rows of this spec** (a strategy exists):
+   ```text
+   {rc} strategy --strategy {detailed-testing-plan.md} --doc main={TEST-CASES md} --spec {spec file}
+   ```
+   `rows` = everything the strategy says about this spec: testing requirements with their expected coverage (1),
+   level, approach, owner and status (3), accounts and data (4), journeys (6), effort reductions (7), the run
+   sheet (8.1), known gaps (10.1), languages and browsers. The plan answers each one (§3b).
+   `notInStrategy` = requirement IDs the strategy does not know: say so in the plan.
 
 ## 2. Readiness look — step 3b, while the tester is still here
 
@@ -54,6 +64,8 @@ plan lists it under "Before you leave" with the choice — log in the secrets, o
 
 ## 3. `RUN-PLAN-{feature}.md` — the format `check` reads
 
+The sections a person reads come first; the tables of the script come last.
+
 ```markdown
 # Run Plan — {feature}
 **Feature:** {feature}
@@ -65,6 +77,20 @@ plan lists it under "Before you leave" with the choice — log in the secrets, o
 **Same account in two browsers:** proven | not proven
 **Smoke gate:** {the lead's re-runs and the skill 13 smoke group | the lead's re-runs alone | no gate}
 
+## Tasks
+{written by `tasks` — the ordered list: # | Task | Skill | Test cases | Starts after}
+## Additional test cases
+| TC-ID | Title | Requirement | Type | Priority | Found by | Code evidence | Expected result from |
+{under it, by `tasks`: the steps of each case, copied from the draft}
+## Strategy check
+| Strategy row | What it asks for this spec | In this plan | Result |
+## Proposed strategy updates
+| ID | Section | Row | Column | Now | Proposed | Why (evidence) |
+
+{the sections of §4}
+
+*The tables below are for the script.*
+
 ## Groups
 | Group | Doc | Skill | Model | Lane | Runs after | TCs | Time limit | Reason |
 ## Routing
@@ -72,7 +98,7 @@ plan lists it under "Before you leave" with the choice — log in the secrets, o
 ## Not run
 | Doc | TC-ID | Why | Needs |
 ## Data
-| Doc | Item | State | Way | Approved | Records |
+| Doc | Item | State | Way | Records |
 ## Journeys
 | Journey | Doc | Specs | State | Ready | Run | Group | Reason |
 ```
@@ -84,19 +110,58 @@ plan lists it under "Before you leave" with the choice — log in the secrets, o
 - A group with no test cases (UI audit, spelling, code-only) has `—` under `TCs` and its own skill name.
 - `Reason` of a group names the input that decided and its evidence (the report line, the changed
   files, the strategy row).
-- After the tables come the sections a person reads (§4). Then:
+- **Never write the `Tasks` table or the copied steps by hand.** Fill the other tables, then:
   ```text
-  node …/run-control.mjs check --plan {RUN-PLAN md} --doc main={…} [--doc risk={…}] [--ledger main={…}] --root {project} --strict
+  {rc} tasks --plan {RUN-PLAN md} --doc main={…} [--add main={run}/additional/TEST-CASES-{feature}.md] --write
+  {rc} check --plan {RUN-PLAN md} --doc main={…} [--add main={the same draft}] [--strategy {detailed-testing-plan.md} --spec {spec}]
+       [--ledger main={…}] --root {project} --strict
   ```
-  `ok: false` → fix what `problems[]` names and check again. Never show a refused plan. After the approval run
-  it once more with `--approved`: a journey still on `ask` is then refused.
+  `--add` plans the additional cases as if they were already in the document; no file of the tester changes.
+  `ok: false` → fix what `problems[]` names, run both again. Never show a refused plan. After the approval,
+  tasks 1 and 2 are done first (`execution-and-summary.md` §1); then `check` once more with `--approved` and
+  without `--add`: a journey still on `ask` is then refused.
+- An empty part is one line, not an empty table: `Additional test cases: none found` ·
+  `Strategy: all {n} rows followed, no update proposed` · `strategy: not used`. Put it under the header.
 
-## 4. What the plan shows the tester (after the tables)
+## 3b. The strategy, both ways
+
+**Follow it.** One `Strategy check` row per row of `strategy` (several keys may share a row: `TR-001, TA-001`).
+`Result` starts with one of:
+- `followed`
+- `differs → U-1` (the plan does it better: the update below), or `differs: {reason}` (only in this run)
+- `not covered: {reason}`
+- `not in this run: {owner, phase or skill}` — another team's row, UAT, a retest
+
+**Improve it.** You see more than the strategy did: the spec in detail, the code, the test cases, the data. When
+the plan does something better FOR THE PROJECT, propose it as a `U-{n}` row; a choice that only fits this run stays a
+`differs: {reason}`. Read the row as it is now (`Now` is its exact cell text).
+
+| Section | What you may propose |
+|---|---|
+| 1 | `Priority` · `Expected Coverage` · another cell of a testing requirement; a new row |
+| 2 | the rating behind a priority: impact, likelihood, consequence |
+| 3 | level, approach, tool, status; a new row |
+| 4.1, 4.2 | an account or data item; a new row |
+| 5.1 | `Existing test cases`, `Gap`, the TA / E2E links |
+| 6 | journey steps, roles, data, `Priority` (used from the next run: its test case is built again and approved first) |
+| 8.1 | skill, scope, order; a new row |
+| 10.1 | a new gap, or one that is closed |
+
+- **A priority is changed only in section 1 (TR) or 6 (E2E).** The script carries it to 2, 5.1, 3 and 8.1. Rate it
+  with skill 1's method (impact × likelihood, then the overrides); when a factor changed, add its section 2 row too.
+- A new row: `Row` = `new`, `Column` = `row`, `Now` = `—`, `Proposed` = `Column = value ; Column = value`. The
+  script gives the ID.
+- `Why` names the code, the spec or the requirement. A bug or a test result is never evidence here (skill 1's rule).
+  A lower priority says "lowers"; a Severe consequence never goes below High.
+- Scope, spec order, criteria, languages, browsers (`test-strategy.md`): one line in §4.6 as a recommendation for the
+  QC lead, never an update.
+- No strategy → no check, no updates; you never create one.
+
+## 4. The other sections a person reads
 
 1. **Current situation** — test cases ready now / waiting for data / blocked, as a percentage; coverage
    per priority; what already passed.
-2. **Risks found** — new sequences, old-bug patterns, the new test cases (each one listed; the tester
-   may remove any).
+2. **Risks found** — new sequences and old-bug patterns; which additional test case covers each, or why none.
    **Form validation** — points covered / partly / not covered / wrong per field; the cases left out, each
    with its developer test, "read, not run" (the tester may put any back); the new cases; the missing
    unit tests to give to the developers.
@@ -108,11 +173,12 @@ plan lists it under "Before you leave" with the choice — log in the secrets, o
    `⚠ {other spec} should be tested before this one ({R-ID}: {reason}) — {latest run | no run report found}`.
 3. **Groups** — per group: test cases, skill, model, lane, order, data, time limit, and the reason with
    the input that decided it. From run 2: both scopes with their counts.
-4. **Data, per named item** — ready · created by helper / endpoint / database / UI · impossible. The
-   tester's "yes" is per item.
-5. **What I need from you** — missing data, accounts, secret names, a URL, open questions. Also the one
+4. **Test data** — per item: ready · will be created, and how · no known way. This is information: creating test
+   data on a test or staging environment needs no approval (`grouping-and-lanes.md` §6).
+5. **What I need from you** — data with no known way, the environment's class when no file says it (test ·
+   staging · Production; no answer = Production), accounts, secret names, a URL, open questions. Also the one
    extra account that would let groups run in parallel, when a shared account makes them wait.
-6. **Not covered** — and any difference from the QC lead's strategy, with its reason.
+6. **Not covered** — and the recommendations for the QC lead (§3b).
 7. **Before you leave** — the permission rules to allow (each command form of the rehearsal that asked),
    accounts that still need an attended login, who else holds or reserved the environment, each spec
    that must not be tested at the same time as this one, also from another PC (§1.6: its `R-` ID and
@@ -121,13 +187,20 @@ plan lists it under "Before you leave" with the choice — log in the secrets, o
 
 ## 5. The approval — the one stop
 
+**In the chat, in this order:** the `Tasks` table as it is in the plan · the `Additional test cases` table (without the
+steps; give the path of the plan) · the strategy: one line with the counts, then only the rows that are not
+`followed`, then the updates table · "What I need from you" · "Before you leave". No groups, lanes, rules or routing
+rows in the chat. Then the question.
+
 Ask once (the question tool; plain text when there is none): **Approve and run** · **Change something**
 · **Save the plan only**. In the SAME round, one question per complete journey: run it after this spec
 passes — **Yes** · **Not now** (`journeys.md` §6). No answer to it = not now.
 
-- *Approve and run* approves the plan, the data items marked `Approved: yes`, and the risk TC document:
-  you set `Status: APPROVED` on the RISK document only. An approved risk file is never overwritten —
-  later sequences go into a new numbered risk document.
-- *Change something* → change, `check` again, ask again.
-- *Save the plan only* → stop; nothing ran. `--resume` does not apply (no status file).
+- *Approve and run* approves the plan, the additional test cases listed in it and the strategy updates listed in
+  it. The `Status:` line of the test-case file and of the strategy stays what it is.
+- *Change something* → change, `tasks` and `check` again, ask again. An additional case the tester removes leaves the
+  table (its number stays unused) and its entry in `RISK-SCENARIOS` reads `removed by the tester {date}`: it is not
+  proposed again. A removed update leaves its table; its strategy row then reads `differs: {reason}`.
+- *Save the plan only* → stop; nothing ran, no test-case or strategy file changed. The next run uses the draft again
+  when the spec and the code behind it did not change. `--resume` does not apply (no status file).
 - No answer is never an approval.

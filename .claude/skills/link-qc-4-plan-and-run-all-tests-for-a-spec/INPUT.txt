@@ -6,10 +6,21 @@ It is never started automatically.
 WHAT IT DOES
   For one spec or user story it reads the test cases, the test data, the QC lead's strategy, the earlier
   reports and the code. It looks for risk the test cases miss (special sequences, old-bug patterns) and
-  writes test cases for it in a separate risk document. It builds a run plan that sends every test case
-  to one skill, once. It STOPS once for your approval. Then it runs the groups in parallel with worker
-  agents that ask nothing, and writes one report per story.
+  drafts additional test cases for it. It shows a run plan as ORDERED TASKS, each with the skill that does
+  it, and STOPS once for your approval. Then it runs the tasks with worker agents that ask nothing, and
+  writes one report per story.
   After you approve the plan you can leave the machine.
+
+  Additional test cases: the plan lists each one with its steps and the code that shows the risk. You can
+  remove any. After the approval, task 1 adds them to your TEST-CASES file (and their data to TEST-DATA).
+  The status of the file does not change, and no existing test case changes.
+
+  Strategy: the plan answers every row of the detailed testing plan that belongs to this spec: followed,
+  different, not covered, or not in this run. When the plan sees something better (it reads the spec in detail
+  and the code), it proposes the change. Approving the plan writes it into the detailed testing plan. The
+  strategy keeps its status; an approved one gets a new row in its version history.
+
+  Test data: on a test or staging environment it is created without asking. The plan shows what and how.
 
   Project journeys (one path through several specs): every spec adds its steps to the journeys of the
   test strategy (detailed testing plan, section 6). When the last spec of a journey is in, the plan asks:
@@ -32,8 +43,8 @@ WHAT YOU GIVE
   Asked ONCE, in the plan, only when not found
     - the base URL and whether the environment is test, staging or Production
     - per account: the username and the secret NAMES for its login (never a password)
-    - a "yes" per named data item that must be created, and the test cases that may change data
-    - whether wording fixes from validation may be written back into your TEST-CASES document
+    - whether wording fixes from validation may be written back into your TEST-CASES document (only this sets
+      an approved document back to PENDING HUMAN REVIEW)
     - from the second run: the scope — changed only, or everything
     - for each journey this spec completes: run it now, or not now (no answer = not now)
 
@@ -55,7 +66,7 @@ BEFORE YOU LEAVE (the plan lists these)
   - Wait for the line "You can leave now". A busy environment or a failed login is said before it.
 
 WHAT NEVER HAPPENS
-  - No test case runs and no data changes before your approval.
+  - No test case runs, no data changes and no file of yours changes before your approval.
   - No data change and no preparation on Production. An unknown environment counts as Production.
   - No password, token or secret value in any file, message or command.
   - No question and no wait after the approval. A missing answer costs only its own test cases.
@@ -68,7 +79,8 @@ WHAT YOU GET
     RISK-SCENARIOS-{feature}.md      the sequences found, with code evidence
     TC-LEDGER-{feature}.md           the last real execution of each test case
     FORM-VALIDATION-{feature}.md     each validation point: developer test, priority, decision
-    run-{n}/RUN-PLAN-{feature}.md    the plan you approved
+    run-{n}/RUN-PLAN-{feature}.md    the plan you approved: tasks first, the script's tables last
+    run-{n}/additional/              the draft of the additional test cases
     run-{n}/RUN-STATUS-{feature}.md  the state of every group and test case (what --resume reads)
     run-{n}/EXECUTION-SUMMARY-{feature}.md   results, bugs, defaults applied, time and tokens per group
     run-{n}/group-{name}/            each group's slice, answers file and own report
@@ -80,8 +92,11 @@ WHAT YOU GET
     run-{n}/JOURNEY-SUMMARY.md       result of an iteration or project run
   Beside the story's test cases, in its own folder JOURNEY-E2E-{nnn}-{name}/
     TEST-CASES-… + TEST-DATA-…       one test case for the whole path, once the journey is complete
-  Beside the story's test cases, in its own folder US-{id}-{name}-risk/
-    TEST-CASES-{feature}-risk.md + TEST-DATA-{feature}-risk.md   approved with the plan
+  In the story's test-case folder
+    TEST-CASES-{feature}.md + TEST-DATA-{feature}.md   your files, with the approved additional cases added
+  In Testing/Test-Strategy/ (only when you approved updates)
+    detailed-testing-plan.md         the approved cells and rows; test-strategy.md gets one version row
+  A US-{id}-{name}-risk/ folder from an earlier version is still run; no new one is made.
 
 HOW TO READ THE RESULT
   - Pass rate = passed / executed. The report also shows executed / total.
@@ -90,7 +105,7 @@ HOW TO READ THE RESULT
   - PASS is kept only with evidence: a screenshot (manual run) or the test's passed entry in
     Playwright's result file (automation). No evidence = INCOMPLETE.
   - A failure is checked once more before it is reported. Not seen again = "intermittent".
-    A failed risk case whose expected result was derived = "needs confirmation", not a bug.
+    A failed additional case whose expected result was derived = "needs confirmation", not a bug.
   - A report already in the story folder in the lite automation shape is never rewritten: the summary
     asks you to move it, and the merged report is not written until you do.
 

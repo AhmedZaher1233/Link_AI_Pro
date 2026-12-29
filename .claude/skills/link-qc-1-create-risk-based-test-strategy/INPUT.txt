@@ -13,9 +13,14 @@ REQUIRED:
   2. One answer on the first run  — "Is this project a product, or derived from a product?"
                                     (Yes → the product specification file is required too)
 
+OPTIONAL (asked for once when missing; "not known" is a valid answer and never stops the run):
+  - Delivery timeline             — milestone dates, the testing window, fixed business dates
+  - Testing resources             — number of testers and their availability, shared testers
+                                    (for example Performance, Security)
+  - Environments and access, test data, written customer approval of the current
+    requirements, who covers each excluded area, UAT and sign-off (who, when, criteria)
+
 OPTIONAL (used when you give them, never asked for):
-  - Delivery timeline             — milestone dates, the testing window
-  - Testing resources             — number of testers and their availability
   - Figma design, architecture design
 
 OPTIONAL FLAG:
@@ -31,14 +36,18 @@ WHAT IT READS BY ITSELF (you do not pass these):
 
 WHAT IT ASKS:
   - Everything missing in ONE message, as a table (environments, languages, browsers, team
-    names, business importance of features nothing ranks). Never the timeline, the number of
-    testers, effort estimates or the accessibility standard (default: WCAG Level AA, unless a
-    document states another one).
+    names, business importance of features nothing ranks, and the project facts above).
+    Never effort estimates, the accessibility standard (default: WCAG Level AA) or the test
+    management tool (default: Azure DevOps), unless a document or you name another one.
+  - A project fact nobody confirmed becomes an open project risk when it could affect
+    testing, go-live or acceptance.
   - It never invents a risk rating, a date, a tester count or a target. What nobody can
     answer stays an open question in questions-and-assumptions.md.
 
 LATER RUNS:
   - A changed specification or timeline → the same files are updated; IDs never change.
+  - An item that no longer applies is removed while the strategy is a Draft (the final message
+    names it); after QC Lead approval its row stays, marked "Retired in {version}".
   - "The QC Lead approved it" (name + date) → the status becomes Approved, version 00.01.
 
 ============================================================
@@ -46,7 +55,8 @@ OUTPUT — WHAT YOU GET
 ============================================================
   Testing/Test-Strategy/                    (root = paths.testStrategy from qa-manifest.json)
     test-strategy.md           ← for stakeholders and the QC Lead: approach, priorities,
-                                 scope, project risks, specifications that cannot be tested
+                                 scope, project risks (evidence, action, owner,
+                                 what closes each one), specifications that cannot be tested
                                  in parallel or must be tested first, team, timeline, tools,
                                  entry and exit criteria. No questions and no bugs in it
     detailed-testing-plan.md   ← for the later skills: requirements matrix, priority and its
@@ -71,5 +81,6 @@ WHO USES THE OUTPUT:
 STATUS: the strategy and the plan start as Draft. Versioning starts when the QC Lead approves.
 The questions file has no version.
 
-AN OLDER STRATEGY (questions in its section 4.4) is moved to this layout on the next run; IDs
-stay the same and the report says what moved.
+AN OLDER STRATEGY is moved to this layout on the next run and the report says what moved: questions
+leave its section 4.4, the risk register is rebuilt (product failures leave it; section 2 of the
+plan already rates them), and the rows of section 4.2 get C- IDs. Every other ID stays the same.

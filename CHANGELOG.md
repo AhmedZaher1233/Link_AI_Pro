@@ -6,6 +6,50 @@ their next `/sync-skills`, so every entry under *Unreleased* is a release once i
 
 ## [Unreleased]
 
+### Skill 1 — second update from the source skill (`link-qc-1-create-risk-based-test-strategy`)
+
+Merged 2026-12-29 from `link-qc-test-strategy-architect` (three-way, against the version merged on 2026-12-27).
+
+- **Risk register rebuilt (strategy 4.1, analysis-rules part 10):** a risk is a project condition that could stop the team from testing
+  the agreed scope, on time, and getting acceptance. Six steps: ask for the project facts, sort by who would fix it, three
+  conditions, shared testers, rate, write. Columns: `ID | Risk | Evidence | Likelihood | Impact | Mitigation | Owner | Status | Closed when`.
+  Critical product areas are no longer turned into risks; plan section 2 rates them.
+- **Project facts are asked once**, in the same message as the other questions: environments, test data, timeline, team, customer
+  approval, exclusions, UAT and sign-off. Timeline and resources were never asked before. They still never block.
+- **Strategy 4.2** rows are constraints with `C-###` IDs and no rating. **Plan 10.2** holds agreed deliveries only (columns Provided by,
+  Agreed date and source).
+- **Azure DevOps is a fixed default** (content rule 9), no longer an assumption: five allowed exceptions instead of six.
+- **Items that no longer apply:** never approved → removed completely; approved → kept as "Retired in {version}".
+- Older strategies are migrated on the next run (register, wording, C-IDs, "Retired before approval" rows).
+- **Adapted to the suite:** the run sheet follows the same removal rule; a row skill 4 added to an Approved strategy counts as
+  approved; a removed number is never reused while a run plan or journey file cites it; an unconfirmed fact never reaches the
+  learning file; the steering documents and the learning file are searched before a project fact is asked. The source's
+  `README.md` not copied.
+- **Unchanged:** the frozen plan tables 5.1, 6 and 8.1, so no other skill or script needs a change (skill 4 finds 4.2 by its title).
+- `NOT_RUN`: a real strategy run, and a migration of an existing strategy.
+
+### Skill 4 — ordered tasks, additional test cases in the TC file, a two-way link with the strategy (`link-qc-4-plan-and-run-all-tests-for-a-spec`)
+
+User decisions of 2026-12-29.
+
+- **Ordered tasks:** `RUN-PLAN` and the chat start with `## Tasks` (#, task, skill, test cases, starts after). New command `tasks` builds
+  the list from the plan's own tables; `check` refuses a missing or outdated one. The final message and the summary show it with
+  State and Result.
+- **Additional test cases:** 3L drafts them in `run-{n}/additional/`, the plan shows them in full, and after the approval the new command
+  `add-tcs` adds them to the story's `TEST-CASES` + `TEST-DATA`. The `Status:` line and every existing case stay equal by bytes.
+  Replaces the separate risk document (2026-12-24); existing `US-…-risk` folders are still run.
+- **Strategy, both ways:** new command `strategy` lists every row of the detailed testing plan linked to the spec; `check --strategy`
+  refuses a plan that leaves one out. Better values are proposed as `U-{n}`; `strategy --apply` writes the approved ones. An Approved
+  strategy stays Approved and gets one version row; a Draft gets none.
+- **Test data** on test / staging is created by default, no approval asked; the `Approved` column left the plan's Data table (a plan
+  that has it is still read). Production: unchanged, no data change.
+- `inventory` returns the next free IDs. New modules `tasks.mjs`, `additional.mjs`, `strategy.mjs`; fixtures `additional/`, `strategy/`;
+  self-test 27 → 35 cases.
+- **Skill 1** (`SKILL.md` versioning table, `references/section-rules.md`): an update from an approved run plan adds a version row and
+  leaves the status unchanged. **Keep this in the next merge from the source skill.**
+- In step: skill 0 `testing-layout.md`, `README.md`, `CLAUDE.md`, `AGENTS.md`; plugin 5.1.0. Skill 3L and the other lite skills are unchanged.
+- `NOT_RUN`: a real skill 4 run with workers on a real project.
+
 ### Skill 4 — the plan shows specification order and the open question (`link-qc-4-plan-and-run-all-tests-for-a-spec`)
 
 User decision of 2026-12-27, after the skill 1 update below. Instructions only; the script, routing and plan tables are unchanged.

@@ -34,10 +34,13 @@ execution folder} and the table `Requirement | Files`. The spec has a form: also
 integration tests, never run one — and run the `forms` command until it answers `ok: true`. Change no
 source file and no test." Returns: the paths, counts per rating, the counts of `forms`, the open points.
 
-## 2. Risk test cases (step 3) — session model
+## 2. Additional test cases (step 3) — session model
 Skill: 3L's `SKILL.md`. Arguments: `{the kept scenarios file} --unattended`. Extra lines: "The output
-folder is {risk folder} and the feature name is `{feature}-risk`. Expected results come from the spec
-{path} only." Returns: the two file paths, the count, the `derived` cases, the open questions, 3L's
+folder is {run}/additional and the feature name is `{feature}`. The story already has test cases in {TEST-CASES path} and
+data in {TEST-DATA path}: read them, do not change them. Number the new cases from {nextIds.tc}. An account, data item
+or environment row that is there keeps its ID and its name; a new one starts at {nextIds.account} / {nextIds.data} /
+{nextIds.env}. In the coverage tables use the story's own AC and REQ-ID names. Design only what the scenarios name — no case
+the story already has, no smoke case. Expected results come from the spec {path} only." Returns: the two file paths, the count, the `derived` cases, the open questions, 3L's
 defaults line — or `BLOCKED — approved document, not overwritten`.
 
 The input also holds the `newCases` of `forms`: "one data-driven case per field, one row per point". When 3L
@@ -57,9 +60,10 @@ checkpoint the NEXT role can see. 2 to 6 test steps per main step. Copy accounts
 Something the spec does not say → no step for it: report it." Returns: the path, one line per main step, the open points.
 
 ## 3. Lane C — data preparation (step 6, first)
-No skill file: the brief carries the rules. "Prepare ONLY these items, each ONCE: {item — the approved
-way — how many records}. Order of ways: existing helper, endpoint, database, UI journey — use the one
-the plan names. Verify each on its screen. Never on Production. Never change a record you did not
+No skill file: the brief carries the rules. "Prepare ONLY these items, each ONCE: {item — the
+way — how many records}. You may create them: no approval is needed on this {test | staging} environment. Order of
+ways: existing helper, endpoint, UI journey, database (only through the project's own DB helper) — start with the one
+the plan names, take the next when it fails. Verify each on its screen. Never on Production. Never change a record you did not
 create. A refusal by the permission layer stops that item: report it, do not work around it. Use a
 temporary script in {scratch folder} — no new file in the repository." Returns per item:
 `READY — {identity and system-set values}` or `NOT PREPARED — {reason}`.

@@ -78,8 +78,8 @@ project**, not to this repo. Do not create them here.
     link-qc-2-review-requirements-for-testability/                 story/spec → REQ-*.md + review
     link-qc-3L-design-manual-test-cases-lite/     manual TCs in one pass from ONE SKILL.md, DESIGN ONLY — no renderer, no HTML page; writes TEST-CASES / TEST-DATA in the frozen format skills 5.1, 5.2 and 13 read; learning section `Manual TC Model (skill 3)`
       SKILL.md only — no INPUT.txt, references, scripts or assets
-    link-qc-4-plan-and-run-all-tests-for-a-spec/         run control for ONE spec: code + risk analysis (skill 10's method, special sequences, old-bug patterns) → risk test cases by 3L in their own folder → a read-only readiness look → `RUN-PLAN-{feature}.md` (every TC routed once: 13 · 5.1>5.2 · 5.2 · the lead's own re-run) → ONE approval → worker subagents with `--answers` / `--unattended` → verdict checks → ONE merged report per story in skill 13's `## Phase N` shape — above the chain, gates nothing
-      SKILL.md INPUT.txt references/ (8: risk-and-sequences, form-validation-checklist, journeys, grouping-and-lanes, run-plan, answers-file, worker-briefs, execution-and-summary) scripts/ (run-control.mjs, journeys.mjs, forms.mjs, selftest.mjs + fixtures) — no assets, no MCP; `disable-model-invocation: true`; learning section `Run Control Model (skill 4)`
+    link-qc-4-plan-and-run-all-tests-for-a-spec/         run control for ONE spec: code + risk analysis (skill 10's method, special sequences, old-bug patterns) → additional test cases drafted by 3L → a read-only readiness look → `RUN-PLAN-{feature}.md` (ordered tasks, each with its skill; every TC routed once: 13 · 5.1>5.2 · 5.2 · the lead's own re-run; checked against the strategy) → ONE approval → the additional cases added to the story's TC file (status unchanged) + the approved strategy updates → worker subagents with `--answers` / `--unattended` → verdict checks → ONE merged report per story in skill 13's `## Phase N` shape — above the chain, gates nothing
+      SKILL.md INPUT.txt references/ (8: risk-and-sequences, form-validation-checklist, journeys, grouping-and-lanes, run-plan, answers-file, worker-briefs, execution-and-summary) scripts/ (run-control.mjs, tasks.mjs, additional.mjs, strategy.mjs, journeys.mjs, forms.mjs, selftest.mjs + fixtures) — no assets, no MCP; `disable-model-invocation: true`; learning section `Run Control Model (skill 4)`
     link-qc-5.1-validate-test-cases-live-in-app-lite/ OPTIONAL live validation of a TC doc through playwright-cli from ONE SKILL.md (no MCP, no scripts, no page, no session hold) — the only validator; NO scope gate (walks every TC); patches TEST-CASES / TEST-DATA in place; learning section `CLI Validation Model (skill 5.1)`
       SKILL.md only — no INPUT.txt, references, scripts or assets
     link-qc-5.2-automate-and-run-playwright-tests-lite/           approved TCs → POM automation → smoke / positive / negative behind the 30 % gate → markdown run + bug report, from ONE SKILL.md (no subagents, no HTML page; on this PC or as a story run on the team's Azure pipeline through skill 16)
@@ -120,7 +120,7 @@ the run-report renderer (the review-page renderer left the repository with the f
 TC hash, called by other skills by path. No script of the suite starts the consumer project's Playwright any more (5.2 runs
 `npx playwright test` itself, as its SKILL.md says, and so does skill 4's lead for its own re-runs); the scripts that write are the run-report renderer (only behind `--write`),
 `capacity.mjs` (only its own coordination directory under `~/.link-ai-pro/`), skill 14's page tool (its own HTML page),
-skill 9's `report-to-csv.mjs` (the CSV copies beside its report, only behind `--write`), skill 4's `run-control.mjs` (its run folder, the story's merged report and the ledger, only behind `--write`) and skill 16's Azure DevOps scripts (below).
+skill 9's `report-to-csv.mjs` (the CSV copies beside its report, only behind `--write`), skill 4's `run-control.mjs` (its run folder, the story's merged report and the ledger; after the approval also the story's TC files and the detailed testing plan; only behind `--write`) and skill 16's Azure DevOps scripts (below).
 
 ### `skills/link-qc-0-setup-qa-project-foundation/scripts/`
 
@@ -419,7 +419,7 @@ node .claude/skills/link-qc-9-check-spelling-and-grammar-arabic-english/scripts/
 ### `skills/link-qc-4-plan-and-run-all-tests-for-a-spec/scripts/`
 
 ```bash
-node .claude/skills/link-qc-4-plan-and-run-all-tests-for-a-spec/scripts/run-control.mjs inventory|forms|journeys|check|slice|answers|status|timer|verify|merge … [--write] [--strict] [--pretty]   (flags in its header)
+node .claude/skills/link-qc-4-plan-and-run-all-tests-for-a-spec/scripts/run-control.mjs inventory|forms|journeys|strategy|tasks|check|add-tcs|slice|answers|status|timer|verify|merge … [--write] [--strict] [--pretty]   (flags in its header)
 node .claude/skills/link-qc-4-plan-and-run-all-tests-for-a-spec/scripts/selftest.mjs --pretty
 ```
 
@@ -429,7 +429,18 @@ node .claude/skills/link-qc-4-plan-and-run-all-tests-for-a-spec/scripts/selftest
   arguments. Self-contained except ONE import by path at run time: 5.2's hosted `tc-hash.mjs` (the ledger's automation
   hash; either folder name; absent → the ledger keeps the earlier hash or `—`).
   - `inventory` — one read of the documents, the ledger, the strategy's section 5.1, the links table, `git diff`
-    since each TC's last real execution, the story report folder (its shape and latest phase).
+    since each TC's last real execution, the story report folder (its shape and latest phase), the next free TC / E / A / D IDs.
+  - `tasks` (`tasks.mjs`) — builds the plan's `## Tasks` table from its groups, data items, additional cases and strategy
+    updates, so the list cannot disagree with them; with `--status` it adds State and Result, `--into` puts it on top of the
+    summary. `check` refuses a missing or outdated list.
+  - `add-tcs` (`additional.mjs`) — after the approval, adds the approved cases of the draft `run-{n}/additional/` to the story's
+    `TEST-CASES` / `TEST-DATA`: the `Status:` line and every existing TC block and Summary row stay equal by BYTES (it reads
+    its result back and refuses otherwise), counts and the coverage tables follow, one Enhancement Log row per case, an existing
+    spec-folder copy is refreshed. A taken ID or a conflicting data row is refused; a second run changes nothing.
+  - `strategy` (`strategy.mjs`) — lists every row of the detailed testing plan linked to the spec (requirement → TR → TA / E2E /
+    OPT / RS); `check --strategy` refuses a plan that leaves one out of `## Strategy check` or differs without a reason or a
+    `U-{n}`; `--apply` writes the approved updates only (a priority changes in 1, 2, 3, 5.1 and 8.1 together; a cell that no
+    longer holds its "Now" value is refused; everything else equal by bytes) and, unless the strategy is a Draft, one version row.
   - `journeys` (`journeys.mjs`, loaded only by this command; it imports `run-control.mjs`, never the other way at load time) —
     the project journeys: section 6 of the strategy's detailed plan (read, never written; the fallback `definitions.md` only when
     it has no rows) joined with the part files `Testing/Journeys/specs/US-*.md` (one per spec); states, readiness with reasons
@@ -464,7 +475,7 @@ node .claude/skills/link-qc-4-plan-and-run-all-tests-for-a-spec/scripts/selftest
     stable bug ids (same TC + similar symptom), evidence copied to `screenshots/{story}/phase-N/`, and the ledger
     `TC-LEDGER-{feature}.md` (moved only by a real execution). It refuses a story folder that holds a report in 5.2's
     shape (`story-report-in-5.2-shape`). The page is rendered afterwards by skill 13's renderer — never by this script.
-- `selftest.mjs` (27 cases; **exits non-zero on mismatch by design**; a temporary copy of `fixtures/` — kept shallow: the plugin library refuses files more than 11 folders deep — a
+- `selftest.mjs` (35 cases, `--only <text>` runs a part; **exits non-zero on mismatch by design**; a temporary copy of `fixtures/` — kept shallow: the plugin library refuses files more than 11 folders deep — a
   neutral sample project with one story, 13 TCs, a plan and the group folders of a finished run): folder = `name`
   (the plugin's short name accepted), the parsers, every routing rule with its deciding input, the plan gate and its
   refusals, slices by bytes, the answers-file guard, the status file and resume, the smoke-gate cases, change-based
@@ -472,7 +483,8 @@ node .claude/skills/link-qc-4-plan-and-run-all-tests-for-a-spec/scripts/selftest
   case 17 the merged report through skill 13's renderer with `--strict` (`skipped` when skill 13 is not a sibling),
   case 19 the unattended agreement — the answer keys and the `Unattended defaults applied:` line in skills 13, 5.1, 5.2
   and 3L against `ANSWER_KEYS` —, cases 20-24 the journeys (three specs, readiness, approval, two branches in real git —
-  `skipped` without git —, the plan gate), cases 25-26 form validation and rule 5a, and a placeholder-only host scan.
+  `skipped` without git —, the plan gate), cases 25-26 form validation and rule 5a, a placeholder-only host scan, and the additional cases, the task
+  list, test data without approval, the strategy check / updates and the whole flow (`fixtures/additional/`, `fixtures/strategy/`).
 - **When changing** an answers key, the defaults line, 5.2's `## Run {n}` report shape or its `## Result files` list,
   skill 13's report shape / run file, the routing rules or the plan tables, keep in step: `run-control.mjs`, its
   fixtures, skill 4's references (`answers-file.md`, `grouping-and-lanes.md`, `run-plan.md`), skill 13's
@@ -691,7 +703,9 @@ folder (`TESTING_FOLDERS.testStrategy`, manifest `paths.testStrategy`) or the fo
 sentence in the six files named under "Mirrored files", skill 13 `references/run-plan.md`, skill 0
 `references/testing-layout.md` and `README.md`. Sections 1 (Expected Coverage) and
 4 (accounts, data items) are not frozen, but 3L reads them by column heading: renaming a heading there means editing 3L's §1.
-The run sheet (8.1) has no reader yet: skill 4 builds its own plan.
+Skill 4's `strategy.mjs` finds sections 1, 2, 3, 4, 5.1, 6, 7, 8.1 and 10.1 by section number, row ID and column heading, to check its run
+plan and to write approved updates: a renumbered section or renamed heading means editing it and `fixtures/strategy/`. It checks
+the run sheet (8.1) but builds its own plan.
 
 **Progressive disclosure.** A full skill's `SKILL.md` stays compact and delegates detail to `references/*.md` loaded per
 step (skill 0 ≈ 130 lines over 10 references; skill 8 ≈ 145 lines over 6). Load each reference once and keep it. Don't
@@ -713,13 +727,17 @@ inline reference content back into a `SKILL.md`.
   approved; the priority goes into the existing `Tags` field; **the spec wins**, a difference is an open finding, the plan's
   open questions become open questions of the document), 5.1 / 13 / 8 and 5.2 only order their work Critical first. No file, no matching row or not readable → the skill
   works as before and says `strategy: not used`. Never a question, a wait, a BLOCKED, a pipeline stop or a write to the
-  strategy files because of it; no TC field, report shape or hash changes (`Tags` is outside the TC hash). Skill 1 itself never edits steering,
+  strategy files because of it (one exception: skill 4 writes the updates a tester approved with the run plan, below); no TC field, report shape or hash changes (`Tags` is outside the TC hash). Skill 1 itself never edits steering,
   specs or another skill's output — it writes its four files and confirmed answers in its own learning section.
-- **Skill 1 — content rules** (from the updated source skill, 2026-12-27): no existing bug, test case status or test result in any of
+- **Skill 1 — content rules** (from the updated source skill, 2026-12-27 and 2026-12-29): no existing bug, test case status or test result in any of
   its files, nor as rating evidence (skills 5.2 / 13 reports: run times only); project-level risks only; questions and
   assumptions live only in `questions-and-assumptions.md` (skills 2, 3L and 12 name that file; an older strategy has them in
-  its section 4.4); specification order / parallel conflicts in Strategy 4.2; accessibility default WCAG Level AA; the
-  deprecated tools of `references/organization-skills.md` part 5 are never named in an output.
+  its section 4.4); specification order / parallel conflicts in Strategy 4.2, as constraints `C-###`, not risks; accessibility default WCAG Level AA; the
+  deprecated tools of `references/organization-skills.md` part 5 are never named in an output. The risk register (4.1) takes only
+  project facts — asked once, "Asked {date}, not confirmed" is evidence —, never a feature, rule or product failure. Azure DevOps
+  is a fixed default, no question and no A-ID. An item never approved by the QC Lead is removed completely, an approved one stays
+  "Retired in {version}"; **ours, keep in the next merge:** a row skill 4 added to an Approved strategy counts as approved, and
+  a number is never reused while a run plan or journey file cites it (skill 4 keys its journeys on `E2E-###`).
 - **3L is design-only; validation is optional.** 3L opens no browser, never asks for a URL or a password, never reads
   application source to decide what to test, and writes only `draft — not app-validated`; there is no `--revision` mode —
   a design change is a re-run of 3L with the corrections (it stops and asks before overwriting an `APPROVED` document).
@@ -866,20 +884,28 @@ inline reference content back into a `SKILL.md`.
   data is prepared once, by the data lane only; workers get slices (byte-checked) and never the tester's document; a
   PASS needs evidence (screenshot, or the Playwright result entry), a FAIL is re-checked once — by the worker that
   found it or in ONE re-check group, never one worker per TC; expected results come from the spec, never from the
-  code, and a failed `derived` case is "needs confirmation". New test cases go into a separate risk document in its
-  own folder (approved with the plan, never overwritten); bug history comes from project files only; with no strategy
+  code, and a failed `derived` case is "needs confirmation". Bug history comes from project files only; with no strategy
   it continues with its own rating. It writes one report per story in skill 13's shape and never beside a report in
-  5.2's shape. Production: no data change, whatever anyone answers. It gates nothing and replaces no skill. The plan
+  5.2's shape. Production: no data change, whatever anyone answers; the class is asked once when nothing states it. It gates nothing and replaces no skill. The plan
   warns from Strategy 4.2 (a spec to test first, or not at the same time; found by the section's title) and quotes a waiting
   journey's question from `questions-and-assumptions.md` — information only, no routing change (user decision, 2026-12-27).
+- **Skill 4 — tasks, additional cases, strategy, test data** (user decisions, 2026-12-29): the plan opens with **ordered tasks**, each
+  naming its skill, in the chat and in the file; the final message shows the same list with State and Result. Test cases the
+  code check finds are shown in the plan and, **after the approval, added to the story's own `TEST-CASES` file without changing its
+  `Status:`** or any existing case (this replaced the separate `US-…-risk` document of 2026-12-24; an existing one is still
+  run, no new one is made). The plan **follows every strategy row of the spec** and proposes a `U-{n}` update when the spec
+  detail or the code shows something better — never with a bug or a test result as evidence; approving the plan updates the
+  detailed testing plan, **an Approved strategy stays Approved** with one version row, a Draft gets none, and the content of
+  `test-strategy.md` is only ever recommended for skill 1. **Creating test data on test / staging is allowed by default and never
+  asked for** in a run started by skill 4; skills 13 and 5.1 started alone keep their one data question.
 - **Project journeys — skill 4** (user decisions, 2026-12-24): the list is the strategy's section 6 only, never a second one and
-  never written by skill 4; written now, run only when complete; one part file per spec (testers never share a hand-written
+  written by skill 4 only as an approved `U-{n}` update (it takes effect in the next run); written now, run only when complete; one part file per spec (testers never share a hand-written
   file), the map is built and git-ignored; the plan of the last spec asks "run it?" in the approval round, no answer = no; never
   smoke, always after the other groups; iterations are proposed by the skill and confirmed by the tester. The summary is
   information, not a release decision.
 - **Form validation — skill 4** (user decisions, 2026-12-24): developers' tests are READ, not run; a TC whose points are all
   covered is left out and listed with the test's name, never counted as passed, never a smoke / journey / happy-path TC; a
-  Critical / High gap gets a TC in the risk document, every gap is listed for the developers. The checklist IDs are the
+  Critical / High gap gets an additional test case, every gap is listed for the developers. The checklist IDs are the
   developers' too — never renumber one.
 - **5.2 asks everything in ONE opening round, then never again** (user decision, 2026-12-22 — testers start it at night
   and leave). Its §2 table gives every open point a default for "not answered" or "found later"; `--pipeline` (or no

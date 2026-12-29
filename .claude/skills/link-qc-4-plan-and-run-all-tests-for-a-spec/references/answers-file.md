@@ -22,8 +22,8 @@ node …/run-control.mjs answers --out {group folder}/ANSWERS.md --set key=value
 | `username_A{n}` | the username | 13, 5.1 | TEST-DATA §1 |
 | `login_A{n}` | `secrets {USER name} {PASSWORD name}` · `attended` | 13, 5.1 | the readiness look. `attended` cannot run unattended: that account's cases come back `NOT_RUN` |
 | `credential_vars_A{n}` | `{USER variable} {PASSWORD variable}` — names in the automation root's `.env` | 5.2 | the readiness look |
-| `data_changes` | `yes` · `no` | 13, 5.1 | the plan approval; never `yes` on Production |
-| `data_changes_tcs` | TC list | 5.2 (staging) | the plan approval; also a `read-only` TC whose precondition needs a record — its test creates it |
+| `data_changes` | `yes` · `no` | 13, 5.1 | **always `yes` on test and staging** — not a question for the tester; never `yes` on Production |
+| `data_changes_tcs` | TC list | 5.2 (staging) | always: every TC of the group that changes data, and a `read-only` TC whose precondition needs a record — its test creates it |
 | `implementation_status` | `implemented` · `partly` · `not implemented` · `not sure` | 13, 5.1 | skill 10's report |
 | `data_D{n}` | `READY — {identity}` · `MISSING` · `NOT CREATABLE — {evidence}` | 13, 5.1 | lane C / the readiness look |
 | `report_folder` | `{group folder}/report` | 13, 5.2 | always — each group writes into its own folder |

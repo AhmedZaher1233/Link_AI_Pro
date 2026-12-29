@@ -1,6 +1,6 @@
 # Analysis rules
 
-Work through these in order during step 4. Risk-Based Testing drives every part: part 2 rates the risk, and parts 3 to 12 turn the rating into depth, effort, order, and visibility. Each part names its output and the document that holds it: **Strategy** (`test-strategy.md`) or **Plan** (`detailed-testing-plan.md`). Questions (Q) and assumptions (A) are written only in `questions-and-assumptions.md`. Section numbers match the templates.
+Work through these in order during step 4 of `SKILL.md`. Risk-Based Testing drives every part: part 2 rates the risk, and parts 3 to 12 turn the rating into depth, effort, order, and visibility. Each part names its output and the document that holds it: **Strategy** (`test-strategy.md`) or **Plan** (`detailed-testing-plan.md`). Questions (Q) and assumptions (A) are written only in `questions-and-assumptions.md`. Section numbers match the templates.
 
 **Contents:** 1 Testing types · 2 Risk analysis and prioritization · 3 Levels, approach, and test depth · 4 End-to-end scenarios · 5 Effort optimization · 6 Manual and automation strategy · 7 QC and Development responsibilities · 8 Environments and test data · 9 Tools and skills · 10 Project risks and dependencies · 11 Coverage, traceability, and risk visibility · 12 Execution sequence and activities · 13 Entry and exit criteria
 
@@ -43,6 +43,8 @@ For each scope and candidate type, decide **Required**, **Recommended**, **Not A
 |---|---|---|---|---|---|---|---|
 
 ## 2. Risk analysis and prioritization
+
+This part rates testing requirements and scenarios. Project risks use their own scale (part 10).
 
 Rate every Required or Recommended TR row, and later every E2E scenario, on three factors. Each rating cites its evidence (constraint 6 in `SKILL.md`). Ratings derived by you from cited facts are labelled with one shared `A-###` per basis; ratings with no evidence at all are "To be rated" with a Q-ID.
 
@@ -267,26 +269,113 @@ For external candidates, check the actual documentation for coverage, reliabilit
 
 ## 10. Project risks and dependencies
 
-**Strategy 4.1, risk and dependency register:** project-level risks only, as opposed to the per-item ratings in Plan 2. A risk belongs here when it threatens the release's scope, schedule, cost, quality goals, compliance, or acceptance, and the project's management would need to act on it.
+**Strategy 4.1, risk register:** project-level risks only: conditions that could stop the team from testing the agreed scope, on time, and getting acceptance. The steps and the rating scale here apply to the register only. How likely a feature is to fail, and what that would cost, is rated in Plan 2 with part 2.
 
-| Not a project risk | Where it goes |
+### Step 1: Collect project facts
+
+Ask the user about these before writing any risk, in the step 3 message of `SKILL.md`. Skip only what an input already answers, and cite that input. For each confirmed fact, ask for its source (document, email, plan entry) and whether there is slack: a confirmation with no written source is verbal.
+
+| Project fact | Home once confirmed |
 |---|---|
-| Existing bugs, test case statuses, failed test cases | Nowhere (content rule 1) |
-| Test execution issues: a missing test account, tool setup, an unstable script, a missing skill | Plan 10.1 or 10.2; skill gaps in Strategy 15 |
-| A question about a business requirement | `questions-and-assumptions.md` |
-| How likely one feature is to fail | Plan 2 |
+| Environments, access, and connections to external systems | Strategy 11.10 |
+| Test data | Plan 4 |
+| Timeline, go-live date, and fixed business dates near it | Strategy 6 |
+| Team size and allocation, including shared testers | Strategy 5 |
+| Written customer approval of the current requirements version | Strategy 0, inputs used |
+| Scope exclusions, and who covers each one | Strategy 7.2 |
+| UAT and sign-off: who, when, and on what criteria | Strategy 6 and 13.2 |
 
-| ID | Risk or dependency | Category | Likelihood | Impact | Mitigation / testing response | Owner | Linked IDs |
-|---|---|---|---|---|---|---|---|
+Use the RSD only for project facts: version and approval status, fixed dates, scope exclusions, and external systems. Do not derive risks from its features or business rules.
 
-- Categories: Product, Technical, Schedule, Resource, Environment, External. Owners are roles from the inputs, or "To be assigned"; never invent names.
-- Turn each Critical area into a product risk, worded as its effect on the business or the release, not as a defect that might be found. Group items that share a cause into one risk.
-- **Specification dependencies and conflicts:** these are project risks too, listed in their own subsection, **Strategy 4.2**, with the same R-### numbering and never repeated in 4.1. Find them with part 12. Name the features in words, say what the constraint does to the schedule or coverage, and give the scheduling response. Group constraints that share a cause.
+### Step 2: Sort each item by who would fix it
 
-  `ID (R-###) | Type (Cannot run in parallel / Must be tested first) | Specifications | Reason and evidence | Effect on the project | Likelihood | Impact | Scheduling response | Owner | Linked IDs`
-- **Capacity check, only when both the timeline and the resources are provided:** compare the testing window and resources (Strategy 6, 5) with the Critical and High work at its required depth, using the Plan 9.4 estimates. If it does not fit, record a Schedule risk, propose reductions in Medium and Low first (Plan 7), then escalate with a recommendation (more time, people, or agreed deferrals). Never solve it by cutting a protected quality control. If the estimates have no basis in the inputs, state the check qualitatively and mark the verdict "To be validated" in Plan 9.4.
-- **When the timeline or the resources are not provided:** do not run or imply a capacity verdict. Record one risk, "Capacity not yet verified: no {delivery timeline / testing resource information} provided", category Schedule or Resource, mitigation "Plan sequenced by risk; validate the EST rows in Plan 9.4 when known", linked to those EST rows. It is not an open question and not blocking.
-- Ratings follow constraint 6: evidence, or an `A-###` derived from cited facts, or "To be rated".
+| The fix is... | Put it in |
+|---|---|
+| Clarify a requirement | Requirements review log: questions file, section 1 |
+| Test more deeply or fix a defect | Test priorities by module: Plan 2, summarized in Strategy 11.2 |
+| Track an agreed delivery from another party | Dependencies: Plan 10.2 |
+| Change the plan, people, dates, environment, or an agreement | Risk register: Strategy 4.1 |
+
+If a dependency is unconfirmed and could affect testing, go-live, or acceptance, it is a risk. Do not list it in both places.
+
+Issues the QC team fixes itself (tool setup, an unstable script) go in Plan 10.1, and skill gaps in Strategy 15. Existing bugs and test results go nowhere (content rule 1).
+
+### Step 3: Decide if it is a risk
+
+Include it only if all three are true:
+
+1. A project condition is unconfirmed, missing, not agreed, or not achievable.
+2. There is evidence. "Asked {date}, not confirmed" counts as evidence.
+3. It could affect testing, go-live, or customer acceptance.
+
+Do not drop a risk because it is unconfirmed: add it with status Open. Leave out any condition confirmed with evidence. A verbal confirmation lowers the likelihood but does not close the risk.
+
+### Step 4: Shared testers (for example Performance, Security)
+
+They belong to the testing team but join at a planned phase. Joining late is not a risk. Check that:
+
+- the phase, dates, and people are agreed;
+- the build, environment, and targets will be ready when they join;
+- there is time to fix and retest after they finish.
+
+All true: no risk. Record it in the resources and schedule sections (Strategy 5 and 6). Any false: add a risk with the specific gap in its Evidence, and combine it with a general team or timeline risk that has the same cause. Results missing because their phase has not started are not a risk.
+
+### Step 5: Rate
+
+| | High | Medium | Low |
+|---|---|---|---|
+| **Likelihood** | Unconfirmed and needed for test start, or already known to be not achievable | Unconfirmed but needed later, confirmed only verbally, or confirmed with no slack | Confirmed in writing, with slack |
+| **Impact** | Blocks test start, exit, go-live, or acceptance | Needs less scope or more effort | Absorbed in the plan |
+
+High × High is Critical. Do not rate by business value or feature complexity. The Evidence cell supports the rating, so it needs no `A-###` and is never "To be rated".
+
+### Step 6: Write the register
+
+| ID | Risk | Evidence | Likelihood | Impact | Mitigation | Owner | Status | Closed when |
+|---|---|---|---|---|---|---|---|---|
+
+- **Risk** is one plain sentence, 30 words at most, saying what may go wrong for testing, go-live, or acceptance. Start with what is affected, not the cause. Do not start with "Because", "Since", or "Due to".
+- **Evidence** is the only place for the cause; do not repeat it in full in Risk. It names the source in words: an input, a user answer with its date, or "Asked {date}, not confirmed". Never a Q-ID (content rule 7).
+- **Mitigation** is one or two short sentences, each starting with an action verb (Assign, Agree, Confirm, Get). It is a project action, not "clarify" or "test more". Add a fallback if the action may not be possible. Do not name the owner or repeat the "Closed when" text.
+- Owner is a role from the inputs, or "To be assigned". Never invent names.
+- Status is Open until the "Closed when" condition is met with written evidence. Then record the fact in its home, and treat the row as an item that no longer applies (`SKILL.md`): remove it if it was never approved; otherwise keep the whole row and set its status to "Closed in {version}".
+- Use one row per cause and merge overlaps. Do not add risks to fill a category. If nothing passes step 3, say so in one line.
+
+**Wording example** (no team is confirmed to cover regression of the strategy system):
+
+- Risk, not this: Because no team is confirmed to cover regression of the strategy system, problems there may surface only during acceptance or after go-live, causing late rework or a delayed release.
+- Risk, write this: Defects in the strategy system may be found during acceptance.
+- Evidence: Asked {date}: no team is confirmed to cover regression of the strategy system.
+- Mitigation: Assign a team to cover it, or get the customer's written agreement that it will not be tested.
+
+**Valid conditions** (the cause, so they go in Evidence, not in Risk):
+
+- Environment dates and external connections are not confirmed
+- The current requirements version has no written customer approval
+- No agreed timeline shows that go-live meets a fixed business date
+- An area is out of scope and no other team is confirmed to cover it
+- Performance testers are needed in a set phase but are not determined
+
+**Not valid as risks:**
+
+- A workflow could stall or skip an approver
+- Users could decide on wrong figures
+- An action could change the wrong records
+- Security results are not available because their phase has not started
+- Two requirements contradict each other (step 2: requirements review log)
+
+### Specification dependencies and conflicts
+
+**Strategy 4.2** lists the order and parallel limits between specifications. They come from the RSD's rules and are handled by scheduling, so they are constraints (`C-###`), not risks: never rate them or list them in 4.1. Find them with part 12. Name the features in words, say what the constraint does to the schedule or coverage, and give the scheduling response. Group constraints that share a cause.
+
+`ID (C-###) | Type (Cannot run in parallel / Must be tested first) | Specifications | Reason and evidence | Effect on the project | Scheduling response | Owner | Linked IDs`
+
+If a constraint means that the agreed dates cannot be met, the dates are the risk: add it to 4.1 through steps 2 to 6.
+
+### Capacity check
+
+- **Only when both the timeline and the resources are provided:** compare the testing window and resources (Strategy 6, 5) with the Critical and High work at its required depth, using the Plan 9.4 estimates. If it does not fit, add a risk (condition not achievable), propose reductions in Medium and Low first (Plan 7), then escalate with a recommendation (more time, people, or agreed deferrals). Never solve it by cutting a protected quality control. If the estimates have no basis in the inputs, state the check qualitatively and mark the verdict "To be validated" in Plan 9.4.
+- **When either is missing:** do not run or imply a capacity verdict. The missing fact goes through steps 2 to 6 like any other, with "Asked {date}, not confirmed" as its evidence and the specific effect named. Use one row when both have the same cause.
 
 ## 11. Coverage, traceability, and risk visibility
 
@@ -301,7 +390,7 @@ If the project has test cases or automation, map them to current requirement IDs
 **Plan 10, Risk Visibility:** what testing will not fully cover, and what that leaves.
 
 - 10.1 Testing gaps: `Item | Gap | Cause (Q / R / OPT) | Effect on quality | Action`. Every Needs Clarification row, uncovered criterion, left-out end-to-end path, and limitation from a missing input or access.
-- 10.2 Dependencies of test work: `Test work | Depends on | Risk ID (R-###) | Effect if late | Fallback`. What test work needs from people, environments, tools, or data. Cite the R-ID when it is also a project risk, otherwise write "—". The order between specifications is in Strategy 4.2, not here.
+- 10.2 Dependencies of test work: `Test work | Depends on | Provided by | Agreed date and source | Effect if late | Fallback`. Agreed deliveries from another party only. An unconfirmed one that could affect testing, go-live, or acceptance is a risk in Strategy 4.1 instead, never in both (part 10, step 2). The order between specifications is in Strategy 4.2, not here.
 - 10.3 Residual risks: `ID (RR-###) | Area | Residual risk after planned testing | Source (gap / OPT / reduced depth / unclear requirement) | Likelihood | Impact | Accepted by (role) | Linked IDs`. Every OPT row and every gap that leaves risk has one. Areas where reduced effort could affect quality are listed here with source "OPT" or "reduced depth".
 
 ## 12. Execution sequence and activities
@@ -315,7 +404,7 @@ Order work so the most serious risks are found first, and run independent work a
 | Cannot run in parallel | Two features or specifications that need opposite values of a shared setting or mode (for example, Mode A and Mode B), change the same records or state, or need exclusive use of an environment, account, or external system |
 | Must be tested first | A specification that creates the data, state, configuration, or approval another one needs, or a shared component the other one builds on |
 
-Record each constraint as a risk in Strategy 4.2, with the specification or other input that shows it. If the inputs suggest a constraint but do not show it, ask; do not add it as a fact. If there are none, say so in one line there.
+Record each constraint as a `C-###` row in Strategy 4.2, with the specification or other input that shows it. If the inputs suggest a constraint but do not show it, ask; do not add it as a fact. If there are none, say so in one line there.
 
 Then schedule by them. A constraint overrides priority order:
 
@@ -341,12 +430,12 @@ Then schedule by them. A constraint overrides priority order:
 
 **Outputs**
 
-- **Plan 8, Execution Sequence and Parallel Work:** `Wave | Activities | Priorities covered | Start condition | Runs in parallel with | Linked TA / E2E`. Start conditions cite the Strategy 4.2 R-IDs that apply.
+- **Plan 8, Execution Sequence and Parallel Work:** `Wave | Activities | Priorities covered | Start condition | Runs in parallel with | Linked TA / E2E`. Start conditions cite the Strategy 4.2 C-IDs that apply.
 - **Plan 8.1, Run sheet:** the same sequence as one row per skill run, for whoever starts the skills (a person today, a run-control skill later). Build it from Plan 3 (which TA rows a skill covers), Plan 8 (the wave), and Strategy 15 (the skill).
 
   `Order | Wave | Skill | Scope | Priority | Runs after | Parallel with | Ready | Linked TA / E2E`
 
-  - Order is `RS-###`, never renumbered; a row that no longer applies reads "Retired" in its Ready cell.
+  - Order is `RS-###`, never renumbered. A row that no longer applies is removed if it was never approved; otherwise its Ready cell reads "Retired in {version}" ("Items that no longer apply" in `SKILL.md`).
   - Skill is one suite skill, named exactly as this session lists it, or `manual — no skill` for an activity no skill covers (a gap in Strategy 15).
   - Scope names what that run covers: the stories, requirement IDs, or screens.
   - Priority is the highest priority of the linked TA rows. Runs after and Parallel with cite other `RS-###` rows, or "—", and respect every Strategy 4.2 constraint: a prerequisite is in Runs after, and two rows that cannot run in parallel never cite each other in Parallel with.

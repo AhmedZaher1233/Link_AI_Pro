@@ -11,12 +11,17 @@
 //              [--live key=<TEST-CASES md> with --plan <RUN-PLAN md> or --status <RUN-STATUS md>] [--env-class test]
 //              [--scope iteration|project] [--iteration <name> [--stories US-1,US-2]] [--only E2E-001] [--draft <run folder>]
 //              [--promote E2E-001] [--back <validated TEST-CASES md>] [--summary <md>] [--gitignore] [--write]
-//   check      --plan <RUN-PLAN md> --doc key=<TEST-CASES md> … [--ledger key=<md>] [--step-cap 150] [--root <project>] [--approved]
+//   check      --plan <RUN-PLAN md> --doc key=<TEST-CASES md> … [--add key=<draft TEST-CASES md>] [--strategy <detailed-testing-plan.md> [--spec <spec md>]]
+//              [--ledger key=<md>] [--step-cap 150] [--root <project>] [--approved]
+//   tasks      --plan <RUN-PLAN md> --doc key=<md> … [--add key=<draft>] [--write]      (writes the ordered task list into the plan)
+//              … --status <RUN-STATUS md> [--strategy <md>] [--into <summary md> --write]      (the same list with State and Result)
+//   add-tcs    --tc <TEST-CASES md> --draft <draft TEST-CASES md> --plan <RUN-PLAN md> [--ids TC-014,TC-015] --run N [--root <project>] [--date D] [--write]
+//   strategy   --strategy <detailed-testing-plan.md> --doc key=<md> … [--spec <spec md>] [--plan <RUN-PLAN md>] [--apply --run N [--date D] [--write]]
 //   slice      --tc <TEST-CASES md> [--data <TEST-DATA md>] --ids TC-001,TC-002 --out <folder> [--write]
 //   answers    --out <file> --set key=value … [--write]   |   answers --check <file>
 //   status     --file <RUN-STATUS md> [--init --plan <md> --doc key=<md> …] [--group G --state <state> [--folder F]
 //              [--tokens N] [--duration-ms N] [--note text]] [--key <doc key> --result TC-001=PASS[:classification] …]
-//              [--root <project>] [--run-state text] [--write]
+//              [--root <project>] [--run-state text] [--data-state text] [--write]
 //              (a group set to done / stopped / failed: its results are read from its folder into the test-case table)
 //   timer      --group G --limit-ms N --done-file <file>          (ends at the limit or when the file exists)
 //   verify     --status <RUN-STATUS md> --plan <RUN-PLAN md> --key <doc key> --tc <source TEST-CASES md> --root <project>
@@ -57,6 +62,8 @@ const pairs = (v) => Object.fromEntries(all(v).map((s) => { const i = String(s).
 export function print(payload, pretty) { process.stdout.write((pretty ? JSON.stringify(payload, null, 2) : JSON.stringify(payload)) + '\n'); }
 export const lf = (s) => String(s).replace(/\r\n/g, '\n');
 export const readText = (p) => lf(fs.readFileSync(p, 'utf8'));
+/** The text with LF line ends and the way back: an edited document keeps the line ends it had. */
+export function readKeep(p) { const raw = fs.readFileSync(p, 'utf8'); const crlf = (raw.match(/\r\n/g) || []).length * 2 > (raw.match(/\n/g) || []).length; return { text: lf(raw), back: (t) => (crlf ? t.replace(/\n/g, '\r\n') : t) }; }
 export const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 export const posix = (p) => String(p).replace(/\\/g, '/');
 export const uniq = (a) => [...new Set(a)];
@@ -65,7 +72,7 @@ export const fail = (code, message) => Object.assign(new Error(message), { code 
 
 // ---- markdown: `**Key:** value` lines, tables, sections
 export const splitRow = (line) => line.trim().replace(/^\|/, '').replace(/\|\s*$/, '').split(/(?<!\\)\|/).map((c) => c.trim());
-const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+export const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
 const isSep = (l) => /^\s*\|(?:\s*:?-{2,}:?\s*\|)+\s*$/.test(l);
 export function headKeys(text) { const h = {}; for (const m of lf(text).matchAll(/^\*\*([^*\n]+?):\*\*[ \t]*(.*)$/gm)) if (!(m[1] in h)) h[m[1].trim()] = m[2].trim(); return h; }
 /** Every table of a text: { header[], rows[ { line, cells[], get(name|regex) } ], start, end } (line numbers, 0-based). */
@@ -94,7 +101,7 @@ export function section(text, level, titleRe) {
 export const firstTable = (text) => (text == null ? null : tables(text)[0] || null);
 export const bullets = (text) => (text == null ? [] : lf(text).split('\n').filter((l) => /^- /.test(l)).map((l) => l.slice(2).trim()));
 const yes = (v) => /^(yes|y|true)$/i.test(String(v ?? '').trim());
-const cellOf = (v) => { const s = String(v ?? '').trim(); return s === '' ? DASH : s.replace(/\|/g, '\\|'); };
+export const cellOf = (v) => { const s = String(v ?? '').trim(); return s === '' ? DASH : s.replace(/\|/g, '\\|'); };
 
 // ------------------------------------------------------------------------------------------- the TC document (3L §4)
 /** Parses a TEST-CASES document in the frozen format. Text is kept byte-for-byte for the slice. */
@@ -165,8 +172,23 @@ function filterIdLines(text, keep, { dropEmptyRows = true } = {}) {
     return [k.replace(/\u0000(\s*,\s*)?/g, (m, sep) => (sep ? '' : DASH)).replace(/,\s*—/g, '')];
   }).join('\n');
 }
-const VALIDATION_KEYS = ['validated', 'enhanced', 'inferred', 'discrepancy', 'not-implemented', 'draft'];
-const validationKey = (v) => VALIDATION_KEYS.find((k) => String(v).trim().toLowerCase().startsWith(k)) || 'draft';
+export const VALIDATION_KEYS = ['validated', 'enhanced', 'inferred', 'discrepancy', 'not-implemented', 'draft'];
+export const validationKey = (v) => VALIDATION_KEYS.find((k) => String(v).trim().toLowerCase().startsWith(k)) || 'draft';
+/** Recomputes the count lines of a TC document's header from the cases it holds; every other header line stays as written. */
+export function headerCounts(pre, tcs, rowOf, tail) {
+  const n = tcs.length; const count = (f) => tcs.filter(f).length;
+  const val = Object.fromEntries(VALIDATION_KEYS.map((k) => [k, count((t) => validationKey(rowOf(t).get('Validation') || t.validation) === k)]));
+  const observed = n - val.draft - val.inferred;
+  const setLine = (key, fn) => { pre = pre.replace(new RegExp('^(\\*\\*' + key + ':\\*\\*)[ \\t]*(.*)$', 'm'), (m, k, v) => k + ' ' + fn(v)); };
+  setLine('Total test cases', () => n + ' (' + count((t) => t.type === 'happy-path') + '/' + count((t) => t.type === 'edge-case') + '/' + count((t) => t.type === 'negative') + '; ' + count((t) => t.locale.includes('+')) + ' with a language pass)');
+  setLine('Smoke TCs', () => String(count((t) => t.smoke)));
+  setLine('Automation candidates', () => count((t) => t.candidate) + ' of ' + n);
+  setLine('MCP validation', (v) => v.replace(/\d+ validated \/ \d+ enhanced \/ \d+ inferred \/ \d+ discrepancy \/ \d+ not-implemented \/ \d+ draft/, val.validated + ' validated / ' + val.enhanced + ' enhanced / ' + val.inferred + ' inferred / ' + val.discrepancy + ' discrepancy / ' + val['not-implemented'] + ' not-implemented / ' + val.draft + ' draft'));
+  setLine('App validation progress', (v) => v.replace(/^\d+\/\d+ TCs observed live \(\d+%\)/, observed + '/' + n + ' TCs observed live (' + (n ? Math.round((100 * observed) / n) : 0) + '%)'));
+  const manual = firstTable(section(tail, 2, /^Manual-Only Scenarios/));
+  if (manual) { const pr = (p) => manual.rows.filter((r) => r.get('Priority').toLowerCase() === p).length; setLine('Manual-only scenarios', () => manual.rows.length + ' (High ' + pr('high') + ' · Medium ' + pr('medium') + ' · Low ' + pr('low') + ')'); }
+  return pre;
+}
 /**
  * Cuts one TC document into a normal TC document that holds only `ids` (document order kept).
  * Every TC block and Summary row is the source bytes; header counts are recomputed; `Spec-folder copy` reads `—`.
@@ -179,24 +201,15 @@ export function sliceDoc(tcInput, dataInput, ids, { sourceName = 'the source doc
   if (!want.length) problems.push({ code: 'no-ids', message: 'no TC id given' });
   if (problems.length) return { ok: false, problems };
   const keep = new Set(want); const sel = doc.tcs.filter((t) => keep.has(t.id)); const n = sel.length;
-  const count = (f) => sel.filter(f).length;
   const rowOf = (t) => doc.rows.get(t.id);
-  const val = Object.fromEntries(VALIDATION_KEYS.map((k) => [k, count((t) => validationKey(rowOf(t).get('Validation') || t.validation) === k)]));
-  const observed = n - val.draft - val.inferred;
   const reqs = uniq(sel.flatMap((t) => (rowOf(t).get('Requirement') || t.requirement).split(/\s*[,;]\s*/).filter(Boolean)));
   let pre = doc.pre.split('\n').filter((l) => { if (!isRow(l)) return true; const c = splitRow(l)[0]; return !(TC_ID.test(c) && c.match(TC_ID)[0] === c) || keep.has(c); }).join('\n');
   const setLine = (key, fn) => { pre = pre.replace(new RegExp('^(\\*\\*' + key + ':\\*\\*)[ \\t]*(.*)$', 'm'), (m, k, v) => k + ' ' + fn(v)); };
-  setLine('Total test cases', (v) => n + ' (' + count((t) => t.type === 'happy-path') + '/' + count((t) => t.type === 'edge-case') + '/' + count((t) => t.type === 'negative') + '; ' + count((t) => t.locale.includes('+')) + ' with a language pass)');
-  setLine('Smoke TCs', () => String(count((t) => t.smoke)));
-  setLine('Automation candidates', () => count((t) => t.candidate) + ' of ' + n);
   setLine('Requirement IDs covered', () => reqs.join(', ') || DASH);
   setLine('Spec-folder copy', () => DASH);
-  setLine('MCP validation', (v) => v.replace(/\d+ validated \/ \d+ enhanced \/ \d+ inferred \/ \d+ discrepancy \/ \d+ not-implemented \/ \d+ draft/, val.validated + ' validated / ' + val.enhanced + ' enhanced / ' + val.inferred + ' inferred / ' + val.discrepancy + ' discrepancy / ' + val['not-implemented'] + ' not-implemented / ' + val.draft + ' draft'));
-  setLine('App validation progress', (v) => v.replace(/^\d+\/\d+ TCs observed live \(\d+%\)/, observed + '/' + n + ' TCs observed live (' + (n ? Math.round((100 * observed) / n) : 0) + '%)'));
   setLine('Scope', (v) => (v.replace(/\s*Slice of [^:]+: [^.]*\.$/, '') + ' Slice of ' + sourceName + ': ' + sel.map((t) => t.id).join(', ') + '.').trim());
-  let tail = filterIdLines(doc.tail, keep);
-  const manual = firstTable(section(tail, 2, /^Manual-Only Scenarios/));
-  if (manual) { const pr = (p) => manual.rows.filter((r) => r.get('Priority').toLowerCase() === p).length; setLine('Manual-only scenarios', () => manual.rows.length + ' (High ' + pr('high') + ' · Medium ' + pr('medium') + ' · Low ' + pr('low') + ')'); }
+  const tail = filterIdLines(doc.tail, keep);
+  pre = headerCounts(pre, sel, rowOf, tail);
   const tc = pre + '## Test Cases\n' + doc.lead + sel.map((t) => doc.blocks.get(t.id)).join('') + tail;
   const data = dataInput == null ? null : filterIdLines(lf(dataInput), keep, { dropEmptyRows: false });
   // the byte check: read the slice back as a document and compare with the source
@@ -253,7 +266,7 @@ export const neverLeftOut = (tc) => (tc.smoke ? 'a smoke case always runs' : /\b
 export function route(f) {
   const r = (rule, skill, input, why) => ({ rule, skill, input, why });
   const t3 = (x) => (f.consumes === 'once' ? { ...x, skill: '5.2', t3: true, why: x.why + ' — straight to 5.2: its data cannot be prepared again, so 5.1 must not use it up' } : x);
-  if (f.data === 'missing') return r(1, 'not-run', 'TC + data look', 'data missing with no approved way to create it');
+  if (f.data === 'missing') return r(1, 'not-run', 'TC + data look', 'data missing and no way to create it is known');
   if (f.implemented === 'no') return r(2, 'pending', 'code', 'area not implemented — pending implementation, never a bug');
   if (f.special === 'visual') return r(3, 'person', 'TC', 'needs visual or exploratory judgement');
   if (f.human) return r(4, '13', 'TC', '[HUMAN] step — skill 13 up to that step, then a person');
@@ -287,13 +300,18 @@ export function parsePlan(input) {
   const text = lf(input); const head = headKeys(text.split(/^## /m)[0]);
   const tbl = (re) => firstTable(section(text, 2, re));
   const g = tbl(/^Groups\b/); const r = tbl(/^Routing\b/); const n = tbl(/^Not run\b/); const d = tbl(/^Data\b/); const jt = tbl(/^Journeys\b/);
+  const rowsOf = (re) => { const t = tbl(re); return t ? t.rows : []; };
   const list = (v) => { const s = String(v ?? '').trim(); return s === '' || s === DASH ? [] : s.split(/\s*,\s*/).filter(Boolean); };
   return {
     text, head, scope: /changed only/i.test(head.Scope || '') ? 'changed' : 'everything', sameAccountProven: /^proven/i.test(head['Same account in two browsers'] || ''),
     groups: (g ? g.rows : []).map((x) => ({ name: x.get('Group'), doc: norm(x.get('Doc'), 'main'), skill: x.get('Skill'), model: norm(x.get('Model'), DASH), lane: x.get('Lane'), after: list(x.get('Runs after')), tcs: idsIn(x.get('TCs')), limit: x.get('Time limit'), reason: x.get('Reason') })),
     routing: (r ? r.rows : []).map((x) => ({ doc: norm(x.get('Doc'), 'main'), id: x.get('TC-ID'), rule: x.get('Rule'), skill: x.get('Skill'), group: x.get('Group'), reason: x.get('Reason'), row: x })),
     notRun: (n ? n.rows : []).map((x) => ({ doc: norm(x.get('Doc'), 'main'), id: x.get('TC-ID'), why: x.get('Why'), needs: x.get('Needs') })),
-    data: (d ? d.rows : []).map((x) => ({ doc: norm(x.get('Doc'), 'main'), item: x.get('Item'), state: x.get('State'), way: x.get('Way'), approved: x.get('Approved'), records: Number(x.get('Records')) || 1 })),
+    data: (d ? d.rows : []).map((x) => ({ doc: norm(x.get('Doc'), 'main'), item: x.get('Item'), state: x.get('State'), way: x.get('Way'), records: Number(x.get('Records')) || 1 })),
+    tasks: tbl(/^Tasks\b/), hasAdditional: section(text, 2, /^Additional test cases\b/) != null, hasStrategyCheck: section(text, 2, /^Strategy check\b/) != null,
+    additional: rowsOf(/^Additional test cases\b/).filter((x) => TC_ID.test(x.get('TC-ID'))).map((x) => ({ id: x.get('TC-ID').match(TC_ID)[0], title: x.get('Title'), foundBy: x.get('Found by'), evidence: x.get('Code evidence') })),
+    strategyCheck: rowsOf(/^Strategy check\b/).map((x) => ({ row: x.get('Strategy row'), asks: x.get(/^What it asks/i), here: x.get(/^In this plan/i), result: x.get('Result') })),
+    updates: rowsOf(/^Proposed strategy updates\b/).filter((x) => /^U-\d+$/.test(x.get('ID'))).map((x) => ({ id: x.get('ID'), section: x.get('Section'), row: x.get('Row'), column: x.get('Column'), now: x.get('Now'), proposed: x.get('Proposed'), why: x.get(/^Why/i) })),
     journeys: (jt ? jt.rows : []).map((x) => ({ id: x.get('Journey'), doc: norm(x.get('Doc'), ''), state: norm(x.get('State'), ''), ready: norm(x.get('Ready'), 'no'), run: norm(x.get('Run'), 'ask'), group: x.get('Group') })),
   };
 }
@@ -376,6 +394,7 @@ export function checkPlan(plan, docs, { stepCap = STEP_CAP, ledgers = {}, users 
   // what must never run at the same time
   const afterAll = (g, seen = new Set()) => { for (const a of g.after) if (!seen.has(a)) { seen.add(a); const x = groups.find((y) => y.name === a); if (x) afterAll(x, seen); } return seen; };
   const parallel = (a, b) => !afterAll(a).has(b.name) && !afterAll(b).has(a.name);
+  for (const g of groups) if (afterAll(g).has(g.name)) P('runs-after-loop', 'group ' + g.name + ' waits for itself through "Runs after"', { groups: [g.name] });
   const dp = dataPlan(groups);
   for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
     const a = groups[i]; const b = groups[j]; if (!a.tcs.length || !b.tcs.length || !parallel(a, b)) continue;
@@ -521,6 +540,7 @@ export function applyStatus(st, ch, { now = new Date().toISOString() } = {}) {
     if (v && v.note) t.Note = v.note;
   }
   if (ch.runState) st.head.State = ch.runState;
+  if (ch.dataState) st.head['Data preparation'] = ch.dataState;
   st.head.Updated = now;
   return { ok: problems.length === 0, problems };
 }
@@ -860,12 +880,26 @@ async function tcHashes(tcPath) {
 const loadDocs = (v) => { const out = {}; const p = pairs(v); for (const [k, f] of Object.entries(p)) out[k] = { path: f, doc: parseTcDoc(readText(f)) }; return out; };
 function writeFiles(files, copies) { for (const f of files) { fs.mkdirSync(path.dirname(f.path), { recursive: true }); fs.writeFileSync(f.path, f.content); } for (const c of copies || []) { fs.mkdirSync(path.dirname(c.to), { recursive: true }); fs.copyFileSync(c.from, c.to); } }
 
+/** The plan is checked as if its additional test cases were already in the story's document: drafts are merged in memory. */
+async function withDrafts(docs, drafts, plan) {
+  const problems = []; const draftDocs = {}; if (!Object.keys(drafts).length) return { problems, draftDocs }; const { addTcs } = await import('./additional.mjs');
+  for (const [k, p] of Object.entries(drafts)) {
+    if (!docs[k]) { problems.push({ code: 'unknown-doc', message: '--add names the document "' + k + '", which was not given with --doc' }); continue; }
+    const draft = readText(p); draftDocs[k] = parseTcDoc(draft); const ids = plan.additional.map((x) => x.id); if (!ids.length) continue;
+    const dp = dataFileFor(docs[k].path); const dd = dataFileFor(p); const r = addTcs({ tc: readText(docs[k].path), data: exists(dp) ? readText(dp) : null, draft, draftData: exists(dd) ? readText(dd) : null, ids, run: plan.head.Run || '1', why: {} });
+    if (r.ok) docs[k].doc = parseTcDoc(r.tc); else problems.push(...r.problems);
+  }
+  return { problems, draftDocs };
+}
+const companionOf = (strategyPath) => { const f = path.join(path.dirname(strategyPath), 'test-strategy.md'); return exists(f) ? readText(f) : null; };
+
 async function main(argv) {
   const cmd = argv[0]; const a = parseArgs(argv.slice(1)); const pretty = !!a.pretty; const write = !!a.write;
   const done = (payload) => { print({ schema: SCHEMA, command: cmd, ...payload }, pretty); process.exit(a.strict && payload.ok === false ? 1 : 0); };
   const need = (...names) => { const miss = names.filter((n) => one(a[n]) === undefined); if (miss.length) { print({ schema: SCHEMA, command: cmd, ok: false, problems: [{ code: 'missing-argument', message: 'missing --' + miss.join(', --') }] }, pretty); process.exit(2); } };
   try {
     if (cmd === 'inventory') {
+      const { nextIds } = await import('./additional.mjs');
       need('doc'); const docs = loadDocs(a.doc); const ledgers = pairs(a.ledger); const reports = pairs(a.reports);
       const strategy = one(a.strategy) && exists(one(a.strategy)) ? parseStrategy(readText(one(a.strategy))) : null;
       const links = one(a.links) && exists(one(a.links)) ? parseLinks(readText(one(a.links))) : null;
@@ -878,7 +912,7 @@ async function main(argv) {
         out[k] = { path: posix(p), feature: featureOf(p), status: doc.head.Status || DASH, sourceVersion: doc.head['Source version'] || DASH, sha256: sha256(fs.readFileSync(p)).slice(0, 12), counts: { tcs: doc.tcs.length, smoke: doc.tcs.filter((t) => t.smoke).length, candidates: doc.tcs.filter((t) => t.candidate).length, human: doc.tcs.filter((t) => t.human).length, apiDb: doc.tcs.filter((t) => t.api || t.db).length, steps: doc.tcs.reduce((x, t) => x + t.steps, 0), derived: doc.derived.size },
           tcs: doc.tcs.map((t) => ({ ...t, derived: doc.derived.has(t.id), priority: strategy ? highest(t.requirement.split(/\s*[,;]\s*/).map((r) => (strategy.get(r) || {}).priority)) : null, core: strategy ? /\bjourney\b/.test(t.tags || '') || t.requirement.split(/\s*[,;]\s*/).some((r) => (strategy.get(r) || {}).core) : null, hash: hashes ? hashes[t.id] || null : null, ledger: ledger.get(t.id) || null, mayConsume: t.dataEffect !== 'read-only' && t.dataEffect !== 'creates' && t.data.length > 0 })),
           data: data ? { env: data.env, accounts: data.accounts, items: data.items } : null, dataFile: data ? posix(dp) : null,
-          selection: ledger.size ? { selected: sel.filter((s) => s.selected).length, notSelected: sel.filter((s) => !s.selected).length, rows: sel } : null,
+          nextIds: nextIds(doc, data), selection: ledger.size ? { selected: sel.filter((s) => s.selected).length, notSelected: sel.filter((s) => !s.selected).length, rows: sel } : null,
           storyReport: rt == null ? { shape: 'none', latestPhase: reports[k] ? latestPhase(reports[k], null) : 0 } : { shape: /^## Run \d+/m.test(rt) && !/^\*\*Latest phase:\*\*/m.test(rt) ? '5.2 — never rewritten: the merged report cannot be written beside it' : 'phase', latestPhase: latestPhase(reports[k], rt) }, hashAvailable: !!hashes };
       }
       done({ ok: true, strategy: strategy ? 'used' : 'not used', docs: out });
@@ -886,7 +920,39 @@ async function main(argv) {
     if (cmd === 'check') {
       need('plan', 'doc'); const docs = loadDocs(a.doc); const ledgers = Object.fromEntries(Object.entries(pairs(a.ledger)).filter(([, f]) => exists(f)).map(([k, f]) => [k, parseLedger(readText(f))]));
       const users = Object.fromEntries(Object.entries(docs).map(([k, v]) => { const d = dataFileFor(v.path); return [k, exists(d) ? Object.fromEntries(parseTestData(readText(d)).accounts.map((x) => [x.id, x.username])) : {}]; }));
-      done(checkPlan(parsePlan(readText(one(a.plan))), Object.fromEntries(Object.entries(docs).map(([k, v]) => [k, v.doc])), { stepCap: Number(one(a['step-cap'])) || STEP_CAP, ledgers, users, root: one(a.root) || null, approved: !!a.approved }));
+      const plan = parsePlan(readText(one(a.plan))); const drafts = pairs(a.add); const added = await withDrafts(docs, drafts, plan); const parsed = Object.fromEntries(Object.entries(docs).map(([k, v]) => [k, v.doc]));
+      const r = checkPlan(plan, parsed, { stepCap: Number(one(a['step-cap'])) || STEP_CAP, ledgers, users, root: one(a.root) || null, approved: !!a.approved });
+      const { checkTasks } = await import('./tasks.mjs'); const more = [...added.problems, ...checkTasks(plan, docs, { drafts, draftDocs: added.draftDocs })]; let strategy = null;
+      if (one(a.strategy)) { const { checkStrategy } = await import('./strategy.mjs'); strategy = checkStrategy({ text: readText(one(a.strategy)), docs: parsed, plan, specText: one(a.spec) ? readText(one(a.spec)) : null, companion: companionOf(one(a.strategy)) }); more.push(...strategy.problems); }
+      else if (/^used\b/i.test(plan.head.Strategy || '')) more.push({ code: 'strategy-not-given', message: 'the plan says the strategy is used — give --strategy so its rows can be checked' });
+      const problems = [...r.problems, ...more]; done({ ...r, ok: problems.length === 0, problems, additional: plan.additional.map((x) => x.id), strategy: strategy ? strategy.summary : null });
+    }
+    if (cmd === 'tasks') {
+      need('plan', 'doc'); const planPath = one(a.plan); const src = readKeep(planPath); const plan = parsePlan(src.text); const docs = loadDocs(a.doc); const drafts = pairs(a.add); const added = await withDrafts(docs, drafts, plan); const t = await import('./tasks.mjs');
+      const status = one(a.status) ? parseStatus(readText(one(a.status))) : null; let applied = null;
+      if (one(a.strategy) && plan.updates.length) { const { appliedUpdates } = await import('./strategy.mjs'); applied = appliedUpdates(readText(one(a.strategy)), plan); }
+      const list = t.buildTasks(plan, docs, { status, applied, pending: new Set(Object.keys(drafts)) }); const table = t.renderTasks(list, { withState: !!status }); const problems = added.problems; const files = [];
+      if (!status) files.push({ path: planPath, content: src.back(t.writeTasks(src.text, table, plan, added.draftDocs)) });
+      else if (one(a.into)) { const into = readKeep(one(a.into)); files.push({ path: one(a.into), content: into.back(t.putSection(into.text, 'Tasks', table)) }); }
+      const wrote = write && files.length > 0 && !problems.length; if (wrote) writeFiles(files);
+      done({ ok: problems.length === 0, problems, tasks: list, table, progress: status ? t.progress(list) : null, files: files.map((f) => posix(f.path)), written: wrote });
+    }
+    if (cmd === 'add-tcs') {
+      need('tc', 'draft', 'run'); const { addTcs, refreshCopy } = await import('./additional.mjs'); const tcPath = one(a.tc); const dataPath = dataFileFor(tcPath); const draftPath = one(a.draft); const draftData = dataFileFor(draftPath);
+      const plan = one(a.plan) ? parsePlan(readText(one(a.plan))) : null; const tc = readKeep(tcPath); const data = exists(dataPath) ? readKeep(dataPath) : null;
+      const r = addTcs({ tc: tc.text, data: data ? data.text : null, draft: readText(draftPath), draftData: exists(draftData) ? readText(draftData) : null, ids: one(a.ids) ? String(one(a.ids)).split(/\s*,\s*/).filter(Boolean) : plan ? plan.additional.map((x) => x.id) : null, run: one(a.run), why: Object.fromEntries((plan ? plan.additional : []).map((x) => [x.id, [x.foundBy, x.evidence].filter((v) => v && v !== DASH).join(': ')])) });
+      const files = !r.ok || r.alreadyAdded ? [] : [{ path: tcPath, content: tc.back(r.tc) }, ...(data && r.data !== data.text ? [{ path: dataPath, content: data.back(r.data) }] : [])]; let copy = null;
+      if (files.length && one(a.root)) { copy = refreshCopy({ root: one(a.root), tcPath, dataPath, head: headKeys(r.tc), files, date: one(a.date) || new Date().toISOString().slice(0, 10) }); files.push(...copy.files); }
+      if (files.length && write) writeFiles(files); const { tc: _t, data: _d, ...rest } = r; done({ ...rest, status: headKeys(tc.text).Status || DASH, specFolderCopy: copy ? copy.note : null, files: files.map((f) => posix(f.path)), written: files.length > 0 && write });
+    }
+    if (cmd === 'strategy') {
+      need('strategy', 'doc'); const S = await import('./strategy.mjs'); const file = one(a.strategy); const src = readKeep(file); const docs = loadDocs(a.doc); const plan = one(a.plan) ? parsePlan(readText(one(a.plan))) : null; if (plan) await withDrafts(docs, pairs(a.add), plan);
+      const parsed = Object.fromEntries(Object.entries(docs).map(([k, v]) => [k, v.doc])); const specText = one(a.spec) ? readText(one(a.spec)) : null; const comp = companionOf(file);
+      if (!a.apply) { const rows = S.linkedRows({ text: src.text, docs: parsed, specText, companion: comp }); const c = plan ? S.checkStrategy({ text: src.text, docs: parsed, plan, specText, companion: comp }) : null; done({ ok: c ? c.problems.length === 0 : true, problems: c ? c.problems : [], ...rows, updates: c ? c.updates : null, summary: c ? c.summary : null }); }
+      need('plan', 'run'); const compFile = path.join(path.dirname(file), 'test-strategy.md'); const compSrc = exists(compFile) ? readKeep(compFile) : null;
+      const r = S.applyUpdates({ text: src.text, plan, companion: compSrc ? compSrc.text : null, run: one(a.run), date: one(a.date) || new Date().toISOString().slice(0, 10) });
+      const files = [...(r.text !== src.text ? [{ path: file, content: src.back(r.text) }] : []), ...(compSrc && r.companion !== compSrc.text ? [{ path: compFile, content: compSrc.back(r.companion) }] : [])]; if (write && files.length) writeFiles(files);
+      const { text: _x, companion: _c, ...rest } = r; done({ ...rest, files: files.map((f) => posix(f.path)), written: write && files.length > 0 });
     }
     if (cmd === 'forms') {
       need('file', 'root'); const { checkForms } = await import('./forms.mjs'); const f = one(a.file); const root = one(a.root);
@@ -917,15 +983,15 @@ async function main(argv) {
       need('file'); const f = one(a.file); let st; const problems = []; const now = one(a.now) || new Date().toISOString();
       if (a.init) { need('plan', 'doc'); const docs = loadDocs(a.doc); st = initStatus(parsePlan(readText(one(a.plan))), Object.fromEntries(Object.entries(docs).map(([k, v]) => [k, v.doc])), { now }); st.head.Plan = posix(one(a.plan)); }
       else st = parseStatus(readText(f));
-      const change = { group: one(a.group), state: one(a.state), folder: one(a.folder), tokens: one(a.tokens), durationMs: one(a['duration-ms']), note: one(a.note), doc: one(a.key), results: pairs(a.result), runState: one(a['run-state']) };
+      const change = { group: one(a.group), state: one(a.state), folder: one(a.folder), tokens: one(a.tokens), durationMs: one(a['duration-ms']), note: one(a.note), doc: one(a.key), results: pairs(a.result), runState: one(a['run-state']), dataState: one(a['data-state']) };
       const warnings = [];
       if (change.group && change.state && !['waiting', 'running'].includes(change.state)) {
         const got = groupResults(st, change.group, { root: one(a.root) || '.', folder: change.folder });
         if (got.note) warnings.push({ code: 'group-folder-without-results', message: 'group ' + change.group + ': ' + got.note + ' — its cases stay unfinished; check --folder and --root' });
         else if (Object.keys(got.results).length) problems.push(...applyStatus(st, { doc: got.doc, results: got.results }, { now }).problems);
       }
-      const changed = a.init || change.group || Object.keys(change.results).length || change.runState;
-      if (change.group || Object.keys(change.results).length || change.runState) problems.push(...applyStatus(st, change, { now }).problems);
+      const changed = a.init || change.group || Object.keys(change.results).length || change.runState || change.dataState;
+      if (change.group || Object.keys(change.results).length || change.runState || change.dataState) problems.push(...applyStatus(st, change, { now }).problems);
       if (changed && write && !problems.length) writeFiles([{ path: f, content: writeStatus(st) }]);
       done({ ok: problems.length === 0, problems, warnings, ...readStatus(st), file: posix(f), written: !!(changed && write && !problems.length) });
     }
@@ -949,7 +1015,7 @@ async function main(argv) {
       const { files, copies, ledger: _l, ...rest } = m;
       done({ ...rest, files: files.map((f) => posix(f.path)), evidenceCopied: copies.length, written: m.ok && write });
     }
-    print({ schema: SCHEMA, ok: false, problems: [{ code: 'unknown-command', message: 'commands: inventory · forms · journeys · check · slice · answers · status · timer · verify · merge' }] }, pretty); process.exit(2);
+    print({ schema: SCHEMA, ok: false, problems: [{ code: 'unknown-command', message: 'commands: inventory · forms · journeys · strategy · tasks · check · add-tcs · slice · answers · status · timer · verify · merge' }] }, pretty); process.exit(2);
   } catch (e) {
     print({ schema: SCHEMA, command: cmd, ok: false, problems: [{ code: e.code || 'error', message: e.message }] }, pretty); process.exit(2);
   }

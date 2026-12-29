@@ -9,6 +9,16 @@ updated it (`hooks/whats-new.mjs`). Rules for maintainers — `build-plugin.mjs`
 
 The full technical history is `CHANGELOG.md` in the source repository.
 
+## 5.1.0 — 2026-12-29
+
+- Skill 4 (plan and run all tests for a spec) now shows its plan as an ordered task list; each task names the skill that does it.
+- Test cases it finds in the code are shown in the plan. When you approve, they are added to your TEST-CASES file; the status of the file does not change.
+- The plan is checked against every row of the test strategy that belongs to your spec, and shows where it differs and why.
+- When the plan sees something better than the strategy, it proposes the change. Approving the plan updates the detailed testing plan; an approved strategy stays approved.
+- Skill 4 no longer asks for approval to create test data on a test or staging environment. On Production it still changes nothing.
+- Skill 1 (test strategy) now asks once for project facts: environments, test data, timeline, team, customer approval, exclusions and UAT. "Not known" is a valid answer and becomes an open risk where it matters.
+- Its risk list holds project risks only, each with evidence, an action, an owner and what closes it. Items dropped before QC Lead approval are removed from the documents. An older strategy is moved to this layout on its next run.
+
 ## 5.0.0 — 2026-12-23
 
 - New numbers, type the new names: 0-setup-qa-project-foundation (was 1), 5.1-validate-test-cases-live-in-app-lite (was 4L), 5.2-automate-and-run-playwright-tests-lite (was 5L) and 8-retest-fixed-bugs (was 9). They work as before; your test cases, reports and test data need no change. Numbers 4 and 9 are now new skills, see below.

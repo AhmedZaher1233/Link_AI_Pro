@@ -21,14 +21,14 @@ itself and the rest from the row.
 
 | Column | Values | Source |
 |---|---|---|
-| `Data` | `ready` · `prepare` (an approved way exists) · `missing` (no approved way) | TEST-DATA + the readiness look |
+| `Data` | `ready` · `prepare` (a way to create it exists) · `missing` (no way is known) | TEST-DATA + the readiness look |
 | `Implemented` | `yes` · `partly` · `no` | skill 10's report (no report → `yes`) |
 | `Automated` | `none` · `same` (a test holds it and the ledger's hash equals the TC's hash now) · `changed` (hash differs) · `no-hash` (a test holds it, the ledger has no hash) | the automation project (`[TC-ID]` in a test title) + `TC-LEDGER` + `inventory`'s `hash` |
 | `Helper` | `yes` · `no` — the project has an API client / DB helper | the automation project |
 | `Area changing` | `yes` · `no` | git history of the area's files |
 | `Core regression` | `yes` · `no` | strategy |
 | `Special` | `—` · `visual` · `race` · `risk` · `ai` · `one-time` | the TC and the risk file |
-| `Consumes` | `no` · `once` — the TC uses up data that cannot be prepared again by an approved way | the readiness look (`inventory` flags candidates: `mayConsume`) |
+| `Consumes` | `no` · `once` — the TC uses up data that cannot be created again | the readiness look (`inventory` flags candidates: `mayConsume`) |
 | `Dev test` | `covered: {file} › {test name}` · `partly` · `none` (column left out when the spec has no form) | `forms` → `devTest` (`risk-and-sequences.md` §6) |
 | `Rule` · `Skill` · `Group` · `Reason` | what §3 gives; the reason names the deciding input and its evidence | — |
 
@@ -36,7 +36,7 @@ itself and the rest from the row.
 
 | # | Test case | `Skill` | Input |
 |---|---|---|---|
-| 1 | Data missing with no approved way to create it | `not-run` — "What I need from you" | TC + data look |
+| 1 | Data missing and no way to create it is known | `not-run` — "What I need from you" | TC + data look |
 | 2 | Area not implemented | `pending` — pending implementation, never a bug | code |
 | 3 | Needs visual or exploratory judgement | `person` (a design comparison → skill 6) | TC |
 | 4 | `[HUMAN]` step | `13` up to that step, then a person | TC |
@@ -86,7 +86,7 @@ itself and the rest from the row.
 ## 5. Lanes and order
 
 ```
-Lane C   prepare approved data ─► releases the groups that wait for it
+Lane C   prepare the data ─► releases the groups that wait for it
 Lane B   your re-runs of automated smoke ─► skill 13 smoke group ─► GATE ─► the other CLI groups, Critical first
 Lane A   5.1 validates ──────────────────────────► (after the gate) 5.2 writes scripts ─► 5.2 runs
 Lane D   no-browser groups (spelling from code, code-only checks)
@@ -119,9 +119,13 @@ ceiling `capacity.mjs status` reports.
 
 - `check` returns `dataPlan`: per item the groups that only read it (they share ONE record) and the
   groups that change it (one record each).
-- The fastest approved way first: an existing API helper, then an endpoint, then the database, then a
-  UI journey. A database write needs the tester's "yes" naming the item, touches only records lane C
-  created, is read back, and never happens on Production.
+- **Creating test data needs no approval** (user decision): testing on a test or staging environment means we may
+  create data there. Never ask for it, not per item and not per test case; the plan only shows what will be made. The
+  test cases that create, edit or delete data run too, on staging as well (`answers-file.md`).
+- The first way that works: an existing API helper → an endpoint of the application → a UI journey → the database
+  (last, and only when the project already has a DB helper; read back). Only new records: a record lane C did not
+  create is never changed.
+- **Production, or a class nobody named: no data is created or changed.** That is not a question of approval.
 - **5.2 is different:** its tests create the records of their own preconditions, inside the test, and do
   not use lane C's records. Lane C prepares for a 5.2 group only what no test can create. Such a group
   adds records even when all its cases are `read-only` (`check` reads the `Data effect` field and does

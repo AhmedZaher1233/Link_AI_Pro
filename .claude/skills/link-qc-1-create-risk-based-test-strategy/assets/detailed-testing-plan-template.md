@@ -81,7 +81,7 @@ Paths not covered by a scenario: section 10.1.
 
 ## 8. Execution Sequence and Parallel Work
 
-Milestone dates: Test Strategy section 6. Specifications that cannot run in parallel or must be tested first: Test Strategy section 4.2, cited here by R-ID. {If no timeline was provided: "No timeline provided; waves have start conditions, not dates."}
+Milestone dates: Test Strategy section 6. Specifications that cannot run in parallel or must be tested first: Test Strategy section 4.2, cited here by C-ID. {If no timeline was provided: "No timeline provided; waves have start conditions, not dates."}
 
 | Wave | Activities | Priorities covered | Start condition | Runs in parallel with | Linked TA / E2E |
 |---|---|---|---|---|---|
@@ -110,8 +110,8 @@ Milestone dates: Test Strategy section 6. Specifications that cannot run in para
 
 | Validations | Linked IDs |
 |---|---|
-| Create Test Plan on {test management tool} | |
-| Create test cases on {test management tool}, linked to related User Stories | |
+| Create Test Plan on Azure DevOps | |
+| Create test cases on Azure DevOps, linked to related User Stories | |
 | Apply test cases review comments | |
 
 **Linking rule:**
@@ -120,7 +120,7 @@ Milestone dates: Test Strategy section 6. Specifications that cannot run in para
 
 | Validations | Linked TA IDs |
 |---|---|
-| Run all test cases through the {test management tool} Test Plan on the testing server | |
+| Run all test cases through the Azure DevOps Test Plan on the testing server | |
 | Test browsers compatibility | |
 | Review the implementation against the design | |
 | Run form validations and user interface checklists | |
@@ -191,8 +191,10 @@ Milestone dates: Test Strategy section 6. Specifications that cannot run in para
 
 ### 10.2 Dependencies of test work
 
-| Test work | Depends on | Risk ID | Effect if late | Fallback |
-|---|---|---|---|---|
+<!-- Agreed deliveries from another party only. An unconfirmed one is a risk in Test Strategy 4.1, not here. -->
+
+| Test work | Depends on | Provided by | Agreed date and source | Effect if late | Fallback |
+|---|---|---|---|---|---|
 
 ### 10.3 Residual risks
 

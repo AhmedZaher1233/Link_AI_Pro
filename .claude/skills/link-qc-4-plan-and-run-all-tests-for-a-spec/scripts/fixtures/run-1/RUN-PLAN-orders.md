@@ -6,6 +6,18 @@
 **Strategy:** not used
 **Same account in two browsers:** not proven
 
+## Tasks
+| # | Task | Skill | Test cases | Starts after |
+|---|---|---|---|---|
+| 1 | Prepare test data: D2 — UI journey "New order" | 4 (data worker) | — | your approval |
+| 2 | Run the existing automated tests again — smoke | 4 (no worker) | TC-002 | your approval |
+| 3 | Run in the browser, step by step — smoke first | 13 run-manual-tests | TC-001, TC-005, TC-006, TC-008, TC-010 | 1, 2 |
+| 4 | Smoke gate: stop when more than 30 % of the smoke cases fail | 4 | — | 2, 3 |
+| 5 | Run in the browser, step by step | 13 run-manual-tests | TC-013 | 4 |
+| 6 | Validate live, then automate and run | 5.1 validate-live, then 5.2 automate-and-run | TC-003, TC-004, TC-007 | 4, 5 |
+| 7 | Automate and run | 5.2 automate-and-run | TC-011 | 4, 6 |
+| 8 | Check the results and write one report | 4 (page by 13) | — | all |
+
 ## Groups
 | Group | Doc | Skill | Model | Lane | Runs after | TCs | Time limit | Reason |
 |---|---|---|---|---|---|---|---|---|
@@ -26,7 +38,7 @@
 | main | TC-006 | prepare | yes | none | no | no | no | risk | no | 13 | 13 | A | cancel twice with Back — a risk sequence (TC + code) |
 | main | TC-007 | ready | yes | none | no | no | no | — | no | 14 | 5.1>5.2 | B | candidate, stable area (TC + strategy) |
 | main | TC-008 | ready | yes | none | no | no | no | — | no | 4 | 13 | A | [HUMAN] step (TC) |
-| main | TC-009 | missing | yes | none | no | no | no | — | no | 1 | not-run | — | D4 has no approved way (TC + data look) |
+| main | TC-009 | missing | yes | none | no | no | no | — | no | 1 | not-run | — | D4 has no known way (TC + data look) |
 | main | TC-010 | ready | yes | none | no | no | no | one-time | no | 13 | 13 | A | one-time check (TC + code) |
 | main | TC-011 | ready | yes | none | no | no | no | — | once | 14 | 5.2 | D | candidate; its data cannot be prepared again (TC + data look) |
 | main | TC-012 | ready | yes | none | no | no | no | — | no | 8 | listed | — | [DB] step and no helper (TC + code) |
@@ -35,12 +47,12 @@
 ## Not run
 | Doc | TC-ID | Why | Needs |
 |---|---|---|---|
-| main | TC-009 | data missing: D4 has no approved way to create it | an archived order from the team |
+| main | TC-009 | data missing: D4 has no known way to create it | an archived order from the team |
 | main | TC-012 | [DB] step and the project has no DB helper | a person, or a DB helper in the automation project |
 
 ## Data
-| Doc | Item | State | Way | Approved | Records |
-|---|---|---|---|---|---|
-| main | D1 | ready | — | — | 1 |
-| main | D2 | prepare | UI journey "New order" | yes | 1 |
-| main | D3 | ready | — | — | 1 |
+| Doc | Item | State | Way | Records |
+|---|---|---|---|---|
+| main | D1 | ready | — | 1 |
+| main | D2 | prepare | UI journey "New order" | 1 |
+| main | D3 | ready | — | 1 |

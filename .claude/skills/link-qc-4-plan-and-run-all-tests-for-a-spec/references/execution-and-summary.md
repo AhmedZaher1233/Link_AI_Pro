@@ -6,8 +6,19 @@ Loaded when the plan is approved. `{rc}` = `node .claude/skills/link-qc-4-plan-a
 
 ## 1. Right after the approval — while the tester is still here
 
-1. Risk document in the plan → set its `Status:` line to `APPROVED` (that line only). Journeys with a yes →
-   `journeys --promote`; then `check --approved` (`journeys.md` §6).
+1. **Task "Add additional test cases"** (when the plan has it):
+   ```text
+   {rc} add-tcs --tc {TEST-CASES} --draft {run}/additional/TEST-CASES-{feature}.md --plan {plan} --run {n} --root {project} --write
+   ```
+   It adds the cases and their data rows, keeps the `Status:` line and every old case by bytes, and refreshes an
+   existing spec-folder copy. `ok: false` → nothing was written: tell the tester now, give the cases free numbers,
+   `tasks` and `check` again. `warnings` go into the summary.
+   **Task "Update the detailed testing plan"** (when the plan has it):
+   `{rc} strategy --apply --strategy {detailed-testing-plan.md} --plan {plan} --doc main={…} --run {n} --write`.
+   It writes only the approved cells and rows. An Approved strategy keeps its status and gets one version row in
+   `test-strategy.md`; a Draft gets none. A `refused` update (somebody changed the cell) is reported, the others are
+   written and the run goes on.
+   Journeys with a yes → `journeys --promote` (`journeys.md` §6). Then `check --approved`, without `--add`.
 2. `{rc} status --file {run}/RUN-STATUS-{feature}.md --init --plan {plan} --doc key={TEST-CASES} … --write`.
 3. **The lease, without waiting:** `{cap} lease acquire --env {E1,…} --test-data {TEST-DATA} --run-file
    {run}/RUN-STATUS-{feature}.md --wait 0`. Held by another run → say it NOW, with the holder's run id,
@@ -47,6 +58,10 @@ For each group whose `Runs after` groups are `done` and whose lane is free:
    It ends when the worker created `DONE` or the limit passed. `action: start the next timer…` (a limit
    above 2 hours) → start it again with the remaining time.
 
+**The tester sees the tasks move.** After every finished task run
+`{rc} tasks --plan {plan} --doc main={…} --status {run}/RUN-STATUS-{feature}.md` and print the new line of `progress`
+(`Task 5 of 10 done: 13 run-manual-tests — 5 passed, 1 failed`), nothing else.
+
 **You are woken by two things only:** a worker's finish notice, and a timer that ended.
 - Worker finished → `{rc} status … --group {G} --state done --root {project} --duration-ms {n} --write`.
   The script reads the group's results from its folder into the status — you never type them; that is
@@ -66,7 +81,8 @@ For each group whose `Runs after` groups are `done` and whose lane is free:
 
 ## 4. Order
 
-1. **Lane C** — data. Each returned item goes into the answers file of the groups that use it
+1. **Lane C** — data, no question asked. `{rc} status … --data-state "done: {items}" --write` when it returned
+   (`partly done: …` when an item failed). Each returned item goes into the answers file of the groups that use it
    (`data_D{n}: READY — {identity}`) BEFORE those groups start. Not prepared → `MISSING`; the group
    still runs and skips those test cases itself.
 2. **Your own re-runs of automated smoke** (§5) and the **skill 13 smoke group**, at the same time.
@@ -132,7 +148,7 @@ for the re-checks, and once after the last group:
 A FAIL that stopped the application is not re-checked: nobody can start it again. Say so in the
 summary; the bug stands on its evidence.
 
-Lane C can prepare a consumed item again by its approved way → do it once, name those test cases in
+Lane C can prepare a consumed item again the same way → do it once, name those test cases in
 `--repreparable`, and they become `pending`. A re-check never starts one worker per test case.
 `needsConfirmation` rows (a failed `derived` case) are reported, never filed as bugs.
 
@@ -149,7 +165,7 @@ node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/rend
   problem: fix its cause once, else report it — never edit the merged files by hand.
 - Renderer exit 0 = delivered. 1 (MISMATCH) → the page is not delivered: the summary gives the
   mismatches and the markdown report stands. 2 / 3 → say so.
-- One merge per document (the story's, then the risk document's, then each journey's, into its own report folder).
+- One merge per document (the story's, an older risk document's, then each journey's, into its own report folder).
 - `devCovered` lists the cases a developer test covers: `NOT_RUN` with the test's name, never in the pass rate.
 - `merge` wrote the ledger: only test cases really executed in this run moved.
 - The lease: `{cap} lease release --env {…} --run-file {run}/RUN-STATUS-{feature}.md` — here, and on
@@ -163,12 +179,14 @@ node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/rend
   step, and the tester's plan answers. Never a secret, never a guess.
 - **5.1's wording fixes:** only when the plan allowed the merge-back, copy the changed test-case blocks
   from the slices into the source document (`Status` → `PENDING HUMAN REVIEW` if it was approved, as
-  5.1's own rule says) and refresh an existing spec-folder copy whose marker names that document.
+  5.1's own rule says — this is the only step that changes a status, so the plan says it beside the choice) and refresh an existing spec-folder copy whose marker names that document.
   Not allowed → the summary lists the fixes and where they are.
-- **`{run}/EXECUTION-SUMMARY-{feature}.md`:** state of the run (finished · stopped — why) · the report
+- **`{run}/EXECUTION-SUMMARY-{feature}.md`** starts with the task list, State and Result included:
+  `{rc} tasks --plan {plan} --doc main={…} --status {status} [--strategy {detailed-testing-plan.md}] --into {summary} --write` (after
+  `--run-state finished`). Then: state of the run (finished · stopped — why) · the report
   paths · passed / executed and executed / total, the not-run count with reasons · bugs new / known /
-  resolved, "needs confirmation", intermittent · bugs found by the original cases and by the risk
-  cases · every `Unattended defaults applied` line per group · what needs a person · per group: skill,
+  resolved, "needs confirmation", intermittent · bugs found by the original cases and by the additional
+  cases · test cases added to the file, strategy updates written and refused · test data created (identity, kept) · every `Unattended defaults applied` line per group · what needs a person · per group: skill,
   model, test cases, wall time, tokens, tokens per test case (from `merge`'s `cost`) · total wall time
   against the sum of the groups' times · what was not covered.
   Form validation, when the spec has a form: cases left out with their developer test ("read, not run") and the
@@ -180,7 +198,7 @@ node .claude/skills/link-qc-13-run-manual-tests-with-playwright-cli/scripts/rend
 
 `{rc} status --file {the last run's RUN-STATUS}` → `unfinished`. Nothing unfinished → say so and end.
 Otherwise: a new run folder `run-{n+1}`, a plan holding ONLY the unfinished test cases (same routing
-rows, new groups), `check`, and — because the scope is inside what was approved — no new approval when
-the earlier plan is `APPROVED` and no data item, account or environment was added; else step 5 again.
+rows, new groups; no additional cases and no updates — they are already written), `tasks`, `check`, and — because the scope is inside what was approved — no new approval when
+the earlier plan was approved and no account or environment was added; else step 5 again.
 Finished test cases keep their result: `merge` of the new run writes the next phase and the ledger
 keeps each test case's last real execution.

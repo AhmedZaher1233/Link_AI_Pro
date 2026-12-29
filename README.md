@@ -20,7 +20,7 @@ Nothing project-specific lives in this repo.
     link-qc-3L-design-manual-test-cases-lite/             design manual test cases in one pass — design only, no environment; TEST-CASES + TEST-DATA markdown; human approval
       SKILL.md
     link-qc-4-plan-and-run-all-tests-for-a-spec/          OPTIONAL: run control — one approved plan, then skills 13, 5.1 and 5.2 run as unattended workers on one spec — above the chain
-      SKILL.md · INPUT.txt · references/ (6) · scripts/ (run-control, selftest + fixtures)
+      SKILL.md · INPUT.txt · references/ (8) · scripts/ (run-control, tasks, additional, strategy, journeys, forms, selftest + fixtures)
     link-qc-5.1-validate-test-cases-live-in-app-lite/     OPTIONAL: walk every TC live through playwright-cli (no MCP) from one SKILL.md — validation states, potential bugs with screenshots, test-data statuses; no scripts, no HTML page
       SKILL.md
     link-qc-5.2-automate-and-run-playwright-tests-lite/    approved TCs → Playwright automation → run on this PC or the team's Azure pipeline → markdown run + bug report
@@ -198,17 +198,21 @@ writes four files in
 `Testing/Test-Strategy/`: `test-strategy.md` (the organization's Test Strategy Template), `detailed-testing-plan.md`
 (test allocation, test data, end-to-end journeys, waves, estimates), `questions-and-assumptions.md` (every question and
 assumption — the strategy itself holds none) and `capability-assessment.md`. The strategy lists project-level risks only,
-and the specifications that cannot be tested in parallel or must be tested first (section 4.2). Accessibility is planned
-against WCAG Level AA unless a document states another standard. Timeline and resources are optional; what is missing is
-asked in one table, never invented. The documents stay `Draft` until you
-report the QC Lead's approval.
+and the specifications that cannot be tested in parallel or must be tested first (section 4.2, constraints with
+`C-###` IDs). A project risk is a condition that could stop the team from testing the agreed scope, on time, and getting
+acceptance; each has evidence, an action, an owner and what closes it. Accessibility is planned against WCAG Level AA and the
+test management tool is Azure DevOps, unless a document or you name another one. What is missing is asked in one table, never
+invented — also the project facts (environments, test data, timeline, team, customer approval, exclusions, UAT); "not known" is
+a valid answer and becomes an open risk where it matters. The documents stay `Draft` until you report the QC Lead's approval;
+items dropped before that are removed, later ones stay as "Retired in {version}".
 
 **It gates nothing.** When `detailed-testing-plan.md` exists, skills 2, 3L, 5.1, 5.2, 13 and 8 read the priority of each
 requirement from its section 5.1: skill 2 marks the Critical / High criteria in its review, 3L tests them deeper (and
 never writes fewer than one test case per acceptance criterion) and also designs from the plan's expected coverage, test
 data and journeys, 5.1, 5.2, 13 and 8 work Critical first. With no plan, or
 no row for a requirement, each skill works as before and says `strategy: not used`. Section 8.1 of the plan, the **run
-sheet**, lists which skill runs on which scope, in which order — prepared for a run-control skill that is not built yet.
+sheet**, lists which skill runs on which scope, in which order; skill 4 checks its run plan against it. Skill 4 is also the
+only skill that writes here: the changes a tester approved with a run plan.
 
 ### 2 — review-requirements-for-testability
 Input: an Azure DevOps story ID, a Word document, pasted text, or a spec file (multi-story
@@ -281,14 +285,14 @@ skills above. You start it yourself; it is one **lead** in the main conversation
 1. It reads the test cases, the test data, the QC lead's strategy (skill 1's plan, when it exists), the earlier reports
    and the code. One worker audits the code with skill 10's method and looks for **special sequences** the test cases
    miss (a repeated or interrupted step, browser Back, two users on one record, stale data) and for old-bug patterns;
-   skill 3L then writes test cases for them into a **separate risk document** (`US-{id}-{name}-risk/`). Expected results
-   come from the spec, never from the code.
+   skill 3L then drafts **additional test cases** for them. Expected results come from the spec, never from the code.
 2. While you are still there, a read-only **readiness look** proves every login and every data item.
-3. It routes every test case to one skill, once — skill 13 by CLI, 5.1 then 5.2 for automation, its own re-run of an
+3. It shows the plan as **ordered tasks, each with the skill that does it**. It routes every test case to one skill, once — skill 13 by CLI, 5.1 then 5.2 for automation, its own re-run of an
    automated test that did not change — builds parallel lanes, and writes `RUN-PLAN-{feature}.md`. A script
    (`run-control.mjs check`) refuses a plan that drops a test case, shares an account unsafely or sends a case that
    consumes its data through validation first.
-4. **One stop: you approve the plan.** Then it takes the environment lease, prepares the approved data once, prints
+4. **One stop: you approve the plan.** Then it adds the approved additional cases to your `TEST-CASES` file (its status does
+   not change), updates the detailed testing plan, takes the environment lease, prepares the test data once, prints
    `You can leave now`, and runs the groups as workers with `--answers <file> --unattended` — the mode skills 13, 5.1,
    5.2 and 3L have for this: they ask nothing, take every answer from the file (secret NAMES only), and report every
    default they used. Only the smoke gate and an unreachable environment end a run early; any other gap costs only its
@@ -306,6 +310,18 @@ journey after this spec passes?"**; yes → it runs after everything else, is va
 re-run the automated test. `--journeys iteration` and `--journeys project` run the complete journeys and write
 `JOURNEY-SUMMARY.md` (ready, or not ready and why); `--journeys map` only builds the map. A journey that waits for an answer
 is shown with its question, taken from the strategy's `questions-and-assumptions.md`.
+
+**Additional test cases.** The plan lists each one with its steps, expected result and the code that shows the risk; you can
+remove any. Approving the plan adds the rest to the story's own `TEST-CASES` and `TEST-DATA` files. The `Status:` line and every
+existing test case stay as they are. A `US-{id}-{name}-risk/` folder from an earlier version is still run; no new one is made.
+
+**Strategy, both ways.** With a test strategy, the plan answers every row of the detailed testing plan that belongs to the spec:
+followed, different, not covered, or not in this run. Because it sees the spec in detail and the code, it can propose a
+better value (a priority, a level, a data item, a journey step). Approving the plan writes these changes into the related
+sections. The strategy keeps its status; an approved one gets a row in its version history.
+
+**Test data** is created without asking on a test or staging environment; the plan shows what and how. On Production nothing is
+created or changed.
 
 **Specification order.** When section 4.2 of the test strategy says that another spec must be tested before this one, or not at
 the same time, the run plan shows a warning. It never stops the run.

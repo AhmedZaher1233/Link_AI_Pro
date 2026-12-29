@@ -43,29 +43,30 @@ never a finding by itself.
 In `Testing/Test-Execution/US-{id}-{name}/`. Header lines: `**Spec:** {path} — sha256 {12}`,
 `**Code commit:** {sha}`, `**Code files read:** {list}`. Then one entry per scenario: the sequence in
 plain steps, the code evidence (file:line), the old bug it repeats (if any), the requirement it belongs
-to, whether an existing test case covers it, and its rating (Critical / High / Medium / Low).
+to, whether an existing test case covers it, its rating (Critical / High / Medium / Low), and what became of it: the
+additional test case (`TC-014, added in run 2`) or `removed by the tester {date}` — such a scenario is not proposed again.
 
 On a later run, when the spec hash is the same, analyse again only the acceptance criteria and
 sequences touched by a file that changed since the recorded commit (`git diff --name-only`); keep the
 rest. A changed spec hash → the whole analysis again.
 
-## 5. Test cases for the uncovered risk — skill 3L `--unattended`
+## 5. Additional test cases for the uncovered risk — skill 3L `--unattended`
 
 - The worker follows skill 3L's `SKILL.md` with `--unattended`. Its input is the list of kept scenarios
   written as requirement text (each with the requirement ID it belongs to); **expected results come
   from the spec** — spec silent → a safe general rule marked `derived`, or an open question and no
   test case.
-- **Output folder:** the risk document gets its OWN folder beside the story's —
-  `{manual test-cases folder}/[SPEC-…/]US-{id}-{name}-risk/TEST-CASES-{feature}-risk.md` with its
-  TEST-DATA. (3L writes nothing into a folder that holds an approved document, so the risk file can
-  never sit in the main document's folder.) A later run with new scenarios writes
-  `US-{id}-{name}-risk-{k}/` — an approved risk document is never overwritten.
-- Before 3L is started you check yourself that the chosen folder holds no `APPROVED` document; 3L's own
-  guard returns `BLOCKED — approved document, not overwritten` when it does.
-- The risk document is its own document for everything that follows: its own `--doc risk=…` key, its
-  own slices, groups, ledger and story report (the report folder has the same leaf as its TC folder).
+- **It writes a draft, not the tester's file:** `{run}/additional/TEST-CASES-{feature}.md` and its TEST-DATA — the
+  same file names as the story's. The first number is `nextIds.tc` of `inventory`. Accounts, data and environment
+  rows the story already has keep their IDs and names; only a really new one takes the next free ID.
+- The plan shows every drafted case (`run-plan.md` §3). **After the approval** the script adds the approved ones to the
+  story's own `TEST-CASES-{feature}.md` and TEST-DATA (`execution-and-summary.md` §1): its `Status:` line and
+  every existing case stay as they are, and each new case gets a row in the Enhancement Log. From then on they are
+  normal cases of the story: same slices, groups, ledger and report.
+- An earlier version of this skill wrote `US-{id}-{name}-risk/` folders. One that exists is planned as its own
+  document (`--doc risk=…`), as before; its scenarios count as covered. No new one is made.
 - No TC document for the story at all → the same worker first designs the main set with 3L from the
-  spec, in the story's normal folder.
+  spec, in the story's normal folder; the additional cases go to the draft all the same.
 - A `derived` case that fails is reported "needs confirmation" — never a bug (`merge` does that).
 
 ## 6. Form validation — what the developers' tests already prove
@@ -126,7 +127,7 @@ a file upload, or `Raised by` holds a reason; then:
 | a test case whose points are ALL `covered` | left out, listed with the test's name (rule 5a) |
 | a test case with any other point | runs, ordered by its priority |
 | a smoke case, a journey, a happy-path case | always runs |
-| a gap with no test case, Critical / High (`newCases`) | 3L writes ONE data-driven case per field into the risk document (§5) |
+| a gap with no test case, Critical / High (`newCases`) | 3L writes ONE data-driven case per field into the draft (§5) |
 | the same, on the server only | an `[API]` case — through 5.2 with a helper, else listed |
 | a gap the spec has no rule for | an open question |
 | a gap with no test case, Medium / Low | listed, not run |

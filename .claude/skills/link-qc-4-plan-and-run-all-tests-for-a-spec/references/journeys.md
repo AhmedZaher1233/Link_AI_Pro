@@ -7,16 +7,15 @@ runs only when it is complete. `{rc}` = `node .claude/skills/link-qc-4-plan-and-
 ## 1. The list is the strategy's
 
 `Testing/Test-Strategy/detailed-testing-plan.md` section 6 holds one row per journey (`E2E-{nnn}`):
-roles in order, main steps, requirement IDs, priority, status. **You read it and never write it**, and you
-never make a second list.
+roles in order, main steps, requirement IDs, priority, status. You never make a second list,
+and you change a row only as an approved update of the run plan (`run-plan.md` §3b) — it counts from the next run.
 - A journey needs every spec that holds one of its requirement IDs. An ID found in no spec → "spec not
   here yet", the journey keeps growing. Show the specs found behind each row: a wrong ID in the row
   makes a journey look complete too early, or never.
 - `Needs Clarification` → never offered; the plan names the `Q-` ID and quotes its question from
   `questions-and-assumptions.md` beside the detailed plan (an older strategy: `test-strategy.md` section
   4.4). Not found there → the ID and "question text not found"; never guess it.
-- A flow you see in the specs that section 6 does not have → one line in the plan as a suggestion for the
-  QC lead (skill 1). Not when section 10.1 left it out on purpose.
+- A flow you see in the specs that section 6 does not have → a proposed update (a new row in section 6). Not when section 10.1 left it out on purpose.
 - **No strategy file, or no rows in section 6:** say so and recommend skill 1. The tester wants journeys
   anyway → propose a list from skill 2's *Journeys* table and the specs, in the same table shape, and
   save it as `Testing/Journeys/definitions.md` only after the plan's approval. It is ignored as soon as
@@ -125,7 +124,7 @@ positive case left out because a developer test covers it is a warning too: noth
 Not now. No answer = no. Write the answer in the `Run` column (`ask` → `yes` / `no`), then:
 - `yes` → `{rc} journeys … --promote E2E-001 --write` (the document becomes `APPROVED`) and
   `{rc} check … --root {project} --approved` before the first group starts.
-- `no` → remove its group and its Routing row, keep the `## Journeys` row, `check` again. It is offered again next time.
+- `no` → remove its group and its Routing row, keep the `## Journeys` row, `tasks` and `check` again. It is offered again next time.
 
 ## 7. Running it
 

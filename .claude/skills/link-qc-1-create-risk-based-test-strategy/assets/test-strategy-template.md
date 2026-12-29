@@ -26,7 +26,7 @@
 | Delivery timeline | | | {Provided / Not provided: planned by risk; estimates to validate in Plan 9.4} |
 | Testing resources (number, availability) | | | {Provided / Not provided: planned by risk; estimates to validate in Plan 9.4} |
 
-**How to read these documents:** items are Confirmed (from a document or the user), Recommendation (RC-###), or Assumption (A-###, described in the questions and assumptions file). Priorities are Critical, High, Medium, Low (11.1). TR = testing requirement, TA = how it is tested, E2E = end-to-end scenario, OPT = effort optimization, RR = residual risk, EST = effort or duration estimate, RS = run sheet row (all in the plan); R = risk, T = tool, S = skill.
+**How to read these documents:** items are Confirmed (from a document or the user), Recommendation (RC-###), or Assumption (A-###, described in the questions and assumptions file). Priorities are Critical, High, Medium, Low (11.1). TR = testing requirement, TA = how it is tested, E2E = end-to-end scenario, OPT = effort optimization, RR = residual risk, EST = effort or duration estimate, RS = run sheet row (all in the plan); R = project risk, C = order or parallel constraint, T = tool, S = skill.
 
 ## 1. Introduction
 
@@ -38,30 +38,30 @@ This document is also considered an agreement with the project stakeholders for 
 
 | Term | Definition |
 |---|---|
+| Azure DevOps | Microsoft platform used to manage user stories, test plans, test cases, and bugs |
 | QCL | QC Lead |
 | RBT | Risk-Based Testing: testing depth, order, and effort set by risk exposure |
 | Residual risk | Risk that remains after the planned testing |
 | RSD | Requirements Specification Document |
 | UAT | User acceptance testing |
-| VSTS | Visual Studio Team Services, now Azure DevOps |
 
 ## 3. Project Scope Overview
 
 ## 4. Risks & Dependencies
 
-### 4.1 Risk and dependency register
+### 4.1 Risk register
 
-<!-- Project-level risks only: no bugs, test case statuses, failed tests, test execution issues, or requirement questions. Specification dependencies and conflicts go in 4.2. Sort by Owner. -->
+<!-- Project-level risks only, per analysis-rules part 10: ask for the project facts first. Risk: one plain sentence, 30 words at most, starting with what is affected, never with "Because", "Since", or "Due to". Evidence: the cause, stated only here; may be "Asked {date}, not confirmed". Mitigation: one or two short sentences, each starting with an action verb (Assign, Agree, Confirm, Get), with a fallback if the action may not be possible; a project action, not "clarify" or "test more"; no owner name, no repeat of "Closed when". One row per cause. No product failures, bugs, or requirement questions. Sort by Owner, High × High first within an owner. -->
 
-| ID | Risk or dependency | Category | Likelihood | Impact | Mitigation / testing response | Owner | Linked IDs |
-|---|---|---|---|---|---|---|---|
+| ID | Risk | Evidence | Likelihood | Impact | Mitigation | Owner | Status | Closed when |
+|---|---|---|---|---|---|---|---|---|
 
 ### 4.2 Specification dependencies and conflicts
 
-<!-- Project risks too: same R-### numbering as 4.1, never repeated there. Type: "Cannot run in parallel" or "Must be tested first". If there are none, say so in one line. Sort by Owner. -->
+<!-- Constraints (C-###), not risks: no ratings, never repeated in 4.1. Type: "Cannot run in parallel" or "Must be tested first". If there are none, say so in one line. Sort by Owner. -->
 
-| ID | Type | Specifications | Reason and evidence | Effect on the project | Likelihood | Impact | Scheduling response | Owner | Linked IDs |
-|---|---|---|---|---|---|---|---|---|---|
+| ID | Type | Specifications | Reason and evidence | Effect on the project | Scheduling response | Owner | Linked IDs |
+|---|---|---|---|---|---|---|---|
 
 ### 4.3 Recommendations
 
@@ -81,7 +81,7 @@ This document is also considered an agreement with the project stakeholders for 
 | QC lead | |
 | QCE team | |
 
-<!-- Tester names, number, and availability only as stated in the inputs. When not provided: "Not provided: see Plan 9.4". Never ask for them. -->
+<!-- Tester names, number, and availability only as stated in the inputs. When still not known after asking: "Not provided: see Plan 9.4". For shared testers, state the phase they join. -->
 
 ## 6. Project Timeline
 
@@ -97,7 +97,7 @@ This document is also considered an agreement with the project stakeholders for 
 
 **Notes:** The above dates are subject to be changed according to the changes at the plan.
 
-<!-- Dates only from the timeline. With no timeline: "Not provided" in every cell, and this line: "No delivery timeline provided. Testing is sequenced by risk (Plan 8); estimates that need the timeline are in Plan 9.4." No Q-ID. -->
+<!-- Dates only from the timeline. Add fixed business dates, shared testers' phases, and UAT sign-off below the table when confirmed. With no timeline after asking: "Not provided" in every cell, and this line: "No delivery timeline provided. Testing is sequenced by risk (Plan 8); estimates that need the timeline are in Plan 9.4." No Q-ID. -->
 
 ## 7. Project Scope
 
@@ -222,9 +222,9 @@ Execution waves and parallel work: Detailed Testing Plan, section 8. Full activi
 
 | Activity | Status or applicability | Details |
 |---|---|---|
-| Create Test Plan and test cases on {test management tool}, linked to related User Stories | | |
+| Create Test Plan and test cases on Azure DevOps, linked to related User Stories | | |
 | Apply test cases review comments | | |
-| Run all test cases through the {test management tool} Test Plan on the testing server | | |
+| Run all test cases through the Azure DevOps Test Plan on the testing server | | |
 | Test browsers compatibility | | |
 | Review the implementation against the design | | |
 | Run form validations and user interface checklists | | |
